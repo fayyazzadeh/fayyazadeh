@@ -34,10 +34,10 @@
  .cardHead{display:flex;justify-content:space-between;gap:2mm;padding-bottom:1mm;margin-bottom:.3mm;border-bottom:.25mm solid #aaa;font-size:8.2pt}
  .cardHead strong{font-weight:800}
  .cardHead span{font-size:7.3pt;white-space:nowrap}
- .printField{display:grid;grid-template-columns:24mm minmax(0,1fr);gap:1mm;font-size:7.1pt;line-height:1.5;align-items:start}
+ .printField{display:grid;grid-template-columns:30mm minmax(0,1fr);gap:1mm;font-size:7.1pt;line-height:1.5;align-items:start}
  .printField b,.printNotes b{font-weight:800;white-space:nowrap}
  .printField span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
- .printNotes{display:grid;grid-template-columns:24mm minmax(0,1fr);gap:1mm;font-size:7.1pt;line-height:1.45;max-height:10mm;overflow:hidden}
+ .printNotes{display:grid;grid-template-columns:30mm minmax(0,1fr);gap:1mm;font-size:7.1pt;line-height:1.45;max-height:10mm;overflow:hidden}
  .printNotes span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 }
 
