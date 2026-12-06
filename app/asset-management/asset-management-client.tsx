@@ -8,6 +8,7 @@ type Asset = {
   id: string;
   updatedAt: string;
   owner: string;
+  internalUserId: string;
   hostname: string;
   motherboard: string;
   cpu: string;
@@ -23,13 +24,14 @@ type AssetField = Exclude<keyof Asset, "id">;
 type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notes:string };
 type PrinterField = Exclude<keyof Printer,"id">;
 
-const STORAGE_KEY = "fayyazzadeh.asset-management.v1";
-const COMPANY_STORAGE_KEY = "fayyazzadeh.asset-management.company.v1";
-const PRINTER_STORAGE_KEY = "fayyazzadeh.asset-management.printers.v1";
+const STORAGE_KEY = "fayyazadeh.asset-management.v1";
+const COMPANY_STORAGE_KEY = "fayyazadeh.asset-management.company.v1";
+const PRINTER_STORAGE_KEY = "fayyazadeh.asset-management.printers.v1";
 
 const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "updatedAt", label: "تاریخ بروزرسانی", placeholder: "۱۴۰۵/۰۹/۱۵" },
   { key: "owner", label: "نام سیستم یا مالک سیستم", placeholder: "نام کاربر / واحد" },
+  { key: "internalUserId", label: "شناسه داخلی کاربر", placeholder: "مثلاً کد پرسنلی یا شناسه کاربر" },
   { key: "hostname", label: "نام کامپیوتر", placeholder: "مثلاً OFFICE-PC-01" },
   { key: "motherboard", label: "مدل مادربورد", placeholder: "برند و مدل مادربورد" },
   { key: "cpu", label: "پردازنده", placeholder: "مدل کامل CPU" },
@@ -70,6 +72,7 @@ function newAsset(): Asset {
       : `asset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     updatedAt: todayJalali(),
     owner: "",
+    internalUserId: "",
     hostname: "",
     motherboard: "",
     cpu: "",
@@ -115,8 +118,13 @@ export default function AssetManagementClient() {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setAssets(parsed);
-          setActiveId(parsed[0]?.id ?? "");
+          const normalized = parsed.map((item: Partial<Asset>) => ({
+            ...newAsset(),
+            ...item,
+            internalUserId: item.internalUserId ?? "",
+          }));
+          setAssets(normalized);
+          setActiveId(normalized[0]?.id ?? "");
         }
       }
     } catch {
@@ -179,6 +187,7 @@ export default function AssetManagementClient() {
           ...newAsset(),
           ...item,
           id: String(item.id || newAsset().id),
+          internalUserId: item.internalUserId ?? "",
         })) as Asset[];
         if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")) return;
         setAssets(normalized);
@@ -283,7 +292,7 @@ export default function AssetManagementClient() {
                       />
                     ) : (
                       <input
-                        value={active[field.key]}
+                        value={active[field.key] ?? ""}
                         placeholder={field.placeholder}
                         onChange={(event) => updateField(field.key, event.target.value)}
                       />
