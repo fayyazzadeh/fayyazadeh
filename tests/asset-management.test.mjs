@@ -29,13 +29,13 @@ test("uses a neutral title before a company is selected", () => {
 
 
 test("prints systems followed by printers in one continuous inventory", () => {
-  const systems = Array.from({ length: 13 }, (_, id) => ({ id: `system-${id + 1}` }));
+  const systems = Array.from({ length: 11 }, (_, id) => ({ id: `system-${id + 1}` }));
   const printers = Array.from({ length: 6 }, (_, id) => ({ id: `printer-${id + 1}` }));
   const pages = chunkInventory(systems, printers, 8);
-  assert.deepEqual(pages.map((page) => page.length), [8, 8, 3]);
+  assert.deepEqual(pages.map((page) => page.length), [8, 8, 1]);
   assert.deepEqual(pages.flat().map((item) => item.kind), [
-    ...Array(13).fill("system"),
+    ...Array(11).fill("system"),
     ...Array(6).fill("printer"),
   ]);
-  assert.equal(pages.flat()[13].printer.id, "printer-1");
+  assert.equal(pages.flat()[11].printer.id, "printer-1");
 });
