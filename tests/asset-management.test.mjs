@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chunkAssets } from "../lib/asset-management.mjs";
+import { chunkAssets, companyInventoryTitle } from "../lib/asset-management.mjs";
 
 test("prints sixteen assets as two pages of eight", () => {
   const assets = Array.from({ length: 16 }, (_, id) => ({ id }));
@@ -17,4 +17,12 @@ test("keeps the final partial page without dropping assets", () => {
 
 test("returns no pages for an empty inventory", () => {
   assert.deepEqual(chunkAssets([], 8), []);
+});
+
+test("includes the selected company name in the inventory title", () => {
+  assert.equal(companyInventoryTitle("شرکت نمونه"), "مدیریت دارایی IT شرکت نمونه");
+});
+
+test("uses a neutral title before a company is selected", () => {
+  assert.equal(companyInventoryTitle("  "), "مدیریت دارایی IT");
 });
