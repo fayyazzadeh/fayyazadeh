@@ -305,7 +305,7 @@ export default function AssetManagementClient() {
 
       <div className={styles.printRoot}>
         {printPages.map((page, pageIndex) => (
-          <section className={styles.printPage} key={pageIndex}>
+          <section className={`${styles.printPage} ${pageIndex === printPages.length - 1 ? styles.printPageLast : ""}`} key={pageIndex}>
             <header className={styles.printHeader}>
               <strong>{companyInventoryTitle(companyName)} · فهرست کامل دارایی‌ها</strong>
               <span>Asset Management</span>
@@ -345,6 +345,14 @@ export default function AssetManagementClient() {
                 </article>
               ))}
             </div>
+            {pageIndex === printPages.length - 1 && (
+              <div className={styles.printSummary}>
+                <strong>جمع کل دارایی‌ها</strong>
+                <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
+                <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
+                <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
+              </div>
+            )}
           </section>
         ))}
       </div>
