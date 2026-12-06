@@ -20,9 +20,12 @@ type Asset = {
 };
 
 type AssetField = Exclude<keyof Asset, "id">;
+type Printer = { id:string; updatedAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notes:string };
+type PrinterField = Exclude<keyof Printer,"id">;
 
 const STORAGE_KEY = "fayyazzadeh.asset-management.v1";
 const COMPANY_STORAGE_KEY = "fayyazzadeh.asset-management.company.v1";
+const PRINTER_STORAGE_KEY = "fayyazzadeh.asset-management.printers.v1";
 
 const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "updatedAt", label: "تاریخ بروزرسانی", placeholder: "۱۴۰۵/۰۹/۱۵" },
@@ -38,6 +41,19 @@ const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "notes", label: "توضیحات", placeholder: "حداکثر دو خط توضیح کوتاه" },
 ];
 
+const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
+ {key:"updatedAt",label:"تاریخ ثبت یا بررسی",placeholder:"۱۴۰۵/۰۹/۱۵"},
+ {key:"name",label:"نام دستگاه",placeholder:"مثلاً Printer-01"},
+ {key:"model",label:"برند و مدل",placeholder:"HP LaserJet Pro MFP M225dn"},
+ {key:"deviceType",label:"نوع دستگاه",placeholder:"پرینتر، اسکنر، چندکاره"},
+ {key:"connection",label:"نوع اتصال",placeholder:"شبکه، Wi-Fi، USB"},
+ {key:"networkAddress",label:"IP یا نام شبکه",placeholder:"برای دستگاه‌های شبکه‌ای"},
+ {key:"hostComputer",label:"سیستم میزبان",placeholder:"نام کامپیوتری که دستگاه به آن متصل است"},
+ {key:"sharing",label:"وضعیت اشتراک‌گذاری",placeholder:"فعال یا غیرفعال"},
+ {key:"printing",label:"قابلیت چاپ",placeholder:"فعال یا غیرفعال"},
+ {key:"scanning",label:"قابلیت اسکن",placeholder:"فعال یا غیرفعال"},
+ {key:"notes",label:"توضیحات",placeholder:"مشکلات، درایورها و موارد خاص"},
+];
 function todayJalali() {
   return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
     year: "numeric",
@@ -65,8 +81,11 @@ function newAsset(): Asset {
   };
 }
 
-function downloadJson(data: Asset[], companyName: string) {
-  const blob = new Blob([JSON.stringify({ version: 2, companyName, assets: data }, null, 2)], {
+function newPrinter(): Printer {
+ return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notes:""};
+}
+function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
+  const blob = new Blob([JSON.stringify({ version: 3, companyName, assets: data, printers }, null, 2)], {
     type: "application/json;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
@@ -80,12 +99,17 @@ function downloadJson(data: Asset[], companyName: string) {
 export default function AssetManagementClient() {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [companyName, setCompanyName] = useState("");
+  const [printers,setPrinters]=useState<Printer[]>([]);
+  const [activePrinterId,setActivePrinterId]=useState("");
+  const [activeTab,setActiveTab]=useState<"systems"|"printers">("systems");
   const [activeId, setActiveId] = useState("");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
       setCompanyName(localStorage.getItem(COMPANY_STORAGE_KEY) ?? "");
+      const printerRaw=localStorage.getItem(PRINTER_STORAGE_KEY);
+      if(printerRaw){const saved=JSON.parse(printerRaw);if(Array.isArray(saved)){setPrinters(saved);setActivePrinterId(saved[0]?.id??"");}}
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -103,15 +127,18 @@ export default function AssetManagementClient() {
   useEffect(() => {
     if (ready) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(assets));
+      localStorage.setItem(PRINTER_STORAGE_KEY,JSON.stringify(printers));
     }
-  }, [assets, ready]);
+  }, [assets, printers, ready]);
 
   useEffect(() => {
     if (ready) localStorage.setItem(COMPANY_STORAGE_KEY, companyName);
   }, [companyName, ready]);
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
+  const activePrinter=printers.find(p=>p.id===activePrinterId)??null;
   const pages = useMemo(() => chunkAssets(assets, 8), [assets]);
+  const printerPages=useMemo(()=>chunkAssets(printers,8),[printers]);
 
   function addAsset() {
     if (!companyName.trim()) return;
@@ -120,6 +147,9 @@ export default function AssetManagementClient() {
     setActiveId(asset.id);
   }
 
+  function addPrinter(){if(!companyName.trim())return;const p=newPrinter();setPrinters(v=>[...v,p]);setActivePrinterId(p.id);setActiveTab("printers");}
+  function updatePrinterField(key:PrinterField,value:string){setPrinters(v=>v.map(p=>p.id===activePrinterId?{...p,[key]:value}:p));}
+  function removePrinter(id:string){const p=printers.find(x=>x.id===id);if(!p||!window.confirm(`اطلاعات «${p.name||p.model||"این چاپگر"}» حذف شود؟`))return;const left=printers.filter(x=>x.id!==id);setPrinters(left);if(activePrinterId===id)setActivePrinterId(left[0]?.id??"");}
   function updateField(key: AssetField, value: string) {
     setAssets((current) =>
       current.map((asset) =>
@@ -152,6 +182,9 @@ export default function AssetManagementClient() {
         })) as Asset[];
         if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")) return;
         setAssets(normalized);
+        const incomingPrinters=!Array.isArray(parsed)&&Array.isArray(parsed.printers)?parsed.printers.map((item:Partial<Printer>)=>({...newPrinter(),...item,id:String(item.id||newPrinter().id)})):[];
+        setPrinters(incomingPrinters);
+        setActivePrinterId(incomingPrinters[0]?.id??"");
         if (!Array.isArray(parsed) && typeof parsed.companyName === "string") setCompanyName(parsed.companyName);
         setActiveId(normalized[0]?.id ?? "");
       } catch {
@@ -191,8 +224,9 @@ export default function AssetManagementClient() {
 
       <section className={styles.toolbar} aria-label="عملیات">
         <button type="button" className={styles.primary} onClick={addAsset} disabled={!companyName.trim()}>＋ افزودن سیستم</button>
-        <button type="button" onClick={() => window.print()} disabled={!assets.length}>چاپ همه سیستم‌ها</button>
-        <button type="button" onClick={() => downloadJson(assets, companyName)} disabled={!assets.length}>خروجی پشتیبان JSON</button>
+        <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
+        <button type="button" onClick={() => window.print()} disabled={activeTab==="systems"?!assets.length:!printers.length}>چاپ {activeTab==="systems"?"همه سیستم‌ها":"همه چاپگرها"}</button>
+        <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی پشتیبان JSON</button>
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
         </label>
@@ -204,11 +238,13 @@ export default function AssetManagementClient() {
         برای نگهداری یا انتقال اطلاعات، مرتباً خروجی پشتیبان JSON بگیرید.
       </div>
 
+      <nav className={styles.tabs}><button type="button" className={activeTab==="systems"?styles.activeTab:""} onClick={()=>setActiveTab("systems")}>سیستم‌های کامپیوتری ({assets.length})</button><button type="button" className={activeTab==="printers"?styles.activeTab:""} onClick={()=>setActiveTab("printers")}>پرینتر و اسکنر ({printers.length})</button></nav>
       <div className={styles.workspace}>
         <aside className={styles.sidebar}>
-          <h2>فهرست سیستم‌ها</h2>
-          {assets.length === 0 && <p className={styles.empty}>هنوز سیستمی ثبت نشده است.</p>}
-          {assets.map((asset, index) => (
+          <h2>{activeTab==="systems"?"فهرست سیستم‌ها":"فهرست چاپگرها"}</h2>
+          {activeTab==="printers"&&<>{printers.length===0&&<p className={styles.empty}>هنوز چاپگری ثبت نشده است.</p>}{printers.map((p,i)=><div className={styles.assetRow} key={p.id}><button type="button" className={activePrinterId===p.id?styles.selected:""} onClick={()=>setActivePrinterId(p.id)}><span>{String(i+1).padStart(2,"0")}</span><span>{p.name||p.model||"چاپگر بدون نام"}</span></button><button type="button" className={styles.remove} aria-label="حذف چاپگر" onClick={()=>removePrinter(p.id)}>×</button></div>)}</>}
+          {activeTab==="systems"&&assets.length === 0 && <p className={styles.empty}>هنوز سیستمی ثبت نشده است.</p>}
+          {activeTab==="systems"&&assets.map((asset, index) => (
             <div className={styles.assetRow} key={asset.id}>
               <button
                 type="button"
@@ -224,7 +260,7 @@ export default function AssetManagementClient() {
         </aside>
 
         <section className={styles.editor}>
-          {active ? (
+          {activeTab==="printers" ? (activePrinter ? <><div className={styles.editorHead}><div><span className={styles.eyebrow}>PRINTER / SCANNER PROFILE</span><h2>{activePrinter.name||activePrinter.model||"مشخصات چاپگر"}</h2></div><button type="button" className={styles.removeLarge} onClick={()=>removePrinter(activePrinter.id)}>حذف این چاپگر</button></div><div className={styles.formGrid}>{printerFields.map(field=><label key={field.key} className={field.key==="notes"?styles.full:""}><span>{field.label}</span>{field.key==="notes"?<textarea value={activePrinter[field.key]} placeholder={field.placeholder} maxLength={240} rows={2} onChange={e=>updatePrinterField(field.key,e.target.value)}/>:["deviceType","connection","sharing","printing","scanning"].includes(field.key)?<select value={activePrinter[field.key]} onChange={e=>updatePrinterField(field.key,e.target.value)}>{(field.key==="deviceType"?["پرینتر","اسکنر","چندکاره"]:field.key==="connection"?["شبکه","Wi-Fi","USB"]:["فعال","غیرفعال"]).map(v=><option key={v}>{v}</option>)}</select>:<input value={activePrinter[field.key]} placeholder={field.placeholder} onChange={e=>updatePrinterField(field.key,e.target.value)}/>}</label>)}</div></>:<div className={styles.welcome}><div className={styles.welcomeIcon}>▤</div><h2>شناسنامه چاپگرها را ثبت کن</h2><p>برای شروع، اولین چاپگر یا اسکنر را اضافه کن.</p><button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>افزودن اولین چاپگر</button></div>) : active ? (
             <>
               <div className={styles.editorHead}>
                 <div>
@@ -268,7 +304,7 @@ export default function AssetManagementClient() {
       </div>
 
       <div className={styles.printRoot}>
-        {pages.map((page, pageIndex) => (
+        {activeTab==="systems"&&pages.map((page, pageIndex) => (
           <section className={styles.printPage} key={pageIndex}>
             <header className={styles.printHeader}>
               <strong>{companyInventoryTitle(companyName)}</strong>
@@ -295,6 +331,7 @@ export default function AssetManagementClient() {
             </div>
           </section>
         ))}
+        {activeTab==="printers"&&printerPages.map((page,pageIndex)=><section className={styles.printPage} key={pageIndex}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pageIndex+1} از {printerPages.length}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*8+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
       </div>
 
       <footer className={styles.footer}>
