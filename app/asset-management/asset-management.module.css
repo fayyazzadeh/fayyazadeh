@@ -20,7 +20,7 @@
  .app{display:block;min-height:0;padding:0;background:#fff!important;color:#111}
  .top,.toolbar,.privacy,.workspace,.footer,.tabs{display:none!important}
  .printRoot{display:block!important}
- .printPage{width:281mm;height:194mm;page-break-after:always;break-after:page;overflow:hidden;display:flex;flex-direction:column}
+ .printPage{position:relative;top:-8mm;width:281mm;height:194mm;page-break-after:always;break-after:page;overflow:hidden;display:flex;flex-direction:column}
  .printPage:last-child{page-break-after:auto;break-after:auto}
  .printHeader{height:9mm;flex:0 0 9mm;display:flex;align-items:center;justify-content:space-between;border-bottom:.35mm solid #333;margin-bottom:2mm;color:#111;font-size:9pt}
  .printGrid{height:183mm;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3mm}
