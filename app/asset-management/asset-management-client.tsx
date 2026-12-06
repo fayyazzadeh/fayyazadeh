@@ -174,6 +174,20 @@ export default function AssetManagementClient() {
     if (activeId === id) setActiveId(remaining[0]?.id ?? "");
   }
 
+  function resetAll() {
+    const confirmed = window.confirm(
+      "هشدار: با تأیید این عملیات، تمام اطلاعات سیستم‌ها، چاپگرها و اسکنرها و همچنین نام شرکت از این مرورگر حذف می‌شود. این عملیات قابل بازگشت نیست. ادامه می‌دهید؟",
+    );
+    if (!confirmed) return;
+
+    setAssets([]);
+    setPrinters([]);
+    setCompanyName("");
+    setActiveId("");
+    setActivePrinterId("");
+    setActiveTab("systems");
+  }
+
   function importBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -239,6 +253,7 @@ export default function AssetManagementClient() {
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
         </label>
+        <button type="button" className={styles.removeLarge} onClick={resetAll}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
       </section>
 

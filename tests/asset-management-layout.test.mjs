@@ -15,3 +15,11 @@ test("reserves enough label-column width in printed asset cards", () => {
   assert.match(css, /\.printField\{display:grid;grid-template-columns:30mm minmax\(0,1fr\)/);
   assert.match(css, /\.printNotes\{display:grid;grid-template-columns:30mm minmax\(0,1fr\)/);
 });
+
+test("provides a confirmed full reset that clears inventory and company name", () => {
+  assert.match(client, /function resetAll\(\)/);
+  assert.match(client, /window\.confirm\([\s\S]*تمام اطلاعات سیستم‌ها، چاپگرها و اسکنرها و همچنین نام شرکت/);
+  assert.match(client, /if \(!confirmed\) return;/);
+  assert.match(client, /setAssets\(\[\]\);[\s\S]*setPrinters\(\[\]\);[\s\S]*setCompanyName\(""\);/);
+  assert.match(client, /onClick=\{resetAll\}>بازنشانی<\/button>/);
+});
