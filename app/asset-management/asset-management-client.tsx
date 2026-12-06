@@ -231,7 +231,7 @@ export default function AssetManagementClient() {
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
         </label>
-        <span className={styles.counter}>{assets.length} سیستم ثبت‌شده</span>
+        <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
       </section>
 
       <div className={styles.privacy}>
