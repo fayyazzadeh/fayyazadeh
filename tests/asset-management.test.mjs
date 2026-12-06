@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chunkAssets, companyInventoryTitle } from "../lib/asset-management.mjs";
+import { chunkAssets, chunkInventory, companyInventoryTitle } from "../lib/asset-management.mjs";
 
 test("prints sixteen assets as two pages of eight", () => {
   const assets = Array.from({ length: 16 }, (_, id) => ({ id }));
@@ -25,4 +25,17 @@ test("includes the selected company name in the inventory title", () => {
 
 test("uses a neutral title before a company is selected", () => {
   assert.equal(companyInventoryTitle("  "), "مدیریت دارایی IT");
+});
+
+
+test("prints systems followed by printers in one continuous inventory", () => {
+  const systems = Array.from({ length: 11 }, (_, id) => ({ id: `system-${id + 1}` }));
+  const printers = Array.from({ length: 6 }, (_, id) => ({ id: `printer-${id + 1}` }));
+  const pages = chunkInventory(systems, printers, 8);
+  assert.deepEqual(pages.map((page) => page.length), [8, 8, 1]);
+  assert.deepEqual(pages.flat().map((item) => item.kind), [
+    ...Array(11).fill("system"),
+    ...Array(6).fill("printer"),
+  ]);
+  assert.equal(pages.flat()[11].printer.id, "printer-1");
 });

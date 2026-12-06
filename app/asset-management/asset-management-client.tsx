@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
-import { chunkAssets, companyInventoryTitle } from "@/lib/asset-management.mjs";
+import { chunkInventory, companyInventoryTitle } from "@/lib/asset-management.mjs";
 import styles from "./asset-management.module.css";
 
 type Asset = {
@@ -138,8 +138,7 @@ export default function AssetManagementClient() {
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const activePrinter=printers.find(p=>p.id===activePrinterId)??null;
-  const pages = useMemo(() => chunkAssets(assets, 8), [assets]);
-  const printerPages=useMemo(()=>chunkAssets(printers,8),[printers]);
+  const printPages = useMemo(() => chunkInventory(assets, printers, 8), [assets, printers]);
 
   function addAsset() {
     if (!companyName.trim()) return;
@@ -226,7 +225,7 @@ export default function AssetManagementClient() {
       <section className={styles.toolbar} aria-label="عملیات">
         <button type="button" className={styles.primary} onClick={addAsset} disabled={!companyName.trim()}>＋ افزودن سیستم</button>
         <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
-        <button type="button" onClick={() => window.print()} disabled={activeTab==="systems"?!assets.length:!printers.length}>چاپ {activeTab==="systems"?"همه سیستم‌ها":"همه چاپگرها"}</button>
+        <button type="button" onClick={() => window.print()} disabled={!assets.length&&!printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
         <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی پشتیبان JSON</button>
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
@@ -305,34 +304,57 @@ export default function AssetManagementClient() {
       </div>
 
       <div className={styles.printRoot}>
-        {activeTab==="systems"&&pages.map((page, pageIndex) => (
-          <section className={styles.printPage} key={pageIndex}>
+        {printPages.map((page, pageIndex) => (
+          <section className={`${styles.printPage} ${pageIndex === printPages.length - 1 ? styles.printPageLast : ""}`} key={pageIndex}>
             <header className={styles.printHeader}>
-              <strong>{companyInventoryTitle(companyName)}</strong>
+              <strong>{companyInventoryTitle(companyName)} · فهرست کامل دارایی‌ها</strong>
               <span>Asset Management</span>
-              <span>صفحه {pageIndex + 1} از {pages.length}</span>
+              <span>صفحه {pageIndex + 1} از {printPages.length}</span>
             </header>
             <div className={styles.printGrid}>
-              {page.map((asset, index) => (
-                <article className={styles.printCard} key={asset.id}>
+              {page.map((item, index) => item.kind === "system" ? (
+                <article className={styles.printCard} key={item.asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
-                    <strong>سیستم {String(pageIndex * 8 + index + 1).padStart(2, "0")}</strong>
-                    <span>{asset.updatedAt || "—"}</span>
+                    <strong>سیستم {String(item.number).padStart(2, "0")}</strong>
+                    <span>{item.asset.updatedAt || "—"}</span>
                   </div>
                   {fields.filter((field) => field.key !== "updatedAt").map((field) => (
                     <div className={field.key === "notes" ? styles.printNotes : styles.printField} key={field.key}>
                       <b>{field.label}:</b>
-                      <span>{asset[field.key] || "—"}</span>
+                      <span>{item.asset[field.key] || "—"}</span>
+                    </div>
+                  ))}
+                  <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
+                </article>
+              ) : (
+                <article className={styles.printCard} key={item.printer.id}>
+                  <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
+                  <div className={styles.cardHead}>
+                    <strong>چاپگر {String(item.number).padStart(2, "0")}</strong>
+                    <span>{item.printer.updatedAt || "—"}</span>
+                  </div>
+                  <div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{item.printer.registeredAt || "—"}</span></div>
+                  {printerFields.filter((field) => field.key !== "updatedAt" && field.key !== "registeredAt").map((field) => (
+                    <div className={field.key === "notes" ? styles.printNotes : styles.printField} key={field.key}>
+                      <b>{field.label}:</b>
+                      <span>{item.printer[field.key] || "—"}</span>
                     </div>
                   ))}
                   <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
               ))}
             </div>
+            {pageIndex === printPages.length - 1 && (
+              <div className={styles.printSummary}>
+                <strong>جمع کل دارایی‌ها</strong>
+                <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
+                <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
+                <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
+              </div>
+            )}
           </section>
         ))}
-        {activeTab==="printers"&&printerPages.map((page,pageIndex)=><section className={styles.printPage} key={pageIndex}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pageIndex+1} از {printerPages.length}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*8+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div><div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{p.registeredAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt"&&f.key!=="registeredAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
       </div>
 
       <footer className={styles.footer}>

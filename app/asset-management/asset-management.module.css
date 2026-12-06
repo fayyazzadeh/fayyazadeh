@@ -18,12 +18,15 @@
  html,body{width:100%;height:auto;background:#fff!important}
  body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .app{display:block;min-height:0;padding:0;background:#fff!important;color:#111}
- .top,.toolbar,.privacy,.workspace,.footer{display:none!important}
+ .top,.toolbar,.privacy,.workspace,.footer,.tabs{display:none!important}
  .printRoot{display:block!important}
  .printPage{width:281mm;height:194mm;page-break-after:always;break-after:page;overflow:hidden;display:flex;flex-direction:column}
  .printPage:last-child{page-break-after:auto;break-after:auto}
  .printHeader{height:9mm;flex:0 0 9mm;display:flex;align-items:center;justify-content:space-between;border-bottom:.35mm solid #333;margin-bottom:2mm;color:#111;font-size:9pt}
  .printGrid{height:183mm;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3mm}
+ .printPageLast .printGrid{height:167mm}
+ .printSummary{height:7mm;flex:0 0 7mm;display:flex;align-items:center;justify-content:space-between;gap:4mm;border-top:.3mm solid #333;margin-top:0;padding-top:.5mm;position:relative;top:-16mm;color:#111;font-family:"Vazirmatn",Tahoma,sans-serif;font-size:8pt}
+ .printSummary strong,.printSummary b{font-weight:900}
  .printCard{position:relative;min-width:0;min-height:0;overflow:hidden;border:.3mm solid #555;border-radius:2mm;padding:2.2mm 2.5mm;color:#111;background:#fff;display:flex;flex-direction:column;gap:1.15mm;font-family:"Vazirmatn",Tahoma,sans-serif}
  .companyWatermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:0;overflow:hidden;padding:4mm;color:#111;opacity:.075;font-size:19pt;font-weight:900;text-align:center;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;pointer-events:none}
  .printCard>.cardHead,.printCard>.printField,.printCard>.printNotes,.printCard>.handwrittenLine{position:relative;z-index:1}
