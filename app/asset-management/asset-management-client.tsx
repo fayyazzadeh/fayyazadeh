@@ -278,6 +278,7 @@ export default function AssetManagementClient() {
             <div className={styles.printGrid}>
               {page.map((asset, index) => (
                 <article className={styles.printCard} key={asset.id}>
+                  <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
                     <strong>سیستم {String(pageIndex * 8 + index + 1).padStart(2, "0")}</strong>
                     <span>{asset.updatedAt || "—"}</span>
@@ -288,6 +289,7 @@ export default function AssetManagementClient() {
                       <span>{asset[field.key] || "—"}</span>
                     </div>
                   ))}
+                  <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
               ))}
             </div>
