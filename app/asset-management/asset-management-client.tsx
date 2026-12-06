@@ -20,7 +20,7 @@ type Asset = {
 };
 
 type AssetField = Exclude<keyof Asset, "id">;
-type Printer = { id:string; updatedAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notes:string };
+type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notes:string };
 type PrinterField = Exclude<keyof Printer,"id">;
 
 const STORAGE_KEY = "fayyazzadeh.asset-management.v1";
@@ -42,7 +42,8 @@ const fields: { key: AssetField; label: string; placeholder: string }[] = [
 ];
 
 const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
- {key:"updatedAt",label:"تاریخ ثبت یا بررسی",placeholder:"۱۴۰۵/۰۹/۱۵"},
+ {key:"updatedAt",label:"تاریخ بروزرسانی",placeholder:"۱۴۰۵/۰۹/۱۵"},
+ {key:"registeredAt",label:"تاریخ ثبت یا بررسی",placeholder:"۱۴۰۵/۰۹/۱۵"},
  {key:"name",label:"نام دستگاه",placeholder:"مثلاً Printer-01"},
  {key:"model",label:"برند و مدل",placeholder:"HP LaserJet Pro MFP M225dn"},
  {key:"deviceType",label:"نوع دستگاه",placeholder:"پرینتر، اسکنر، چندکاره"},
@@ -82,7 +83,7 @@ function newAsset(): Asset {
 }
 
 function newPrinter(): Printer {
- return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notes:""};
+ return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notes:""};
 }
 function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
   const blob = new Blob([JSON.stringify({ version: 3, companyName, assets: data, printers }, null, 2)], {
@@ -331,7 +332,7 @@ export default function AssetManagementClient() {
             </div>
           </section>
         ))}
-        {activeTab==="printers"&&printerPages.map((page,pageIndex)=><section className={styles.printPage} key={pageIndex}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pageIndex+1} از {printerPages.length}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*8+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
+        {activeTab==="printers"&&printerPages.map((page,pageIndex)=><section className={styles.printPage} key={pageIndex}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pageIndex+1} از {printerPages.length}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*8+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div><div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{p.registeredAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt"&&f.key!=="registeredAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
       </div>
 
       <footer className={styles.footer}>

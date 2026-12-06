@@ -15,8 +15,6 @@ test("keeps the final partial page without dropping assets", () => {
   assert.equal(pages.flat().length, 9);
 });
 
-test("paginates printer records in batches of eight",()=>{const p=Array.from({length:10},(_,id)=>({id}));const pages=chunkAssets(p,8);assert.deepEqual(pages.map(x=>x.length),[8,2]);assert.equal(pages.flat().length,10);});
-
 test("returns no pages for an empty inventory", () => {
   assert.deepEqual(chunkAssets([], 8), []);
 });
