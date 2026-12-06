@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
-import { chunkAssets } from "@/lib/asset-management.mjs";
+import { chunkAssets, companyInventoryTitle } from "@/lib/asset-management.mjs";
 import styles from "./asset-management.module.css";
 
 type Asset = {
@@ -22,6 +22,7 @@ type Asset = {
 type AssetField = Exclude<keyof Asset, "id">;
 
 const STORAGE_KEY = "fayyazzadeh.asset-management.v1";
+const COMPANY_STORAGE_KEY = "fayyazzadeh.asset-management.company.v1";
 
 const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "updatedAt", label: "تاریخ بروزرسانی", placeholder: "۱۴۰۵/۰۹/۱۵" },
@@ -64,8 +65,8 @@ function newAsset(): Asset {
   };
 }
 
-function downloadJson(data: Asset[]) {
-  const blob = new Blob([JSON.stringify({ version: 1, assets: data }, null, 2)], {
+function downloadJson(data: Asset[], companyName: string) {
+  const blob = new Blob([JSON.stringify({ version: 2, companyName, assets: data }, null, 2)], {
     type: "application/json;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
@@ -78,11 +79,13 @@ function downloadJson(data: Asset[]) {
 
 export default function AssetManagementClient() {
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [companyName, setCompanyName] = useState("");
   const [activeId, setActiveId] = useState("");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
+      setCompanyName(localStorage.getItem(COMPANY_STORAGE_KEY) ?? "");
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -103,10 +106,15 @@ export default function AssetManagementClient() {
     }
   }, [assets, ready]);
 
+  useEffect(() => {
+    if (ready) localStorage.setItem(COMPANY_STORAGE_KEY, companyName);
+  }, [companyName, ready]);
+
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const pages = useMemo(() => chunkAssets(assets, 8), [assets]);
 
   function addAsset() {
+    if (!companyName.trim()) return;
     const asset = newAsset();
     setAssets((current) => [...current, asset]);
     setActiveId(asset.id);
@@ -144,6 +152,7 @@ export default function AssetManagementClient() {
         })) as Asset[];
         if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")) return;
         setAssets(normalized);
+        if (!Array.isArray(parsed) && typeof parsed.companyName === "string") setCompanyName(parsed.companyName);
         setActiveId(normalized[0]?.id ?? "");
       } catch {
         window.alert("فایل پشتیبان معتبر نیست.");
@@ -163,10 +172,27 @@ export default function AssetManagementClient() {
         <p>ثبت مشخصات سخت‌افزاری سیستم‌ها و تهیه برگه شناسنامه فنی قابل چاپ</p>
       </div>
 
+      <section className={styles.companyPanel} aria-label="مشخصات شرکت">
+        <div>
+          <span className={styles.eyebrow}>COMPANY / ORGANIZATION</span>
+          <h2>ابتدا نام شرکت را مشخص کن</h2>
+          <p>نامی که اینجا وارد می‌کنی، بالای برگه‌های چاپی همه سیستم‌ها درج می‌شود.</p>
+        </div>
+        <label className={styles.companyInput}>
+          <span>نام شرکت / سازمان</span>
+          <input
+            value={companyName}
+            onChange={(event) => setCompanyName(event.target.value)}
+            placeholder="مثلاً شرکت X یا شرکت Y"
+            maxLength={100}
+          />
+        </label>
+      </section>
+
       <section className={styles.toolbar} aria-label="عملیات">
-        <button type="button" className={styles.primary} onClick={addAsset}>＋ افزودن سیستم</button>
+        <button type="button" className={styles.primary} onClick={addAsset} disabled={!companyName.trim()}>＋ افزودن سیستم</button>
         <button type="button" onClick={() => window.print()} disabled={!assets.length}>چاپ همه سیستم‌ها</button>
-        <button type="button" onClick={() => downloadJson(assets)} disabled={!assets.length}>خروجی پشتیبان JSON</button>
+        <button type="button" onClick={() => downloadJson(assets, companyName)} disabled={!assets.length}>خروجی پشتیبان JSON</button>
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
         </label>
@@ -234,8 +260,8 @@ export default function AssetManagementClient() {
             <div className={styles.welcome}>
               <div className={styles.welcomeIcon}>▦</div>
               <h2>شناسنامه سیستم‌ها را ثبت کن</h2>
-              <p>برای شروع، روی «افزودن سیستم» بزن. اطلاعات هر سیستم جداگانه ذخیره می‌شود.</p>
-              <button type="button" className={styles.primary} onClick={addAsset}>افزودن اولین سیستم</button>
+              <p>{companyName.trim() ? "برای شروع، سیستم اول را اضافه کن. اطلاعات هر سیستم جداگانه ذخیره می‌شود." : "اول نام شرکت را در کادر بالای صفحه وارد کن؛ بعد می‌توانی سیستم‌ها را اضافه کنی."}</p>
+              <button type="button" className={styles.primary} onClick={addAsset} disabled={!companyName.trim()}>افزودن اولین سیستم</button>
             </div>
           )}
         </section>
@@ -245,7 +271,7 @@ export default function AssetManagementClient() {
         {pages.map((page, pageIndex) => (
           <section className={styles.printPage} key={pageIndex}>
             <header className={styles.printHeader}>
-              <strong>شناسنامه فنی سیستم‌های کامپیوتری</strong>
+              <strong>{companyInventoryTitle(companyName)}</strong>
               <span>Asset Management</span>
               <span>صفحه {pageIndex + 1} از {pages.length}</span>
             </header>
