@@ -207,6 +207,7 @@ export default function AssetManagementClient() {
           ...item,
           id: String(item.id || newAsset().id),
           internalUserId: item.internalUserId ?? "",
+          deviceType: item.deviceType ?? "PC",
         })) as Asset[];
         if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")) return;
         setAssets(normalized);
