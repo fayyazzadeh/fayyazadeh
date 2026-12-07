@@ -171,7 +171,7 @@ export default function AssetManagementClient() {
   function addPrinter(){if(!companyName.trim())return;const p=newPrinter();setPrinters(v=>[...v,p]);setActivePrinterId(p.id);setActiveTab("printers");}
   function updatePrinterField(key:PrinterField,value:string){setPrinters(v=>v.map(p=>p.id===activePrinterId?{...p,[key]:value}:p));}
   function removePrinter(id:string){const p=printers.find(x=>x.id===id);if(!p||!window.confirm(`اطلاعات «${p.name||p.model||"این چاپگر"}» حذف شود؟`))return;const left=printers.filter(x=>x.id!==id);setPrinters(left);if(activePrinterId===id)setActivePrinterId(left[0]?.id??"");}
-  function updateField(key: AssetField, value: string) {
+  function updateField(key: AssetField, value: string | boolean) {
     setAssets((current) =>
       current.map((asset) =>
         asset.id === activeId ? { ...asset, [key]: value } : asset,
@@ -339,7 +339,7 @@ export default function AssetManagementClient() {
               </div>
               <section className={styles.criticalEditor} id="critical-notes-editor" aria-label="نکات حیاتی سیستم">
                 <label className={styles.criticalToggle}>
-                  <input type="checkbox" checked={active.hasCriticalNotes} onChange={(event) => updateField("hasCriticalNotes", event.target.checked as unknown as string)} />
+                  <input type="checkbox" checked={active.hasCriticalNotes} onChange={(event) => updateField("hasCriticalNotes", event.target.checked)} />
                   <span>دارای نکات حیاتی</span>
                 </label>
                 {active.hasCriticalNotes && (
