@@ -9,6 +9,7 @@ type Asset = {
   updatedAt: string;
   owner: string;
   internalUserId: string;
+  deviceType: "PC" | "Laptop";
   hostname: string;
   motherboard: string;
   cpu: string;
@@ -30,8 +31,9 @@ const PRINTER_STORAGE_KEY = "fayyazadeh.asset-management.printers.v1";
 
 const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "updatedAt", label: "تاریخ بروزرسانی", placeholder: "۱۴۰۵/۰۹/۱۵" },
-  { key: "owner", label: "مالک سیستم", placeholder: "نام کاربر / واحد" },
-  { key: "internalUserId", label: "شناسه داخلی کاربر", placeholder: "مثلاً کد پرسنلی یا شناسه کاربر" },
+  { key: "deviceType", label: "نوع سیستم", placeholder: "PC یا Laptop" },
+  { key: "owner", label: "مسئول سیستم", placeholder: "نام مسئول / واحد" },
+  { key: "internalUserId", label: "تلفن داخلی", placeholder: "مثلاً شماره تلفن داخلی" },
   { key: "hostname", label: "نام کامپیوتر", placeholder: "مثلاً OFFICE-PC-01" },
   { key: "motherboard", label: "مدل مادربورد", placeholder: "برند و مدل مادربورد" },
   { key: "cpu", label: "پردازنده", placeholder: "مدل کامل CPU" },
@@ -73,6 +75,7 @@ function newAsset(): Asset {
     updatedAt: todayJalali(),
     owner: "",
     internalUserId: "",
+    deviceType: "PC",
     hostname: "",
     motherboard: "",
     cpu: "",
@@ -122,6 +125,8 @@ export default function AssetManagementClient() {
             ...newAsset(),
             ...item,
             internalUserId: item.internalUserId ?? "",
+          deviceType: item.deviceType ?? "PC",
+            deviceType: item.deviceType ?? "PC",
           }));
           setAssets(normalized);
           setActiveId(normalized[0]?.id ?? "");
@@ -297,7 +302,12 @@ export default function AssetManagementClient() {
                 {fields.map((field) => (
                   <label key={field.key} className={field.key === "notes" ? styles.full : ""}>
                     <span>{field.label}</span>
-                    {field.key === "notes" ? (
+                    {field.key === "deviceType" ? (
+                      <select value={active[field.key]} onChange={(event) => updateField(field.key, event.target.value as "PC" | "Laptop")}>
+                        <option value="PC">PC</option>
+                        <option value="Laptop">Laptop</option>
+                      </select>
+                    ) : field.key === "notes" ? (
                       <textarea
                         value={active[field.key]}
                         placeholder={field.placeholder}
