@@ -40,3 +40,26 @@ test("raises printed header and cards without moving the fixed summary footer", 
   assert.match(css, /\.printPageLast \.printGrid\{[^}]*top:-7mm/);
   assert.match(css, /\.printSummary\{[^}]*bottom:1mm/);
 });
+
+
+test("stores critical notes per system and renders a separate third print section", () => {
+  assert.match(client, /hasCriticalNotes: boolean/);
+  assert.match(client, /criticalNotes: string/);
+  assert.match(client, /hasCriticalNotes: false/);
+  assert.match(client, /criticalNotes: item\.criticalNotes \?\? ""/);
+  assert.match(client, /دارای نکات حیاتی/);
+  assert.match(client, /id="critical-notes-editor"/);
+  assert.match(client, /ثبت نکات حیاتی سیستم انتخاب‌شده/);
+  assert.match(client, /const criticalAssets = useMemo\(\(\) => assets\.filter\(\(asset\) => asset\.hasCriticalNotes\)/);
+  assert.match(client, /بخش سوم: نکات حیاتی سیستم‌ها/);
+  assert.match(client, /criticalPages\.map/);
+  assert.match(client, /مجموع: \{\(assets\.length \+ printers\.length\)/);
+});
+
+test("raises all print content by three additional lines and preserves summary footer", () => {
+  assert.match(css, /\.printHeader\{[^}]*top:-19mm/);
+  assert.match(css, /\.printGrid\{[^}]*top:-19mm/);
+  assert.match(css, /\.printPageLast \.printGrid\{[^}]*top:-19mm/);
+  assert.match(css, /\.printSummary\{[^}]*bottom:1mm/);
+  assert.match(css, /\.printSummary\{[^}]*height:9mm/);
+});
