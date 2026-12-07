@@ -171,12 +171,20 @@ export default function AssetManagementClient() {
   function addPrinter(){if(!companyName.trim())return;const p=newPrinter();setPrinters(v=>[...v,p]);setActivePrinterId(p.id);setActiveTab("printers");}
   function updatePrinterField(key:PrinterField,value:string){setPrinters(v=>v.map(p=>p.id===activePrinterId?{...p,[key]:value}:p));}
   function removePrinter(id:string){const p=printers.find(x=>x.id===id);if(!p||!window.confirm(`اطلاعات «${p.name||p.model||"این چاپگر"}» حذف شود؟`))return;const left=printers.filter(x=>x.id!==id);setPrinters(left);if(activePrinterId===id)setActivePrinterId(left[0]?.id??"");}
-  function updateField(key: AssetField, value: string | boolean) {
+  function updateField(key: AssetField, value: string) {
     setAssets((current) =>
       current.map((asset) =>
         asset.id === activeId ? { ...asset, [key]: value } : asset,
       ),
     );
+  }
+
+  function updateCriticalToggle(value: boolean) {
+    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, hasCriticalNotes: value } : asset));
+  }
+
+  function updateCriticalText(value: string) {
+    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: value } : asset));
   }
 
   function removeAsset(id: string) {
@@ -339,13 +347,13 @@ export default function AssetManagementClient() {
               </div>
               <section className={styles.criticalEditor} id="critical-notes-editor" aria-label="نکات حیاتی سیستم">
                 <label className={styles.criticalToggle}>
-                  <input type="checkbox" checked={active.hasCriticalNotes} onChange={(event) => updateField("hasCriticalNotes", event.target.checked)} />
+                  <input type="checkbox" checked={active.hasCriticalNotes} onChange={(event) => updateCriticalToggle(event.target.checked)} />
                   <span>دارای نکات حیاتی</span>
                 </label>
                 {active.hasCriticalNotes && (
                   <label className={styles.criticalText}>
                     <span>نکات حیاتی این سیستم (در بخش سوم چاپ می‌شود)</span>
-                    <textarea value={active.criticalNotes} placeholder="مثلاً نرم‌افزار بیمه، حضور و غیاب، نرم‌افزار مالی، توکن بانکی، امضای دیجیتال یا قفل سخت‌افزاری..." rows={4} maxLength={1200} onChange={(event) => updateField("criticalNotes", event.target.value)} />
+                    <textarea value={active.criticalNotes} placeholder="مثلاً نرم‌افزار بیمه، حضور و غیاب، نرم‌افزار مالی، توکن بانکی، امضای دیجیتال یا قفل سخت‌افزاری..." rows={4} maxLength={1200} onChange={(event) => updateCriticalText(event.target.value)} />
                   </label>
                 )}
               </section>
@@ -420,7 +428,7 @@ export default function AssetManagementClient() {
               <span>صفحه {printPages.length + pageIndex + 1} از {totalPrintPages}</span>
             </header>
             <div className={styles.printGrid}>
-              {page.map((asset, index) => (
+              {page.map((asset) => (
                 <article className={styles.printCard} key={`critical-${asset.id}`}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
