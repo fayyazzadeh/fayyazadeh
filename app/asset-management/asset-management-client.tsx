@@ -23,7 +23,7 @@ type Asset = {
   notes: string;
 };
 
-type AssetField = Exclude<keyof Asset, "id">;
+type AssetField = Exclude<keyof Asset, "id" | "hasCriticalNotes" | "criticalNotes">;
 type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notes:string };
 type PrinterField = Exclude<keyof Printer,"id">;
 
