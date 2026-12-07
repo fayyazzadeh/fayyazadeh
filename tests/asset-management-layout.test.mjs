@@ -23,3 +23,20 @@ test("provides a confirmed full reset that clears inventory and company name", (
   assert.match(client, /setAssets\(\[\]\);[\s\S]*setPrinters\(\[\]\);[\s\S]*setCompanyName\(""\);/);
   assert.match(client, /onClick=\{resetAll\}>بازنشانی<\/button>/);
 });
+
+
+test("uses the requested Persian labels and PC/Laptop selector", () => {
+  assert.match(client, /key: "owner", label: "مسئول سیستم"/);
+  assert.match(client, /key: "internalUserId", label: "تلفن داخلی"/);
+  assert.match(client, /key: "deviceType", label: "نوع سیستم"/);
+  assert.match(client, /deviceType: "PC"/);
+  assert.match(client, /\["PC", "Laptop"\]/);
+  assert.match(client, /deviceType: item\.deviceType \?\? "PC"/);
+});
+
+test("raises printed header and cards without moving the fixed summary footer", () => {
+  assert.match(css, /\.printHeader\{[^}]*top:-7mm/);
+  assert.match(css, /\.printGrid\{[^}]*top:-7mm/);
+  assert.match(css, /\.printPageLast \.printGrid\{[^}]*top:-7mm/);
+  assert.match(css, /\.printSummary\{[^}]*bottom:1mm/);
+});
