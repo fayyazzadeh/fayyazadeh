@@ -30,8 +30,9 @@ test("uses the requested Persian labels and PC/Laptop selector", () => {
   assert.match(client, /key: "internalUserId", label: "تلفن داخلی"/);
   assert.match(client, /key: "deviceType", label: "نوع سیستم"/);
   assert.match(client, /deviceType: "PC"/);
-  assert.match(client, /\["PC", "Laptop"\]/);
-  assert.match(client, /deviceType: item\.deviceType \?\? "PC"/);
+  assert.match(client, /<option value="PC">PC<\\/option>/);
+  assert.match(client, /<option value="Laptop">Laptop<\\/option>/);
+  assert.equal((client.match(/deviceType: item\\.deviceType \\?\\? "PC"/g) ?? []).length, 2);
 });
 
 test("raises printed header and cards without moving the fixed summary footer", () => {
