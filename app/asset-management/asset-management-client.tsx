@@ -125,7 +125,6 @@ export default function AssetManagementClient() {
             ...newAsset(),
             ...item,
             internalUserId: item.internalUserId ?? "",
-          deviceType: item.deviceType ?? "PC",
             deviceType: item.deviceType ?? "PC",
           }));
           setAssets(normalized);
