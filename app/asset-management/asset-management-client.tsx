@@ -359,6 +359,7 @@ export default function AssetManagementClient() {
               </section>
             </>
           ) : (
+            <div className={styles.welcome}>
               <div className={styles.welcomeIcon}>▦</div>
               <h2>شناسنامه سیستم‌ها را ثبت کن</h2>
               <p>{companyName.trim() ? "برای شروع، سیستم اول را اضافه کن. اطلاعات هر سیستم جداگانه ذخیره می‌شود." : "اول نام شرکت را در کادر بالای صفحه وارد کن؛ بعد می‌توانی سیستم‌ها را اضافه کنی."}</p>
