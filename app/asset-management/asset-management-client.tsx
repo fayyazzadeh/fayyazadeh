@@ -24,7 +24,7 @@ type Asset = {
 };
 
 type AssetField = Exclude<keyof Asset, "id" | "hasCriticalNotes" | "criticalNotes">;
-type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notes:string };
+type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notesEnabled:boolean; notes:string };
 type PrinterField = Exclude<keyof Printer,"id">;
 type PrintPage = { kind: "systems"; items: Asset[]; pageNumber: number } | { kind: "printers"; items: Printer[]; pageNumber: number };
 
@@ -60,7 +60,6 @@ const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
  {key:"sharing",label:"وضعیت اشتراک‌گذاری",placeholder:"فعال یا غیرفعال"},
  {key:"printing",label:"قابلیت چاپ",placeholder:"فعال یا غیرفعال"},
  {key:"scanning",label:"قابلیت اسکن",placeholder:"فعال یا غیرفعال"},
- {key:"notes",label:"توضیحات",placeholder:"مشکلات، درایورها و موارد خاص"},
 ];
 function todayJalali() {
   return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
@@ -94,7 +93,7 @@ function newAsset(): Asset {
 }
 
 function newPrinter(): Printer {
- return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notes:""};
+ return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notesEnabled:false,notes:""};
 }
 function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
   const blob = new Blob([JSON.stringify({ version: 3, companyName, assets: data, printers }, null, 2)], {
@@ -124,7 +123,7 @@ export default function AssetManagementClient() {
     try {
       setCompanyName(localStorage.getItem(COMPANY_STORAGE_KEY) ?? "");
       const printerRaw=localStorage.getItem(PRINTER_STORAGE_KEY);
-      if(printerRaw){const saved=JSON.parse(printerRaw);if(Array.isArray(saved)){setPrinters(saved);setActivePrinterId(saved[0]?.id??"");}}
+      if(printerRaw){const saved=JSON.parse(printerRaw);if(Array.isArray(saved)){const normalized=saved.map((item:Partial<Printer>)=>({...newPrinter(),...item,notesEnabled:item.notesEnabled??Boolean(item.notes)}));setPrinters(normalized);setActivePrinterId(normalized[0]?.id??"");}}
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -193,7 +192,7 @@ export default function AssetManagementClient() {
     setDraggedItem(null);
   }
 
-  function updatePrinterField(key:PrinterField,value:string){setPrinters(v=>v.map(p=>p.id===activePrinterId?{...p,[key]:value}:p));}
+  function updatePrinterField(key:keyof Printer,value:string|boolean){setPrinters(v=>v.map(p=>p.id===activePrinterId?{...p,[key]:value}:p));}
   function removePrinter(id:string){const p=printers.find(x=>x.id===id);if(!p||!window.confirm(`اطلاعات «${p.name||p.model||"این چاپگر"}» حذف شود؟`))return;const left=printers.filter(x=>x.id!==id);setPrinters(left);if(activePrinterId===id)setActivePrinterId(left[0]?.id??"");}
   function updateField(key: AssetField, value: string) {
     setAssets((current) =>
@@ -253,7 +252,7 @@ export default function AssetManagementClient() {
         })) as Asset[];
         if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")) return;
         setAssets(normalized);
-        const incomingPrinters=!Array.isArray(parsed)&&Array.isArray(parsed.printers)?parsed.printers.map((item:Partial<Printer>)=>({...newPrinter(),...item,id:String(item.id||newPrinter().id)})):[];
+        const incomingPrinters=!Array.isArray(parsed)&&Array.isArray(parsed.printers)?parsed.printers.map((item:Partial<Printer>)=>({...newPrinter(),...item,id:String(item.id||newPrinter().id),notesEnabled:item.notesEnabled??Boolean(item.notes)})):[];
         setPrinters(incomingPrinters);
         setActivePrinterId(incomingPrinters[0]?.id??"");
         if (!Array.isArray(parsed) && typeof parsed.companyName === "string") setCompanyName(parsed.companyName);
@@ -340,7 +339,7 @@ export default function AssetManagementClient() {
         </aside>
 
         <section className={styles.editor}>
-          {activeTab==="printers" ? (activePrinter ? <><div className={styles.editorHead}><div><span className={styles.eyebrow}>PRINTER / SCANNER PROFILE</span><h2>{activePrinter.name||activePrinter.model||"مشخصات چاپگر"}</h2></div><button type="button" className={styles.removeLarge} onClick={()=>removePrinter(activePrinter.id)}>حذف این چاپگر</button></div><div className={styles.formGrid}>{printerFields.map(field=><label key={field.key} className={field.key==="notes"?styles.full:""}><span>{field.label}</span>{field.key==="notes"?<textarea className={styles.printerNotes} value={activePrinter[field.key]} placeholder={field.placeholder} maxLength={1200} rows={5} onChange={e=>updatePrinterField(field.key,e.target.value)}/>:["deviceType","connection","sharing","printing","scanning"].includes(field.key)?<select value={activePrinter[field.key]} onChange={e=>updatePrinterField(field.key,e.target.value)}>{(field.key==="deviceType"?["پرینتر","اسکنر","چندکاره"]:field.key==="connection"?["شبکه","Wi-Fi","USB"]:["فعال","غیرفعال"]).map(v=><option key={v}>{v}</option>)}</select>:<input value={activePrinter[field.key]} placeholder={field.placeholder} onChange={e=>updatePrinterField(field.key,e.target.value)}/>}</label>)}</div></>:<div className={styles.welcome}><div className={styles.welcomeIcon}>▤</div><h2>شناسنامه چاپگرها را ثبت کن</h2><p>برای شروع، اولین چاپگر یا اسکنر را اضافه کن.</p><button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>افزودن اولین چاپگر</button></div>) : active ? (
+          {activeTab==="printers" ? (activePrinter ? <><div className={styles.editorHead}><div><span className={styles.eyebrow}>PRINTER / SCANNER PROFILE</span><h2>{activePrinter.name||activePrinter.model||"مشخصات چاپگر"}</h2></div><button type="button" className={styles.removeLarge} onClick={()=>removePrinter(activePrinter.id)}>حذف این چاپگر</button></div><div className={styles.formGrid}>{printerFields.map(field=><label key={field.key}><span>{field.label}</span>{["deviceType","connection","sharing","printing","scanning"].includes(field.key)?<select value={activePrinter[field.key]} onChange={e=>updatePrinterField(field.key,e.target.value)}>{(field.key==="deviceType"?["پرینتر","اسکنر","چندکاره"]:field.key==="connection"?["شبکه","Wi-Fi","USB"]:["فعال","غیرفعال"]).map(v=><option key={v}>{v}</option>)}</select>:<input value={activePrinter[field.key]} placeholder={field.placeholder} onChange={e=>updatePrinterField(field.key,e.target.value)}/>}</label>)}</div><div className={styles.printerNotesSection}><label className={styles.printerNotesToggle}><input type="checkbox" checked={activePrinter.notesEnabled} onChange={e=>updatePrinterField("notesEnabled",e.target.checked as unknown as string)}/><span>افزودن توضیحات برای این پرینتر</span></label>{activePrinter.notesEnabled&&<label className={styles.printerNotesEditor}><span>متن توضیحات</span><textarea value={activePrinter.notes} placeholder="متن کامل توضیحات را وارد کنید..." maxLength={3000} rows={5} onChange={e=>updatePrinterField("notes",e.target.value)}/></label>}</div></>:<div className={styles.welcome}><div className={styles.welcomeIcon}>▤</div><h2>شناسنامه چاپگرها را ثبت کن</h2><p>برای شروع، اولین چاپگر یا اسکنر را اضافه کن.</p><button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>افزودن اولین چاپگر</button></div>) : active ? (
             <>
               <div className={styles.editorHead}>
                 <div>
@@ -459,12 +458,12 @@ export default function AssetManagementClient() {
                   </div>
                   <div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{printer.registeredAt || "—"}</span></div>
                   {printerFields.filter((field) => field.key !== "updatedAt" && field.key !== "registeredAt").map((field) => (
-                    <div className={field.key === "notes" ? styles.printNotes : styles.printField} key={field.key}>
+                    <div className={styles.printField} key={field.key}>
                       <b>{field.label}:</b>
                       <span>{printer[field.key] || "—"}</span>
                     </div>
                   ))}
-                  <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
+                  {printer.notesEnabled && printer.notes.trim() && <div className={styles.printerFootnote}><b>توضیحات:</b> {printer.notes}</div>}
                 </article>
               ))}
             </div>
