@@ -194,7 +194,7 @@ export default function AssetManagementClient() {
 
   function removeAsset(id: string) {
     const target = assets.find((asset) => asset.id === id);
-    if (!target || !window.confirm(`اطلاعات «${target.hostname || target.owner || "این سیستم"}» حذف شود؟`)) return;
+    if (!target || !window.confirm(`اطلاعات «${target.owner || target.hostname || "این سیستم"}» حذف شود؟`)) return;
     const remaining = assets.filter((asset) => asset.id !== id);
     setAssets(remaining);
     if (activeId === id) setActiveId(remaining[0]?.id ?? "");
@@ -306,7 +306,7 @@ export default function AssetManagementClient() {
                 onClick={() => setActiveId(asset.id)}
               >
                 <span>{String(index + 1).padStart(2, "0")}</span>
-                <span>{asset.hostname || asset.owner || "سیستم بدون نام"}</span>
+                <span>{asset.owner || asset.hostname || "سیستم بدون نام"}</span>
               </button>
               <button type="button" className={styles.remove} aria-label="حذف سیستم" onClick={() => removeAsset(asset.id)}>×</button>
             </div>
@@ -319,7 +319,7 @@ export default function AssetManagementClient() {
               <div className={styles.editorHead}>
                 <div>
                   <span className={styles.eyebrow}>ASSET PROFILE</span>
-                  <h2>{active.hostname || active.owner || "مشخصات سیستم"}</h2>
+                  <h2>{active.owner || active.hostname || "مشخصات سیستم"}</h2>
                 </div>
                 <button type="button" className={styles.removeLarge} onClick={() => removeAsset(active.id)}>حذف این سیستم</button>
               </div>
@@ -443,7 +443,7 @@ export default function AssetManagementClient() {
                 <article className={styles.printCard} key={"critical-" + asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
-                    <strong>سیستم {String(assets.findIndex((item) => item.id === asset.id) + 1).padStart(2, "0")} · {asset.hostname || asset.owner || "بدون نام"}</strong>
+                    <strong>سیستم {String(assets.findIndex((item) => item.id === asset.id) + 1).padStart(2, "0")} · {asset.owner || asset.hostname || "بدون نام"}</strong>
                     <span>نکات حیاتی</span>
                   </div>
                   <div className={styles.criticalPrintText}>{asset.criticalNotes || "—"}</div>
