@@ -29,12 +29,12 @@ const PRINTER_STORAGE_KEY = "fayyazzadeh.asset-management.printers.v1";
 
 const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "updatedAt", label: "تاریخ بروزرسانی", placeholder: "۱۴۰۵/۰۹/۱۵" },
-  { key: "owner", label: "نام سیستم یا مالک سیستم", placeholder: "نام کاربر / واحد" },
+  { key: "owner", label: "مالک سیستم", placeholder: "نام کاربر / واحد" },
   { key: "hostname", label: "نام کامپیوتر", placeholder: "مثلاً OFFICE-PC-01" },
   { key: "motherboard", label: "مدل مادربورد", placeholder: "برند و مدل مادربورد" },
   { key: "cpu", label: "پردازنده", placeholder: "مدل کامل CPU" },
   { key: "ram", label: "رم", placeholder: "مثلاً 8GB 1600MHz" },
-  { key: "storage", label: "هارد و فضای ذخیره‌سازی", placeholder: "مثلاً 256GB SSD + 3TB HDD + 3TB HDD" },
+  { key: "storage", label: "هارد", placeholder: "مثلاً 256GB SSD + 3TB HDD + 3TB HDD" },
   { key: "gpu", label: "کارت گرافیک", placeholder: "مدل کارت گرافیک یا Onboard" },
   { key: "peripherals", label: "مدل ماوس و کیبورد", placeholder: "مدل + سیمی / بی‌سیم" },
   { key: "monitor", label: "مدل مانیتور", placeholder: "برند و مدل / اندازه" },
