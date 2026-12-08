@@ -50,3 +50,16 @@
 .gpuToggle input{width:17px!important;height:17px;min-width:17px!important;margin:0;accent-color:#00d9e8;cursor:pointer}
 .gpuField>input{width:100%;box-sizing:border-box;border:1px solid rgba(139,234,240,.18);border-radius:9px;background:#07171d;color:#eafbfc;padding:10px 12px;font:inherit;font-size:.88rem;outline:none}
 .gpuField>input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+
+
+.criticalPanel{margin-top:18px;padding:16px;border:1px solid rgba(248,190,75,.3);border-radius:12px;background:rgba(248,190,75,.055);display:grid;gap:10px}
+.criticalPanel h3{margin:0;color:#ffd27a;font-size:1rem}
+.criticalPanel>p{margin:0;color:#b9ced0;font-size:.8rem}
+.criticalPanel textarea{width:100%;box-sizing:border-box;border:1px solid rgba(248,190,75,.25);border-radius:9px;background:#07171d;color:#eafbfc;padding:10px 12px;font:inherit;font-size:.88rem;resize:vertical}
+.criticalPanel ul{list-style:none;padding:0;margin:2px 0 0;display:grid;gap:8px}
+.criticalPanel li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px;border:1px solid rgba(248,190,75,.18);border-radius:8px;background:rgba(0,0,0,.12)}
+.criticalPanel li time{color:#ffd27a;font-size:.72rem}
+.criticalPanel li p{margin:4px 0 0;color:#eafbfc;font-size:.84rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.criticalPanel li button{flex:0 0 auto;border:1px solid rgba(248,113,113,.25);border-radius:7px;background:rgba(185,28,28,.15);color:#fca5a5;padding:5px 9px;font:inherit;font-size:.72rem;cursor:pointer}
+.noCriticalNotes{color:#91a9ad;font-size:.8rem}
+@media print{.printCriticalNotes{position:relative;z-index:1;display:grid;grid-template-columns:30mm minmax(0,1fr);gap:1.5mm;font-size:6.8pt;line-height:1.4;max-height:18mm;overflow:hidden;min-width:0}.printCriticalNotes>b{font-weight:800}.printCriticalNotes ul{margin:0;padding:0 3mm 0 0;display:grid;gap:.5mm;list-style:disc}.printCriticalNotes li{padding:0;overflow-wrap:anywhere;word-break:break-word}.printCriticalNotes li span{white-space:pre-wrap}}
