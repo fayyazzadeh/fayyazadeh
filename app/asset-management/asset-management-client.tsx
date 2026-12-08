@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
-import { chunkAssets, chunkInventorySections, companyInventoryTitle } from "@/lib/asset-management.mjs";
+import { chunkAssets, companyInventoryTitle } from "@/lib/asset-management.mjs";
 import styles from "./asset-management.module.css";
 
 type Asset = {
@@ -26,6 +26,7 @@ type Asset = {
 type AssetField = Exclude<keyof Asset, "id" | "hasCriticalNotes" | "criticalNotes">;
 type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notes:string };
 type PrinterField = Exclude<keyof Printer,"id">;
+type PrintPage = { kind: "systems"; items: Asset[]; pageNumber: number } | { kind: "printers"; items: Printer[]; pageNumber: number };
 
 const STORAGE_KEY = "fayyazadeh.asset-management.v1";
 const COMPANY_STORAGE_KEY = "fayyazadeh.asset-management.company.v1";
@@ -156,7 +157,10 @@ export default function AssetManagementClient() {
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const activePrinter=printers.find(p=>p.id===activePrinterId)??null;
-  const printPages = useMemo(() => chunkInventorySections(assets, printers, 8), [assets, printers]);
+  const printPages = useMemo<PrintPage[]>(() => [
+    ...chunkAssets(assets, 8).map((items: Asset[], pageIndex: number): PrintPage => ({ kind: "systems", items, pageNumber: pageIndex + 1 })),
+    ...chunkAssets(printers, 8).map((items: Printer[], pageIndex: number): PrintPage => ({ kind: "printers", items, pageNumber: pageIndex + 1 })),
+  ], [assets, printers]);
   const systemPageCount = Math.ceil(assets.length / 8);
   const criticalAssets = useMemo(() => assets.filter((asset) => asset.hasCriticalNotes), [assets]);
   const criticalPages = useMemo(() => chunkAssets(criticalAssets, 8), [criticalAssets]);
