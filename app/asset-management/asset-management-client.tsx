@@ -9,7 +9,7 @@ type Asset = {
   updatedAt: string;
   owner: string;
   internalUserId: string;
-  deviceType: "PC" | "Laptop";
+  deviceType: "PC" | "Laptop" | "All In One";
   hasCriticalNotes: boolean;
   criticalNotes: string;
   hostname: string;
@@ -34,7 +34,7 @@ const PRINTER_STORAGE_KEY = "fayyazadeh.asset-management.printers.v1";
 
 const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "updatedAt", label: "تاریخ بروزرسانی", placeholder: "۱۴۰۵/۰۹/۱۵" },
-  { key: "deviceType", label: "نوع سیستم", placeholder: "PC یا Laptop" },
+  { key: "deviceType", label: "نوع سیستم", placeholder: "PC، Laptop یا All In One" },
   { key: "owner", label: "مسئول سیستم", placeholder: "نام مسئول / واحد" },
   { key: "internalUserId", label: "تلفن داخلی", placeholder: "مثلاً شماره تلفن داخلی" },
   { key: "hostname", label: "نام کامپیوتر", placeholder: "مثلاً OFFICE-PC-01" },
@@ -364,9 +364,10 @@ export default function AssetManagementClient() {
                     <label key={field.key} className={field.key === "notes" ? styles.full : ""}>
                       <span>{field.label}</span>
                       {field.key === "deviceType" ? (
-                        <select value={active[field.key]} onChange={(event) => updateField(field.key, event.target.value as "PC" | "Laptop")}>
+                        <select value={active[field.key]} onChange={(event) => updateField(field.key, event.target.value as "PC" | "Laptop" | "All In One")}>
                           <option value="PC">PC</option>
                           <option value="Laptop">Laptop</option>
+                          <option value="All In One">All In One</option>
                         </select>
                       ) : field.key === "notes" ? (
                         <textarea
