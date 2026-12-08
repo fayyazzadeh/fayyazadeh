@@ -315,25 +315,28 @@ export default function AssetManagementClient() {
       <div className={styles.workspace}>
         <aside className={styles.sidebar}>
           <h2>{activeTab==="systems"?"فهرست سیستم‌ها":"فهرست چاپگرها"}</h2>
-          {activeTab==="printers"&&<>
-            {printers.length===0 ? <p className={styles.empty}>هنوز چاپگری ثبت نشده است.</p> : <>
-              <input className={styles.sidebarSearch} type="search" aria-label="جست‌وجو در پرینترها و اسکنرها" placeholder="جست‌وجو در تمام مشخصات پرینتر و اسکنر..." value={printerSearch} onChange={(event)=>setPrinterSearch(event.target.value)} />
-              {visiblePrinters.length===0 ? <p className={styles.empty}>موردی با این مشخصات پیدا نشد.</p> : visiblePrinters.map((p)=><div className={`${styles.assetRow} ${draggedItem?.id === p.id && draggedItem.kind === "printers" ? styles.dragging : ""}`} key={p.id} draggable onDragStart={()=>setDraggedItem({kind:"printers",id:p.id})} onDragOver={(event)=>event.preventDefault()} onDrop={()=>handleItemDrop("printers",p.id)} onDragEnd={()=>setDraggedItem(null)}><button type="button" className={activePrinterId===p.id?styles.selected:""} onClick={()=>setActivePrinterId(p.id)}><span>{String(printers.findIndex((item)=>item.id===p.id)+1).padStart(2,"0")}</span><span>{p.name||p.model||"چاپگر بدون نام"}</span></button><button type="button" className={styles.remove} aria-label="حذف چاپگر" onClick={()=>removePrinter(p.id)}>×</button></div>)}
-            </>}
-          </>}
-          {activeTab==="systems"&&(assets.length === 0 ? <p className={styles.empty}>هنوز سیستمی ثبت نشده است.</p> : <>
-            <input className={styles.sidebarSearch} type="search" aria-label="جست‌وجو در سیستم‌ها" placeholder="جست‌وجو در تمام مشخصات سیستم‌ها..." value={systemSearch} onChange={(event)=>setSystemSearch(event.target.value)} />
-            {visibleAssets.length===0 ? <p className={styles.empty}>موردی با این مشخصات پیدا نشد.</p> : visibleAssets.map((asset) => (
-            <div className={${styles.assetRow} ${draggedItem?.id === asset.id && draggedItem.kind === "systems" ? styles.dragging : ""}} key={asset.id} draggable onDragStart={() => setDraggedItem({ kind: "systems", id: asset.id })} onDragOver={(event) => event.preventDefault()} onDrop={() => handleItemDrop("systems", asset.id)} onDragEnd={() => setDraggedItem(null)}>
-              <button type="button" className={activeId === asset.id ? styles.selected : ""} onClick={() => setActiveId(asset.id)}>
-                <span>{String(assets.findIndex((item)=>item.id===asset.id)+1).padStart(2, "0")}</span>
-                <span>{asset.owner || asset.hostname || "سیستم بدون نام"}</span>
-              </button>
-              <button type="button" className={styles.remove} aria-label="حذف سیستم" onClick={() => removeAsset(asset.id)}>×</button>
-            </div>
-            ))}
+          {activeTab==="printers" && (printers.length === 0 ? <p className={styles.empty}>هنوز چاپگری ثبت نشده است.</p> : <>
+            <input className={styles.sidebarSearch} type="search" aria-label="جست‌وجو در پرینترها و اسکنرها" placeholder="جست‌وجو در تمام مشخصات پرینتر و اسکنر..." value={printerSearch} onChange={(event)=>setPrinterSearch(event.target.value)} />
+            {visiblePrinters.length === 0 ? <p className={styles.empty}>موردی با این مشخصات پیدا نشد.</p> : visiblePrinters.map((p)=>
+              <div className={`${styles.assetRow} ${draggedItem?.id === p.id && draggedItem.kind === "printers" ? styles.dragging : ""}`} key={p.id} draggable onDragStart={()=>setDraggedItem({kind:"printers",id:p.id})} onDragOver={(event)=>event.preventDefault()} onDrop={()=>handleItemDrop("printers",p.id)} onDragEnd={()=>setDraggedItem(null)}>
+                <button type="button" className={activePrinterId===p.id?styles.selected:""} onClick={()=>setActivePrinterId(p.id)}>
+                  <span>{String(printers.findIndex((item)=>item.id===p.id)+1).padStart(2,"0")}</span><span>{p.name||p.model||"چاپگر بدون نام"}</span>
+                </button>
+                <button type="button" className={styles.remove} aria-label="حذف چاپگر" onClick={()=>removePrinter(p.id)}>×</button>
+              </div>
+            )}
           </>)}
-          {false && assets.map((asset, index) => (
+          {activeTab==="systems" && (assets.length === 0 ? <p className={styles.empty}>هنوز سیستمی ثبت نشده است.</p> : <>
+            <input className={styles.sidebarSearch} type="search" aria-label="جست‌وجو در سیستم‌ها" placeholder="جست‌وجو در تمام مشخصات سیستم‌ها..." value={systemSearch} onChange={(event)=>setSystemSearch(event.target.value)} />
+            {visibleAssets.length === 0 ? <p className={styles.empty}>موردی با این مشخصات پیدا نشد.</p> : visibleAssets.map((asset)=>
+              <div className={`${styles.assetRow} ${draggedItem?.id === asset.id && draggedItem.kind === "systems" ? styles.dragging : ""}`} key={asset.id} draggable onDragStart={()=>setDraggedItem({kind:"systems",id:asset.id})} onDragOver={(event)=>event.preventDefault()} onDrop={()=>handleItemDrop("systems",asset.id)} onDragEnd={()=>setDraggedItem(null)}>
+                <button type="button" className={activeId===asset.id?styles.selected:""} onClick={()=>setActiveId(asset.id)}>
+                  <span>{String(assets.findIndex((item)=>item.id===asset.id)+1).padStart(2,"0")}</span><span>{asset.owner||asset.hostname||"سیستم بدون نام"}</span>
+                </button>
+                <button type="button" className={styles.remove} aria-label="حذف سیستم" onClick={()=>removeAsset(asset.id)}>×</button>
+              </div>
+            )}
+          </>)}
         </aside>
 
         <section className={styles.editor}>
