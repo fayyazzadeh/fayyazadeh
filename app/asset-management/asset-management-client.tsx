@@ -272,7 +272,7 @@ export default function AssetManagementClient() {
               </div>
               <div className={styles.formGrid}>
                 {fields.map((field) => (
-                  {field.key === "gpu" ? (
+                  field.key === "gpu" ? (
                     <div className={styles.gpuField}>
                       <span>{field.label}</span>
                       <label className={styles.gpuToggle}>
@@ -311,7 +311,7 @@ export default function AssetManagementClient() {
                         />
                       )}
                     </label>
-                  )}
+                  )
                 ))}
               </div>
             </>
