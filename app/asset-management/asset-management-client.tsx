@@ -4,6 +4,8 @@ import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { chunkAssets, companyInventoryTitle } from "@/lib/asset-management.mjs";
 import styles from "./asset-management.module.css";
 
+type CriticalNote = { id: string; date: string; text: string };
+
 type Asset = {
   id: string;
   updatedAt: string;
@@ -17,6 +19,7 @@ type Asset = {
   peripherals: string;
   monitor: string;
   notes: string;
+  criticalNotes: CriticalNote[];
 };
 
 type AssetField = Exclude<keyof Asset, "id">;
@@ -38,7 +41,7 @@ const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "gpu", label: "کارت گرافیک", placeholder: "مدل کارت گرافیک یا Onboard" },
   { key: "peripherals", label: "مدل ماوس و کیبورد", placeholder: "مدل + سیمی / بی‌سیم" },
   { key: "monitor", label: "مدل مانیتور", placeholder: "برند و مدل / اندازه" },
-  { key: "notes", label: "توضیحات", placeholder: "حداکثر دو خط توضیح کوتاه" },
+  { key: "notes", label: "توضیحات", placeholder: "توضیحات عادی، حداکثر دو خط" },
 ];
 
 const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
@@ -79,14 +82,28 @@ function newAsset(): Asset {
     peripherals: "",
     monitor: "",
     notes: "",
+    criticalNotes: [],
   };
+}
+
+function normalizeAsset(item: Partial<Asset>): Asset {
+  const base = { ...newAsset(), ...item, id: String(item.id || newAsset().id) } as Asset;
+  const legacyLines = (base.notes || "").split(/\r?\n/);
+  const extracted: CriticalNote[] = [];
+  const regularLines = legacyLines.filter((line) => {
+    const match = line.match(/^\[نکته حیاتی - ([^\]]+)\]\s*(.*)$/);
+    if (!match) return true;
+    extracted.push({ id: `legacy-${extracted.length}-${base.id}`, date: match[1], text: match[2] });
+    return false;
+  });
+  return { ...base, notes: regularLines.join("\n"), criticalNotes: Array.isArray(item.criticalNotes) ? item.criticalNotes : extracted };
 }
 
 function newPrinter(): Printer {
  return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notes:""};
 }
 function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
-  const blob = new Blob([JSON.stringify({ version: 3, companyName, assets: data, printers }, null, 2)], {
+  const blob = new Blob([JSON.stringify({ version: 4, companyName, assets: data, printers }, null, 2)], {
     type: "application/json;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
@@ -104,6 +121,7 @@ export default function AssetManagementClient() {
   const [activePrinterId,setActivePrinterId]=useState("");
   const [activeTab,setActiveTab]=useState<"systems"|"printers">("systems");
   const [activeId, setActiveId] = useState("");
+  const [criticalNoteDraft, setCriticalNoteDraft] = useState("");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -115,7 +133,7 @@ export default function AssetManagementClient() {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setAssets(parsed);
+          setAssets(parsed.map((item: Partial<Asset>) => normalizeAsset(item)));
           setActiveId(parsed[0]?.id ?? "");
         }
       }
@@ -169,13 +187,20 @@ export default function AssetManagementClient() {
   }
 
   function addCriticalNote() {
-    if (!active) return;
-    const note = window.prompt(`نکته حیاتی برای سیستم «${active.hostname || active.owner || "بدون نام"}» را وارد کن:`);
-    if (note === null || !note.trim()) return;
-    const entry = `[نکته حیاتی - ${todayJalali()}] ${note.trim()}`;
-    updateField("notes", active.notes.trim() ? `${active.notes.trim()}\n${entry}` : entry);
+    if (!active || !criticalNoteDraft.trim()) return;
+    const note: CriticalNote = {
+      id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `critical-${Date.now()}`,
+      date: todayJalali(),
+      text: criticalNoteDraft.trim(),
+    };
+    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: [...(asset.criticalNotes || []), note] } : asset));
+    setCriticalNoteDraft("");
   }
 
+  function removeCriticalNote(noteId: string) {
+    if (!active) return;
+    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: (asset.criticalNotes || []).filter((note) => note.id !== noteId) } : asset));
+  }
   function resetInventory() {
     if (!window.confirm("تمام اطلاعات شرکت، سیستم‌ها و چاپگرهای ذخیره‌شده در این مرورگر پاک شود؟ قبل از ادامه، در صورت نیاز خروجی پشتیبان JSON بگیر.")) return;
     setAssets([]);
@@ -195,11 +220,7 @@ export default function AssetManagementClient() {
         const parsed = JSON.parse(String(reader.result));
         const incoming = Array.isArray(parsed) ? parsed : parsed.assets;
         if (!Array.isArray(incoming)) throw new Error("Invalid backup");
-        const normalized = incoming.map((item: Partial<Asset>) => ({
-          ...newAsset(),
-          ...item,
-          id: String(item.id || newAsset().id),
-        })) as Asset[];
+        const normalized = incoming.map((item: Partial<Asset>) => normalizeAsset(item));
         if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")) return;
         setAssets(normalized);
         const incomingPrinters=!Array.isArray(parsed)&&Array.isArray(parsed.printers)?parsed.printers.map((item:Partial<Printer>)=>({...newPrinter(),...item,id:String(item.id||newPrinter().id)})):[];
@@ -245,7 +266,6 @@ export default function AssetManagementClient() {
       <section className={styles.toolbar} aria-label="عملیات">
         <button type="button" className={styles.primary} onClick={addAsset} disabled={!companyName.trim()}>＋ افزودن سیستم</button>
         <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
-        <button type="button" onClick={addCriticalNote} disabled={activeTab !== "systems" || !active}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
         <button type="button" onClick={() => window.print()} disabled={!assets.length && !printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
         <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی پشتیبان JSON</button>
         <label className={styles.importButton}>بازیابی پشتیبان
@@ -335,6 +355,15 @@ export default function AssetManagementClient() {
                   )
                 ))}
               </div>
+              <section className={styles.criticalPanel} aria-label="نکات حیاتی سیستم">
+                <h3>نکات حیاتی</h3>
+                <p>موارد مهم و هشدارهای مربوط به این سیستم را جدا از توضیحات عادی ثبت کن.</p>
+                <textarea value={criticalNoteDraft} onChange={(event) => setCriticalNoteDraft(event.target.value)} placeholder="مثلاً: این سیستم میزبان نرم‌افزار حسابداری است؛ قبل از هر تغییر از پایگاه داده پشتیبان تهیه شود." rows={3} maxLength={1200} />
+                <button type="button" className={styles.primary} onClick={addCriticalNote} disabled={!criticalNoteDraft.trim()}>＋ ثبت نکته حیاتی</button>
+                {(active.criticalNotes || []).length > 0 ? (
+                  <ul>{active.criticalNotes.map((note) => <li key={note.id}><div><time>{note.date}</time><p>{note.text}</p></div><button type="button" aria-label="حذف نکته حیاتی" onClick={() => removeCriticalNote(note.id)}>حذف</button></li>)}</ul>
+                ) : <span className={styles.noCriticalNotes}>هنوز نکته حیاتی ثبت نشده است.</span>}
+              </section>
             </>
           ) : (
             <div className={styles.welcome}>
@@ -369,6 +398,7 @@ export default function AssetManagementClient() {
                       <span>{asset[field.key] || "—"}</span>
                     </div>
                   ))}
+                  <div className={styles.printCriticalNotes}><b>نکات حیاتی:</b>{(asset.criticalNotes || []).length ? <ul>{asset.criticalNotes.map((note) => <li key={note.id}><span>{note.date} — {note.text}</span></li>)}</ul> : <span>—</span>}</div>
                   <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
               ))}
