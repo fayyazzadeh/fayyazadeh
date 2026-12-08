@@ -205,7 +205,7 @@ export default function Home() {
               <a href="#courses">دوره‌ها</a>
               <a href="#contact">تماس</a>
               <a href="/wiki">ویکی</a>
-              <a href="/asset-management">Asset Management</a>
+              <a href="/asset-management">خدمات و مستندات IT</a>
             </div>
 
             <a className="btn btn-secondary nav-cta" href="#contact">
@@ -236,7 +236,7 @@ export default function Home() {
               <a href="#courses" onClick={closeMobileMenu}>دوره‌ها</a>
               <a href="#contact" onClick={closeMobileMenu}>تماس</a>
               <a href="/wiki" onClick={closeMobileMenu}>ویکی</a>
-              <a href="/asset-management" onClick={closeMobileMenu}>Asset Management</a>
+              <a href="/asset-management" onClick={closeMobileMenu}>خدمات و مستندات IT</a>
             </div>
           </nav>
         </header>
