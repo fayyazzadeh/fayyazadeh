@@ -4,12 +4,14 @@ import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { chunkAssets, companyInventoryTitle } from "@/lib/asset-management.mjs";
 import styles from "./asset-management.module.css";
 
-type CriticalNote = { id: string; date: string; text: string };
-
 type Asset = {
   id: string;
   updatedAt: string;
   owner: string;
+  internalUserId: string;
+  deviceType: "PC" | "Laptop";
+  hasCriticalNotes: boolean;
+  criticalNotes: string;
   hostname: string;
   motherboard: string;
   cpu: string;
@@ -19,20 +21,22 @@ type Asset = {
   peripherals: string;
   monitor: string;
   notes: string;
-  criticalNotes: CriticalNote[];
 };
 
-type AssetField = Exclude<keyof Asset, "id" | "criticalNotes">;
+type AssetField = Exclude<keyof Asset, "id" | "hasCriticalNotes" | "criticalNotes">;
 type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notes:string };
 type PrinterField = Exclude<keyof Printer,"id">;
+type PrintPage = { kind: "systems"; items: Asset[]; pageNumber: number } | { kind: "printers"; items: Printer[]; pageNumber: number };
 
-const STORAGE_KEY = "fayyazzadeh.asset-management.v1";
-const COMPANY_STORAGE_KEY = "fayyazzadeh.asset-management.company.v1";
-const PRINTER_STORAGE_KEY = "fayyazzadeh.asset-management.printers.v1";
+const STORAGE_KEY = "fayyazadeh.asset-management.v1";
+const COMPANY_STORAGE_KEY = "fayyazadeh.asset-management.company.v1";
+const PRINTER_STORAGE_KEY = "fayyazadeh.asset-management.printers.v1";
 
 const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "updatedAt", label: "تاریخ بروزرسانی", placeholder: "۱۴۰۵/۰۹/۱۵" },
-  { key: "owner", label: "مالک سیستم", placeholder: "نام کاربر / واحد" },
+  { key: "deviceType", label: "نوع سیستم", placeholder: "PC یا Laptop" },
+  { key: "owner", label: "مسئول سیستم", placeholder: "نام مسئول / واحد" },
+  { key: "internalUserId", label: "تلفن داخلی", placeholder: "مثلاً شماره تلفن داخلی" },
   { key: "hostname", label: "نام کامپیوتر", placeholder: "مثلاً OFFICE-PC-01" },
   { key: "motherboard", label: "مدل مادربورد", placeholder: "برند و مدل مادربورد" },
   { key: "cpu", label: "پردازنده", placeholder: "مدل کامل CPU" },
@@ -41,7 +45,7 @@ const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "gpu", label: "کارت گرافیک", placeholder: "مدل کارت گرافیک یا Onboard" },
   { key: "peripherals", label: "مدل ماوس و کیبورد", placeholder: "مدل + سیمی / بی‌سیم" },
   { key: "monitor", label: "مدل مانیتور", placeholder: "برند و مدل / اندازه" },
-  { key: "notes", label: "توضیحات", placeholder: "توضیحات عادی، حداکثر دو خط" },
+  { key: "notes", label: "توضیحات", placeholder: "حداکثر دو خط توضیح کوتاه" },
 ];
 
 const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
@@ -73,6 +77,10 @@ function newAsset(): Asset {
       : `asset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     updatedAt: todayJalali(),
     owner: "",
+    internalUserId: "",
+    deviceType: "PC",
+    hasCriticalNotes: false,
+    criticalNotes: "",
     hostname: "",
     motherboard: "",
     cpu: "",
@@ -82,28 +90,14 @@ function newAsset(): Asset {
     peripherals: "",
     monitor: "",
     notes: "",
-    criticalNotes: [],
   };
-}
-
-function normalizeAsset(item: Partial<Asset>): Asset {
-  const base = { ...newAsset(), ...item, id: String(item.id || newAsset().id) } as Asset;
-  const legacyLines = (base.notes || "").split(/\r?\n/);
-  const extracted: CriticalNote[] = [];
-  const regularLines = legacyLines.filter((line) => {
-    const match = line.match(/^\[نکته حیاتی - ([^\]]+)\]\s*(.*)$/);
-    if (!match) return true;
-    extracted.push({ id: `legacy-${extracted.length}-${base.id}`, date: match[1], text: match[2] });
-    return false;
-  });
-  return { ...base, notes: regularLines.join("\n"), criticalNotes: Array.isArray(item.criticalNotes) ? item.criticalNotes : extracted };
 }
 
 function newPrinter(): Printer {
  return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notes:""};
 }
 function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
-  const blob = new Blob([JSON.stringify({ version: 4, companyName, assets: data, printers }, null, 2)], {
+  const blob = new Blob([JSON.stringify({ version: 3, companyName, assets: data, printers }, null, 2)], {
     type: "application/json;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
@@ -121,7 +115,6 @@ export default function AssetManagementClient() {
   const [activePrinterId,setActivePrinterId]=useState("");
   const [activeTab,setActiveTab]=useState<"systems"|"printers">("systems");
   const [activeId, setActiveId] = useState("");
-  const [criticalNoteDraft, setCriticalNoteDraft] = useState("");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -133,8 +126,16 @@ export default function AssetManagementClient() {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setAssets(parsed.map((item: Partial<Asset>) => normalizeAsset(item)));
-          setActiveId(parsed[0]?.id ?? "");
+          const normalized = parsed.map((item: Partial<Asset>) => ({
+            ...newAsset(),
+            ...item,
+            internalUserId: item.internalUserId ?? "",
+            deviceType: item.deviceType ?? "PC",
+            hasCriticalNotes: item.hasCriticalNotes ?? false,
+            criticalNotes: item.criticalNotes ?? "",
+          }));
+          setAssets(normalized);
+          setActiveId(normalized[0]?.id ?? "");
         }
       }
     } catch {
@@ -156,9 +157,14 @@ export default function AssetManagementClient() {
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const activePrinter=printers.find(p=>p.id===activePrinterId)??null;
-  const pages = useMemo(() => chunkAssets(assets, 6), [assets]);
-  const printerPages=useMemo(()=>chunkAssets(printers,6),[printers]);
-  const printPageCount = pages.length + printerPages.length;
+  const printPages = useMemo<PrintPage[]>(() => [
+    ...chunkAssets(assets, 8).map((items: Asset[], pageIndex: number): PrintPage => ({ kind: "systems", items, pageNumber: pageIndex + 1 })),
+    ...chunkAssets(printers, 8).map((items: Printer[], pageIndex: number): PrintPage => ({ kind: "printers", items, pageNumber: pageIndex + 1 })),
+  ], [assets, printers]);
+  const systemPageCount = Math.ceil(assets.length / 8);
+  const criticalAssets = useMemo(() => assets.filter((asset) => asset.hasCriticalNotes), [assets]);
+  const criticalPages = useMemo(() => chunkAssets(criticalAssets, 8), [criticalAssets]);
+  const totalPrintPages = printPages.length + criticalPages.length;
 
   function addAsset() {
     if (!companyName.trim()) return;
@@ -178,36 +184,28 @@ export default function AssetManagementClient() {
     );
   }
 
+  function updateCriticalToggle(value: boolean) {
+    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, hasCriticalNotes: value } : asset));
+  }
+
+  function updateCriticalText(value: string) {
+    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: value } : asset));
+  }
+
   function removeAsset(id: string) {
     const target = assets.find((asset) => asset.id === id);
-    if (!target || !window.confirm(`اطلاعات «${target.hostname || target.owner || "این سیستم"}» حذف شود؟`)) return;
+    if (!target || !window.confirm(`اطلاعات «${target.owner || target.hostname || "این سیستم"}» حذف شود؟`)) return;
     const remaining = assets.filter((asset) => asset.id !== id);
     setAssets(remaining);
     if (activeId === id) setActiveId(remaining[0]?.id ?? "");
   }
 
-  function addCriticalNote() {
-    if (!active || !criticalNoteDraft.trim()) return;
-    const note: CriticalNote = {
-      id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `critical-${Date.now()}`,
-      date: todayJalali(),
-      text: criticalNoteDraft.trim(),
-    };
-    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: [...(asset.criticalNotes || []), note] } : asset));
-    setCriticalNoteDraft("");
-  }
+  function resetAll() {
+    const confirmed = window.confirm(
+      "هشدار: با تأیید این عملیات، تمام اطلاعات سیستم‌ها، چاپگرها و اسکنرها و همچنین نام شرکت از این مرورگر حذف می‌شود. این عملیات قابل بازگشت نیست. ادامه می‌دهید؟",
+    );
+    if (!confirmed) return;
 
-  function updateCriticalNote(noteId: string, text: string) {
-    if (!active) return;
-    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: (asset.criticalNotes || []).map((note) => note.id === noteId ? { ...note, text } : note) } : asset));
-  }
-
-  function removeCriticalNote(noteId: string) {
-    if (!active) return;
-    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: (asset.criticalNotes || []).filter((note) => note.id !== noteId) } : asset));
-  }
-  function resetInventory() {
-    if (!window.confirm("تمام اطلاعات شرکت، سیستم‌ها و چاپگرهای ذخیره‌شده در این مرورگر پاک شود؟ قبل از ادامه، در صورت نیاز خروجی پشتیبان JSON بگیر.")) return;
     setAssets([]);
     setPrinters([]);
     setCompanyName("");
@@ -225,7 +223,15 @@ export default function AssetManagementClient() {
         const parsed = JSON.parse(String(reader.result));
         const incoming = Array.isArray(parsed) ? parsed : parsed.assets;
         if (!Array.isArray(incoming)) throw new Error("Invalid backup");
-        const normalized = incoming.map((item: Partial<Asset>) => normalizeAsset(item));
+        const normalized = incoming.map((item: Partial<Asset>) => ({
+          ...newAsset(),
+          ...item,
+          id: String(item.id || newAsset().id),
+          internalUserId: item.internalUserId ?? "",
+          deviceType: item.deviceType ?? "PC",
+          hasCriticalNotes: item.hasCriticalNotes ?? false,
+          criticalNotes: item.criticalNotes ?? "",
+        })) as Asset[];
         if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")) return;
         setAssets(normalized);
         const incomingPrinters=!Array.isArray(parsed)&&Array.isArray(parsed.printers)?parsed.printers.map((item:Partial<Printer>)=>({...newPrinter(),...item,id:String(item.id||newPrinter().id)})):[];
@@ -271,12 +277,13 @@ export default function AssetManagementClient() {
       <section className={styles.toolbar} aria-label="عملیات">
         <button type="button" className={styles.primary} onClick={addAsset} disabled={!companyName.trim()}>＋ افزودن سیستم</button>
         <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
-        <button type="button" onClick={() => window.print()} disabled={!assets.length && !printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
+        <button type="button" onClick={() => document.getElementById("critical-notes-editor")?.scrollIntoView({ behavior: "smooth", block: "center" })} disabled={!active || activeTab !== "systems"}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
+        <button type="button" onClick={() => window.print()} disabled={!assets.length&&!printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
         <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی پشتیبان JSON</button>
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
         </label>
-        <button type="button" onClick={resetInventory} disabled={!companyName && !assets.length && !printers.length}>بازنشانی</button>
+        <button type="button" className={styles.removeLarge} onClick={resetAll}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
       </section>
 
@@ -299,7 +306,7 @@ export default function AssetManagementClient() {
                 onClick={() => setActiveId(asset.id)}
               >
                 <span>{String(index + 1).padStart(2, "0")}</span>
-                <span>{asset.hostname || asset.owner || "سیستم بدون نام"}</span>
+                <span>{asset.owner || asset.hostname || "سیستم بدون نام"}</span>
               </button>
               <button type="button" className={styles.remove} aria-label="حذف سیستم" onClick={() => removeAsset(asset.id)}>×</button>
             </div>
@@ -312,62 +319,48 @@ export default function AssetManagementClient() {
               <div className={styles.editorHead}>
                 <div>
                   <span className={styles.eyebrow}>ASSET PROFILE</span>
-                  <h2>{active.hostname || active.owner || "مشخصات سیستم"}</h2>
+                  <h2>{active.owner || active.hostname || "مشخصات سیستم"}</h2>
                 </div>
                 <button type="button" className={styles.removeLarge} onClick={() => removeAsset(active.id)}>حذف این سیستم</button>
               </div>
               <div className={styles.formGrid}>
                 {fields.map((field) => (
-                  field.key === "gpu" ? (
-                    <div className={styles.gpuField} key={field.key}>
-                      <span>{field.label}</span>
-                      <label className={styles.gpuToggle}>
-                        <input
-                          type="checkbox"
-                          checked={active.gpu.trim().toLowerCase() === "onboard"}
-                          onChange={(event) => updateField("gpu", event.target.checked ? "Onboard" : "")}
-                        />
-                        <span>Onboard (گرافیک مجتمع)</span>
-                      </label>
-                      {active.gpu.trim().toLowerCase() !== "onboard" && (
-                        <input
-                          aria-label="مدل کارت گرافیک"
-                          value={active.gpu}
-                          placeholder="مدل کارت گرافیک را وارد کن"
-                          onChange={(event) => updateField("gpu", event.target.value)}
-                        />
-                      )}
-                    </div>
-                  ) : (
-                    <label key={field.key} className={field.key === "notes" ? styles.full : ""}>
-                      <span>{field.label}</span>
-                      {field.key === "notes" ? (
-                        <textarea
-                          value={active[field.key]}
-                          placeholder={field.placeholder}
-                          maxLength={240}
-                          rows={2}
-                          onChange={(event) => updateField(field.key, event.target.value)}
-                        />
-                      ) : (
-                        <input
-                          value={active[field.key]}
-                          placeholder={field.placeholder}
-                          onChange={(event) => updateField(field.key, event.target.value)}
-                        />
-                      )}
-                    </label>
-                  )
+                  <label key={field.key} className={field.key === "notes" ? styles.full : ""}>
+                    <span>{field.label}</span>
+                    {field.key === "deviceType" ? (
+                      <select value={active[field.key]} onChange={(event) => updateField(field.key, event.target.value as "PC" | "Laptop")}>
+                        <option value="PC">PC</option>
+                        <option value="Laptop">Laptop</option>
+                      </select>
+                    ) : field.key === "notes" ? (
+                      <textarea
+                        value={active[field.key]}
+                        placeholder={field.placeholder}
+                        maxLength={240}
+                        rows={2}
+                        onChange={(event) => updateField(field.key, event.target.value)}
+                      />
+                    ) : (
+                      <input
+                        value={active[field.key] ?? ""}
+                        placeholder={field.placeholder}
+                        onChange={(event) => updateField(field.key, event.target.value)}
+                      />
+                    )}
+                  </label>
                 ))}
               </div>
-              <section className={styles.criticalPanel} aria-label="نکات حیاتی سیستم">
-                <h3>نکات حیاتی</h3>
-                <p>موارد مهم و هشدارهای مربوط به این سیستم را جدا از توضیحات عادی ثبت کن.</p>
-                <textarea value={criticalNoteDraft} onChange={(event) => setCriticalNoteDraft(event.target.value)} placeholder="مثلاً: این سیستم میزبان نرم‌افزار حسابداری است؛ قبل از هر تغییر از پایگاه داده پشتیبان تهیه شود." rows={3} maxLength={1200} />
-                <button type="button" className={styles.primary} onClick={addCriticalNote} disabled={!criticalNoteDraft.trim()}>＋ ثبت نکته حیاتی</button>
-                {(active.criticalNotes || []).length > 0 ? (
-                  <ul>{active.criticalNotes.map((note) => <li key={note.id}><div><time>{note.date}</time><textarea aria-label="ویرایش نکته حیاتی" value={note.text} rows={2} maxLength={1200} onChange={(event) => updateCriticalNote(note.id, event.target.value)} /></div><button type="button" aria-label="حذف نکته حیاتی" onClick={() => removeCriticalNote(note.id)}>حذف</button></li>)}</ul>
-                ) : <span className={styles.noCriticalNotes}>هنوز نکته حیاتی ثبت نشده است.</span>}
+              <section className={styles.criticalEditor} id="critical-notes-editor" aria-label="نکات حیاتی سیستم">
+                <label className={styles.criticalToggle}>
+                  <input type="checkbox" checked={active.hasCriticalNotes} onChange={(event) => updateCriticalToggle(event.target.checked)} />
+                  <span>دارای نکات حیاتی</span>
+                </label>
+                {active.hasCriticalNotes && (
+                  <label className={styles.criticalText}>
+                    <span>نکات حیاتی این سیستم (در بخش سوم چاپ می‌شود)</span>
+                    <textarea value={active.criticalNotes} placeholder="مثلاً نرم‌افزار بیمه، حضور و غیاب، نرم‌افزار مالی، توکن بانکی، امضای دیجیتال یا قفل سخت‌افزاری..." rows={4} maxLength={1200} onChange={(event) => updateCriticalText(event.target.value)} />
+                  </label>
+                )}
               </section>
             </>
           ) : (
@@ -382,19 +375,22 @@ export default function AssetManagementClient() {
       </div>
 
       <div className={styles.printRoot}>
-        {pages.map((page, pageIndex) => (
-          <section className={styles.printPage} key={`system-${pageIndex}`}>
+        {printPages.map((page, pageIndex) => (
+          <section className={styles.printPage} key={page.kind + "-" + pageIndex}>
             <header className={styles.printHeader}>
-              <strong>{companyInventoryTitle(companyName)}</strong>
-              <span>Asset Management</span>
-              <span>صفحه {pageIndex + 1} از {printPageCount}</span>
+              <strong>
+                {companyInventoryTitle(companyName)} · {page.kind === "systems" ? "بخش اول: سیستم‌های کامپیوتری" : "بخش دوم: پرینتر و اسکنر"}
+                {page.kind === "systems" && pageIndex === systemPageCount - 1 ? " · پایان بخش سیستم‌ها" : ""}
+              </strong>
+              <span>{page.kind === "systems" ? "Computer Systems" : "Printers & Scanners"}</span>
+              <span>صفحه {pageIndex + 1} از {totalPrintPages}</span>
             </header>
             <div className={styles.printGrid}>
-              {page.map((asset, index) => (
+              {page.kind === "systems" ? page.items.map((asset, index) => (
                 <article className={styles.printCard} key={asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
-                    <strong>سیستم {String(pageIndex * 6 + index + 1).padStart(2, "0")}</strong>
+                    <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
                   {fields.filter((field) => field.key !== "updatedAt").map((field) => (
@@ -403,14 +399,69 @@ export default function AssetManagementClient() {
                       <span>{asset[field.key] || "—"}</span>
                     </div>
                   ))}
-                  <div className={styles.printCriticalNotes}><b>نکات حیاتی:</b>{(asset.criticalNotes || []).length ? <ul>{asset.criticalNotes.map((note) => <li key={note.id}><span>{note.date} — {note.text}</span></li>)}</ul> : <span>—</span>}</div>
+                  <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
+                </article>
+              )) : page.items.map((printer, index) => (
+                <article className={styles.printCard} key={printer.id}>
+                  <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
+                  <div className={styles.cardHead}>
+                    <strong>چاپگر {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
+                    <span>{printer.updatedAt || "—"}</span>
+                  </div>
+                  <div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{printer.registeredAt || "—"}</span></div>
+                  {printerFields.filter((field) => field.key !== "updatedAt" && field.key !== "registeredAt").map((field) => (
+                    <div className={field.key === "notes" ? styles.printNotes : styles.printField} key={field.key}>
+                      <b>{field.label}:</b>
+                      <span>{printer[field.key] || "—"}</span>
+                    </div>
+                  ))}
                   <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
               ))}
             </div>
+            <div className={styles.printApproval}>
+              <span>تأیید اطلاعات این صفحه: هرگونه اصلاح یا الحاق پس از امضا نیازمند تأیید مجدد است.</span>
+              <span>امضای مسئول: ______________　 تاریخ: __________</span>
+            </div>
+            <div className={styles.printSummary}>
+              <strong>جمع کل دارایی‌ها</strong>
+              <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
+              <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
+              <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
+            </div>
           </section>
         ))}
-        {printerPages.map((page,pageIndex)=><section className={styles.printPage} key={`printer-${pageIndex}`}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pages.length + pageIndex + 1} از {printPageCount}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*6+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div><div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{p.registeredAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt"&&f.key!=="registeredAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
+        {criticalPages.map((page, pageIndex) => (
+          <section className={styles.printPage} key={"critical-" + pageIndex}>
+            <header className={styles.printHeader}>
+              <strong>{companyInventoryTitle(companyName)} · بخش سوم: نکات حیاتی سیستم‌ها</strong>
+              <span>Critical System Notes</span>
+              <span>صفحه {printPages.length + pageIndex + 1} از {totalPrintPages}</span>
+            </header>
+            <div className={styles.printGrid}>
+              {page.map((asset) => (
+                <article className={styles.printCard} key={"critical-" + asset.id}>
+                  <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
+                  <div className={styles.cardHead}>
+                    <strong>سیستم {String(assets.findIndex((item) => item.id === asset.id) + 1).padStart(2, "0")} · {asset.owner || asset.hostname || "بدون نام"}</strong>
+                    <span>نکات حیاتی</span>
+                  </div>
+                  <div className={styles.criticalPrintText}>{asset.criticalNotes || "—"}</div>
+                </article>
+              ))}
+            </div>
+            <div className={styles.printApproval}>
+              <span>تأیید اطلاعات این صفحه: هرگونه اصلاح یا الحاق پس از امضا نیازمند تأیید مجدد است.</span>
+              <span>امضای مسئول: ______________　 تاریخ: __________</span>
+            </div>
+            <div className={styles.printSummary}>
+              <strong>جمع کل دارایی‌ها</strong>
+              <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
+              <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
+              <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
+            </div>
+          </section>
+        ))}
       </div>
 
       <footer className={styles.footer}>
