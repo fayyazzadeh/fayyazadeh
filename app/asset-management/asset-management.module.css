@@ -53,3 +53,9 @@
 @media print{.criticalEditor{display:none!important}}
 
 @media print{.printApproval{position:absolute;left:0;right:0;bottom:11mm;height:7mm;display:grid;grid-template-columns:1.6fr 1fr;align-items:center;gap:3mm;box-sizing:border-box;border-top:.25mm solid #777;padding:0 1mm;color:#111;background:#fff;font-family:Tahoma,Arial,sans-serif;font-size:7pt;line-height:1.4;z-index:20}.printApproval span{white-space:nowrap}}
+
+.assetRow{cursor:grab}
+.assetRow:active{cursor:grabbing}
+.assetRow select{max-width:92px;min-width:76px;border:1px solid rgba(139,234,240,.2);border-radius:8px;background:#10242b;color:#b9ced0;padding:7px 5px;font:inherit;font-size:.7rem;cursor:pointer}
+.assetRow select:focus{outline:2px solid rgba(0,217,232,.55);outline-offset:1px}
+@media(max-width:420px){.assetRow select{max-width:76px;min-width:68px;font-size:.65rem;padding:6px 3px}}
