@@ -12,6 +12,11 @@ test("uses concise system owner and storage labels", () => {
   assert.doesNotMatch(client, /نام سیستم یا مالک سیستم|هارد و فضای ذخیره‌سازی/);
 });
 
+test("prefers the assigned system owner over the computer name in visible identity labels", () => {
+  assert.match(client, /asset\.owner \|\| asset\.hostname \|\| "سیستم بدون نام"/);
+  assert.match(client, /active\.owner \|\| active\.hostname \|\| "مشخصات سیستم"/);
+});
+
 test("reserves enough label-column width in printed asset cards", () => {
   assert.match(css, /\.printField\{display:grid;grid-template-columns:30mm minmax\(0,1fr\)/);
   assert.match(css, /\.printNotes\{display:grid;grid-template-columns:30mm minmax\(0,1fr\)/);
