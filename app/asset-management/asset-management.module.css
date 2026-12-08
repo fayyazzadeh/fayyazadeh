@@ -59,7 +59,7 @@
 .criticalPanel ul{list-style:none;padding:0;margin:2px 0 0;display:grid;gap:8px}
 .criticalPanel li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px;border:1px solid rgba(248,190,75,.18);border-radius:8px;background:rgba(0,0,0,.12)}
 .criticalPanel li time{color:#ffd27a;font-size:.72rem}
-.criticalPanel li p{margin:4px 0 0;color:#eafbfc;font-size:.84rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.criticalPanel li textarea{display:block;width:min(100%,760px);box-sizing:border-box;margin-top:5px;border:1px solid rgba(248,190,75,.18);border-radius:7px;background:#07171d;color:#eafbfc;padding:8px;font:inherit;font-size:.84rem;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
 .criticalPanel li button{flex:0 0 auto;border:1px solid rgba(248,113,113,.25);border-radius:7px;background:rgba(185,28,28,.15);color:#fca5a5;padding:5px 9px;font:inherit;font-size:.72rem;cursor:pointer}
 .noCriticalNotes{color:#91a9ad;font-size:.8rem}
 @media print{.printCriticalNotes{position:relative;z-index:1;display:grid;grid-template-columns:30mm minmax(0,1fr);gap:1.5mm;font-size:6.8pt;line-height:1.4;max-height:18mm;overflow:hidden;min-width:0}.printCriticalNotes>b{font-weight:800}.printCriticalNotes ul{margin:0;padding:0 3mm 0 0;display:grid;gap:.5mm;list-style:disc}.printCriticalNotes li{padding:0;overflow-wrap:anywhere;word-break:break-word}.printCriticalNotes li span{white-space:pre-wrap}}
