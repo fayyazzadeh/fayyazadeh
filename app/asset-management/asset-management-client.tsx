@@ -197,6 +197,11 @@ export default function AssetManagementClient() {
     setCriticalNoteDraft("");
   }
 
+  function updateCriticalNote(noteId: string, text: string) {
+    if (!active) return;
+    setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: (asset.criticalNotes || []).map((note) => note.id === noteId ? { ...note, text } : note) } : asset));
+  }
+
   function removeCriticalNote(noteId: string) {
     if (!active) return;
     setAssets((current) => current.map((asset) => asset.id === activeId ? { ...asset, criticalNotes: (asset.criticalNotes || []).filter((note) => note.id !== noteId) } : asset));
@@ -361,7 +366,7 @@ export default function AssetManagementClient() {
                 <textarea value={criticalNoteDraft} onChange={(event) => setCriticalNoteDraft(event.target.value)} placeholder="مثلاً: این سیستم میزبان نرم‌افزار حسابداری است؛ قبل از هر تغییر از پایگاه داده پشتیبان تهیه شود." rows={3} maxLength={1200} />
                 <button type="button" className={styles.primary} onClick={addCriticalNote} disabled={!criticalNoteDraft.trim()}>＋ ثبت نکته حیاتی</button>
                 {(active.criticalNotes || []).length > 0 ? (
-                  <ul>{active.criticalNotes.map((note) => <li key={note.id}><div><time>{note.date}</time><p>{note.text}</p></div><button type="button" aria-label="حذف نکته حیاتی" onClick={() => removeCriticalNote(note.id)}>حذف</button></li>)}</ul>
+                  <ul>{active.criticalNotes.map((note) => <li key={note.id}><div><time>{note.date}</time><textarea aria-label="ویرایش نکته حیاتی" value={note.text} rows={2} maxLength={1200} onChange={(event) => updateCriticalNote(note.id, event.target.value)} /></div><button type="button" aria-label="حذف نکته حیاتی" onClick={() => removeCriticalNote(note.id)}>حذف</button></li>)}</ul>
                 ) : <span className={styles.noCriticalNotes}>هنوز نکته حیاتی ثبت نشده است.</span>}
               </section>
             </>
