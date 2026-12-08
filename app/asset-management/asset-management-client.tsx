@@ -138,8 +138,9 @@ export default function AssetManagementClient() {
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const activePrinter=printers.find(p=>p.id===activePrinterId)??null;
-  const pages = useMemo(() => chunkAssets(assets, 8), [assets]);
-  const printerPages=useMemo(()=>chunkAssets(printers,8),[printers]);
+  const pages = useMemo(() => chunkAssets(assets, 6), [assets]);
+  const printerPages=useMemo(()=>chunkAssets(printers,6),[printers]);
+  const printPageCount = pages.length + printerPages.length;
 
   function addAsset() {
     if (!companyName.trim()) return;
@@ -293,7 +294,7 @@ export default function AssetManagementClient() {
               <div className={styles.formGrid}>
                 {fields.map((field) => (
                   field.key === "gpu" ? (
-                    <div className={styles.gpuField}>
+                    <div className={styles.gpuField} key={field.key}>
                       <span>{field.label}</span>
                       <label className={styles.gpuToggle}>
                         <input
@@ -352,14 +353,14 @@ export default function AssetManagementClient() {
             <header className={styles.printHeader}>
               <strong>{companyInventoryTitle(companyName)}</strong>
               <span>Asset Management</span>
-              <span>صفحه {pageIndex + 1} از {pages.length}</span>
+              <span>صفحه {pageIndex + 1} از {printPageCount}</span>
             </header>
             <div className={styles.printGrid}>
               {page.map((asset, index) => (
                 <article className={styles.printCard} key={asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
-                    <strong>سیستم {String(pageIndex * 8 + index + 1).padStart(2, "0")}</strong>
+                    <strong>سیستم {String(pageIndex * 6 + index + 1).padStart(2, "0")}</strong>
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
                   {fields.filter((field) => field.key !== "updatedAt").map((field) => (
@@ -374,7 +375,7 @@ export default function AssetManagementClient() {
             </div>
           </section>
         ))}
-        {printerPages.map((page,pageIndex)=><section className={styles.printPage} key={`printer-${pageIndex}`}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pageIndex+1} از {printerPages.length}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*8+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div><div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{p.registeredAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt"&&f.key!=="registeredAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
+        {printerPages.map((page,pageIndex)=><section className={styles.printPage} key={`printer-${pageIndex}`}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pages.length + pageIndex + 1} از {printPageCount}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*6+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div><div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{p.registeredAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt"&&f.key!=="registeredAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
       </div>
 
       <footer className={styles.footer}>
