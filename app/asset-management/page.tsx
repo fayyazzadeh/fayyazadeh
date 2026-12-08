@@ -28,18 +28,40 @@ export default function ITServicesPage() {
         <section className={styles.section} aria-labelledby="tools-title">
           <div className={styles.sectionHead}>
             <div><span className={styles.kicker}>TOOLS & SYSTEMS</span><h2 id="tools-title">ابزارها و سامانه‌ها</h2></div>
-            <span className={styles.count}>۱ سامانه فعال</span>
+            <span className={styles.count}>۳ بخش</span>
           </div>
-          <Link className={styles.featured} href="/itam">
-            <div className={styles.number}>01</div>
-            <div className={styles.cardBody}>
-              <span className={styles.status}>قابل استفاده</span>
-              <h3>مدیریت دارایی‌های IT</h3>
-              <p>ثبت شناسنامه سخت‌افزاری کامپیوترها، مدیریت اطلاعات پرینتر و اسکنر، تهیه برگه‌های قابل چاپ و پشتیبان‌گیری از اطلاعات.</p>
-              <span className={styles.action}>ورود به سامانه <b aria-hidden="true">←</b></span>
-            </div>
-            <div className={styles.icon} aria-hidden="true">▦</div>
-          </Link>
+          <div className={styles.cards}>
+            <Link className={styles.featured} href="/itam">
+              <div className={styles.number}>01</div>
+              <div className={styles.cardBody}>
+                <span className={styles.status}>قابل استفاده</span>
+                <h3>مدیریت دارایی‌های IT</h3>
+                <p>ثبت شناسنامه سخت‌افزاری کامپیوترها، مدیریت اطلاعات پرینتر و اسکنر، تهیه برگه‌های قابل چاپ و پشتیبان‌گیری از اطلاعات.</p>
+                <span className={styles.action}>ورود به سامانه <b aria-hidden="true">←</b></span>
+              </div>
+              <div className={styles.icon} aria-hidden="true">▦</div>
+            </Link>
+            <Link className={styles.featured} href="/contracts">
+              <div className={styles.number}>02</div>
+              <div className={styles.cardBody}>
+                <span className={styles.status}>در حال آماده‌سازی</span>
+                <h3>نمونه قراردادها</h3>
+                <p>دسترسی به نمونه قراردادهای خدمات IT، پشتیبانی شبکه و توافق‌نامه‌های فنی؛ همراه با فایل‌های قابل دریافت.</p>
+                <span className={styles.action}>مشاهده نمونه قراردادها <b aria-hidden="true">←</b></span>
+              </div>
+              <div className={styles.icon} aria-hidden="true">▤</div>
+            </Link>
+            <Link className={styles.featured} href="/it-checklists">
+              <div className={styles.number}>03</div>
+              <div className={styles.cardBody}>
+                <span className={styles.status}>در حال آماده‌سازی</span>
+                <h3>چک‌لیست‌های IT</h3>
+                <p>چک‌لیست‌های اجرایی برای تحویل تجهیزات، نصب و راه‌اندازی سیستم‌ها، نگهداری شبکه و کنترل‌های دوره‌ای IT.</p>
+                <span className={styles.action}>مشاهده چک‌لیست‌ها <b aria-hidden="true">←</b></span>
+              </div>
+              <div className={styles.icon} aria-hidden="true">☷</div>
+            </Link>
+          </div>
         </section>
         <section className={styles.bottom}>
           <div><span className={styles.kicker}>KNOWLEDGE BASE</span><h2>دانش‌نامه فنی</h2>
