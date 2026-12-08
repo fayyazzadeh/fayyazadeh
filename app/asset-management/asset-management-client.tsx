@@ -167,6 +167,24 @@ export default function AssetManagementClient() {
     if (activeId === id) setActiveId(remaining[0]?.id ?? "");
   }
 
+  function addCriticalNote() {
+    if (!active) return;
+    const note = window.prompt(`نکته حیاتی برای سیستم «${active.hostname || active.owner || "بدون نام"}» را وارد کن:`);
+    if (note === null || !note.trim()) return;
+    const entry = `[نکته حیاتی - ${todayJalali()}] ${note.trim()}`;
+    updateField("notes", active.notes.trim() ? `${active.notes.trim()}\n${entry}` : entry);
+  }
+
+  function resetInventory() {
+    if (!window.confirm("تمام اطلاعات شرکت، سیستم‌ها و چاپگرهای ذخیره‌شده در این مرورگر پاک شود؟ قبل از ادامه، در صورت نیاز خروجی پشتیبان JSON بگیر.")) return;
+    setAssets([]);
+    setPrinters([]);
+    setCompanyName("");
+    setActiveId("");
+    setActivePrinterId("");
+    setActiveTab("systems");
+  }
+
   function importBackup(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -226,11 +244,13 @@ export default function AssetManagementClient() {
       <section className={styles.toolbar} aria-label="عملیات">
         <button type="button" className={styles.primary} onClick={addAsset} disabled={!companyName.trim()}>＋ افزودن سیستم</button>
         <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
-        <button type="button" onClick={() => window.print()} disabled={activeTab==="systems"?!assets.length:!printers.length}>چاپ {activeTab==="systems"?"همه سیستم‌ها":"همه چاپگرها"}</button>
+        <button type="button" onClick={addCriticalNote} disabled={activeTab !== "systems" || !active}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
+        <button type="button" onClick={() => window.print()} disabled={!assets.length && !printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
         <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی پشتیبان JSON</button>
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
         </label>
+        <button type="button" onClick={resetInventory} disabled={!companyName && !assets.length && !printers.length}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
       </section>
 
@@ -327,8 +347,8 @@ export default function AssetManagementClient() {
       </div>
 
       <div className={styles.printRoot}>
-        {activeTab==="systems"&&pages.map((page, pageIndex) => (
-          <section className={styles.printPage} key={pageIndex}>
+        {pages.map((page, pageIndex) => (
+          <section className={styles.printPage} key={`system-${pageIndex}`}>
             <header className={styles.printHeader}>
               <strong>{companyInventoryTitle(companyName)}</strong>
               <span>Asset Management</span>
@@ -354,7 +374,7 @@ export default function AssetManagementClient() {
             </div>
           </section>
         ))}
-        {activeTab==="printers"&&printerPages.map((page,pageIndex)=><section className={styles.printPage} key={pageIndex}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pageIndex+1} از {printerPages.length}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*8+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div><div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{p.registeredAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt"&&f.key!=="registeredAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
+        {printerPages.map((page,pageIndex)=><section className={styles.printPage} key={`printer-${pageIndex}`}><header className={styles.printHeader}><strong>{companyInventoryTitle(companyName)} · تجهیزات چاپ و اسکن</strong><span>Asset Management</span><span>صفحه {pageIndex+1} از {printerPages.length}</span></header><div className={styles.printGrid}>{page.map((p,i)=><article className={styles.printCard} key={p.id}><div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div><div className={styles.cardHead}><strong>چاپگر {String(pageIndex*8+i+1).padStart(2,"0")}</strong><span>{p.updatedAt||"—"}</span></div><div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{p.registeredAt||"—"}</span></div>{printerFields.filter(f=>f.key!=="updatedAt"&&f.key!=="registeredAt").map(f=><div className={f.key==="notes"?styles.printNotes:styles.printField} key={f.key}><b>{f.label}:</b><span>{p[f.key]||"—"}</span></div>)}<div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی"/></article>)}</div></section>)}
       </div>
 
       <footer className={styles.footer}>
