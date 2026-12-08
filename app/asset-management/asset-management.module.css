@@ -86,3 +86,6 @@
 
 /* Give printer and scanner notes more room without changing system notes. */
 .printerNotes{min-height:130px}
+
+
+.printerNotesSection{grid-column:1/-1;display:grid;gap:12px;margin-top:8px}.printerNotesToggle{display:flex!important;grid-template-columns:none!important;align-items:center;gap:9px!important;width:max-content;max-width:100%;cursor:pointer;color:#eafbfc!important;font-weight:700}.printerNotesToggle input{width:17px;height:17px;margin:0;accent-color:#00d9e8}.printerNotesEditor{display:grid;gap:7px;color:#b9ced0;font-size:.82rem}.printerNotesEditor textarea{width:100%;box-sizing:border-box;border:1px solid rgba(139,234,240,.22);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;resize:vertical;min-height:120px}.printerFootnote{position:relative;z-index:1;margin-top:auto;padding-top:1mm;font-size:7.1pt;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.printerFootnote b{font-weight:800}
