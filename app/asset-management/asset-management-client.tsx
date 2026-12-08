@@ -176,20 +176,6 @@ export default function AssetManagementClient() {
 
   function addPrinter(){if(!companyName.trim())return;const p=newPrinter();setPrinters(v=>[...v,p]);setActivePrinterId(p.id);setActiveTab("printers");}
 
-  function moveAssetToPosition(id: string, position: number) {
-    setAssets((current) => {
-      const from = current.findIndex((item) => item.id === id);
-      const to = Math.max(0, Math.min(current.length - 1, Math.trunc(position) - 1));
-      return moveItem(current, from, to);
-    });
-  }
-  function movePrinterToPosition(id: string, position: number) {
-    setPrinters((current) => {
-      const from = current.findIndex((item) => item.id === id);
-      const to = Math.max(0, Math.min(current.length - 1, Math.trunc(position) - 1));
-      return moveItem(current, from, to);
-    });
-  }
   function handleItemDrop(kind: "systems" | "printers", targetId: string) {
     if (!draggedItem || draggedItem.kind !== kind || draggedItem.id === targetId) {
       setDraggedItem(null);
@@ -325,10 +311,10 @@ export default function AssetManagementClient() {
       <div className={styles.workspace}>
         <aside className={styles.sidebar}>
           <h2>{activeTab==="systems"?"فهرست سیستم‌ها":"فهرست چاپگرها"}</h2>
-          {activeTab==="printers"&&<>{printers.length===0&&<p className={styles.empty}>هنوز چاپگری ثبت نشده است.</p>}{printers.map((p,i)=><div className={styles.assetRow} key={p.id} draggable onDragStart={()=>setDraggedItem({kind:"printers",id:p.id})} onDragOver={(event)=>event.preventDefault()} onDrop={()=>handleItemDrop("printers",p.id)}><button type="button" className={activePrinterId===p.id?styles.selected:""} onClick={()=>setActivePrinterId(p.id)}><span>{String(i+1).padStart(2,"0")}</span><span>{p.name||p.model||"چاپگر بدون نام"}</span></button><select aria-label="انتقال چاپگر به ردیف" value="" onChange={(event)=>movePrinterToPosition(p.id,Number(event.target.value))}><option value="" disabled>جابجایی</option>{printers.map((_,position)=><option key={position} value={position+1}>ردیف {position+1}</option>)}</select><button type="button" className={styles.remove} aria-label="حذف چاپگر" onClick={()=>removePrinter(p.id)}>×</button></div>)}</>}
+          {activeTab==="printers"&&<>{printers.length===0&&<p className={styles.empty}>هنوز چاپگری ثبت نشده است.</p>}{printers.map((p,i)=><div className={`${styles.assetRow} ${draggedItem?.id === p.id && draggedItem.kind === "printers" ? styles.dragging : ""}`} key={p.id} draggable onDragStart={()=>setDraggedItem({kind:"printers",id:p.id})} onDragOver={(event)=>event.preventDefault()} onDrop={()=>handleItemDrop("printers",p.id)} onDragEnd={()=>setDraggedItem(null)}><button type="button" className={activePrinterId===p.id?styles.selected:""} onClick={()=>setActivePrinterId(p.id)}><span>{String(i+1).padStart(2,"0")}</span><span>{p.name||p.model||"چاپگر بدون نام"}</span></button><button type="button" className={styles.remove} aria-label="حذف چاپگر" onClick={()=>removePrinter(p.id)}>×</button></div>)}</>}
           {activeTab==="systems"&&assets.length === 0 && <p className={styles.empty}>هنوز سیستمی ثبت نشده است.</p>}
           {activeTab==="systems"&&assets.map((asset, index) => (
-            <div className={styles.assetRow} key={asset.id} draggable onDragStart={() => setDraggedItem({ kind: "systems", id: asset.id })} onDragOver={(event) => event.preventDefault()} onDrop={() => handleItemDrop("systems", asset.id)}>
+            <div className={`${styles.assetRow} ${draggedItem?.id === asset.id && draggedItem.kind === "systems" ? styles.dragging : ""}`} key={asset.id} draggable onDragStart={() => setDraggedItem({ kind: "systems", id: asset.id })} onDragOver={(event) => event.preventDefault()} onDrop={() => handleItemDrop("systems", asset.id)} onDragEnd={() => setDraggedItem(null)}>
               <button
                 type="button"
                 className={activeId === asset.id ? styles.selected : ""}
@@ -337,7 +323,6 @@ export default function AssetManagementClient() {
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <span>{asset.owner || asset.hostname || "سیستم بدون نام"}</span>
               </button>
-              <select aria-label="انتقال سیستم به ردیف" value="" onChange={(event) => moveAssetToPosition(asset.id, Number(event.target.value))}><option value="" disabled>جابجایی</option>{assets.map((_, position) => <option key={position} value={position + 1}>ردیف {position + 1}</option>)}</select>
               <button type="button" className={styles.remove} aria-label="حذف سیستم" onClick={() => removeAsset(asset.id)}>×</button>
             </div>
           ))}
