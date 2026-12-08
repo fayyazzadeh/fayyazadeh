@@ -340,29 +340,51 @@ export default function AssetManagementClient() {
               </div>
               <div className={styles.formGrid}>
                 {fields.map((field) => (
-                  <label key={field.key} className={field.key === "notes" ? styles.full : ""}>
-                    <span>{field.label}</span>
-                    {field.key === "deviceType" ? (
-                      <select value={active[field.key]} onChange={(event) => updateField(field.key, event.target.value as "PC" | "Laptop")}>
-                        <option value="PC">PC</option>
-                        <option value="Laptop">Laptop</option>
-                      </select>
-                    ) : field.key === "notes" ? (
-                      <textarea
-                        value={active[field.key]}
-                        placeholder={field.placeholder}
-                        maxLength={240}
-                        rows={2}
-                        onChange={(event) => updateField(field.key, event.target.value)}
-                      />
-                    ) : (
-                      <input
-                        value={active[field.key] ?? ""}
-                        placeholder={field.placeholder}
-                        onChange={(event) => updateField(field.key, event.target.value)}
-                      />
-                    )}
-                  </label>
+                  field.key === "gpu" ? (
+                    <div className={styles.gpuField} key={field.key}>
+                      <span>{field.label}</span>
+                      <label className={styles.gpuToggle}>
+                        <input
+                          type="checkbox"
+                          checked={active.gpu.trim().toLowerCase() === "onboard"}
+                          onChange={(event) => updateField("gpu", event.target.checked ? "Onboard" : "")}
+                        />
+                        <span>Onboard (گرافیک مجتمع)</span>
+                      </label>
+                      {active.gpu.trim().toLowerCase() !== "onboard" && (
+                        <input
+                          aria-label="مدل کارت گرافیک"
+                          value={active.gpu}
+                          placeholder="مدل کارت گرافیک را وارد کن"
+                          onChange={(event) => updateField("gpu", event.target.value)}
+                        />
+                      )}
+                    </div>
+                  ) : (
+                    <label key={field.key} className={field.key === "notes" ? styles.full : ""}>
+                      <span>{field.label}</span>
+                      {field.key === "deviceType" ? (
+                        <select value={active[field.key]} onChange={(event) => updateField(field.key, event.target.value as "PC" | "Laptop")}>
+                          <option value="PC">PC</option>
+                          <option value="Laptop">Laptop</option>
+                        </select>
+                      ) : field.key === "notes" ? (
+                        <textarea
+                          value={active[field.key]}
+                          placeholder={field.placeholder}
+                          maxLength={240}
+                          rows={2}
+                          onChange={(event) => updateField(field.key, event.target.value)}
+                        />
+                      ) : (
+                        <input
+                          value={active[field.key] ?? ""}
+                          placeholder={field.placeholder}
+                          onChange={(event) => updateField(field.key, event.target.value)}
+                        />
+                      )}
+                    </label>
+                  )
                 ))}
               </div>
               <section className={styles.criticalEditor} id="critical-notes-editor" aria-label="نکات حیاتی سیستم">
