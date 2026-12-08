@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
-import { chunkAssets, chunkInventory, companyInventoryTitle } from "@/lib/asset-management.mjs";
+import { chunkAssets, chunkInventorySections, companyInventoryTitle } from "@/lib/asset-management.mjs";
 import styles from "./asset-management.module.css";
 
 type Asset = {
@@ -156,7 +156,8 @@ export default function AssetManagementClient() {
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const activePrinter=printers.find(p=>p.id===activePrinterId)??null;
-  const printPages = useMemo(() => chunkInventory(assets, printers, 8), [assets, printers]);
+  const printPages = useMemo(() => chunkInventorySections(assets, printers, 8), [assets, printers]);
+  const systemPageCount = Math.ceil(assets.length / 8);
   const criticalAssets = useMemo(() => assets.filter((asset) => asset.hasCriticalNotes), [assets]);
   const criticalPages = useMemo(() => chunkAssets(criticalAssets, 8), [criticalAssets]);
   const totalPrintPages = printPages.length + criticalPages.length;
@@ -371,58 +372,63 @@ export default function AssetManagementClient() {
 
       <div className={styles.printRoot}>
         {printPages.map((page, pageIndex) => (
-          <section className={`${styles.printPage} ${pageIndex === printPages.length - 1 ? styles.printPageLast : ""}`} key={pageIndex}>
+          <section className={styles.printPage} key={page.kind + "-" + pageIndex}>
             <header className={styles.printHeader}>
-              <strong>{companyInventoryTitle(companyName)} · فهرست کامل دارایی‌ها</strong>
-              <span>Asset Management</span>
+              <strong>
+                {companyInventoryTitle(companyName)} · {page.kind === "systems" ? "بخش اول: سیستم‌های کامپیوتری" : "بخش دوم: پرینتر و اسکنر"}
+                {page.kind === "systems" && pageIndex === systemPageCount - 1 ? " · پایان بخش سیستم‌ها" : ""}
+              </strong>
+              <span>{page.kind === "systems" ? "Computer Systems" : "Printers & Scanners"}</span>
               <span>صفحه {pageIndex + 1} از {totalPrintPages}</span>
             </header>
             <div className={styles.printGrid}>
-              {page.map((item, index) => item.kind === "system" ? (
-                <article className={styles.printCard} key={item.asset.id}>
+              {page.kind === "systems" ? page.items.map((asset, index) => (
+                <article className={styles.printCard} key={asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
-                    <strong>سیستم {String(item.number).padStart(2, "0")}</strong>
-                    <span>{item.asset.updatedAt || "—"}</span>
+                    <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
+                    <span>{asset.updatedAt || "—"}</span>
                   </div>
                   {fields.filter((field) => field.key !== "updatedAt").map((field) => (
                     <div className={field.key === "notes" ? styles.printNotes : styles.printField} key={field.key}>
                       <b>{field.label}:</b>
-                      <span>{item.asset[field.key] || "—"}</span>
+                      <span>{asset[field.key] || "—"}</span>
                     </div>
                   ))}
                   <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
-              ) : (
-                <article className={styles.printCard} key={item.printer.id}>
+              )) : page.items.map((printer, index) => (
+                <article className={styles.printCard} key={printer.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
-                    <strong>چاپگر {String(item.number).padStart(2, "0")}</strong>
-                    <span>{item.printer.updatedAt || "—"}</span>
+                    <strong>چاپگر {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
+                    <span>{printer.updatedAt || "—"}</span>
                   </div>
-                  <div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{item.printer.registeredAt || "—"}</span></div>
+                  <div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{printer.registeredAt || "—"}</span></div>
                   {printerFields.filter((field) => field.key !== "updatedAt" && field.key !== "registeredAt").map((field) => (
                     <div className={field.key === "notes" ? styles.printNotes : styles.printField} key={field.key}>
                       <b>{field.label}:</b>
-                      <span>{item.printer[field.key] || "—"}</span>
+                      <span>{printer[field.key] || "—"}</span>
                     </div>
                   ))}
                   <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
               ))}
             </div>
-            {pageIndex === printPages.length - 1 && (
-              <div className={styles.printSummary}>
-                <strong>جمع کل دارایی‌ها</strong>
-                <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
-                <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
-                <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
-              </div>
-            )}
+            <div className={styles.printApproval}>
+              <span>تأیید اطلاعات این صفحه: هرگونه اصلاح یا الحاق پس از امضا نیازمند تأیید مجدد است.</span>
+              <span>امضای مسئول: ______________　 تاریخ: __________</span>
+            </div>
+            <div className={styles.printSummary}>
+              <strong>جمع کل دارایی‌ها</strong>
+              <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
+              <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
+              <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
+            </div>
           </section>
         ))}
         {criticalPages.map((page, pageIndex) => (
-          <section className={styles.printPage} key={`critical-${pageIndex}`}>
+          <section className={styles.printPage} key={"critical-" + pageIndex}>
             <header className={styles.printHeader}>
               <strong>{companyInventoryTitle(companyName)} · بخش سوم: نکات حیاتی سیستم‌ها</strong>
               <span>Critical System Notes</span>
@@ -430,7 +436,7 @@ export default function AssetManagementClient() {
             </header>
             <div className={styles.printGrid}>
               {page.map((asset) => (
-                <article className={styles.printCard} key={`critical-${asset.id}`}>
+                <article className={styles.printCard} key={"critical-" + asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
                     <strong>سیستم {String(assets.findIndex((item) => item.id === asset.id) + 1).padStart(2, "0")} · {asset.hostname || asset.owner || "بدون نام"}</strong>
@@ -439,6 +445,16 @@ export default function AssetManagementClient() {
                   <div className={styles.criticalPrintText}>{asset.criticalNotes || "—"}</div>
                 </article>
               ))}
+            </div>
+            <div className={styles.printApproval}>
+              <span>تأیید اطلاعات این صفحه: هرگونه اصلاح یا الحاق پس از امضا نیازمند تأیید مجدد است.</span>
+              <span>امضای مسئول: ______________　 تاریخ: __________</span>
+            </div>
+            <div className={styles.printSummary}>
+              <strong>جمع کل دارایی‌ها</strong>
+              <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
+              <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
+              <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
             </div>
           </section>
         ))}
