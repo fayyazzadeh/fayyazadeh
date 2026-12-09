@@ -454,7 +454,7 @@ export default function AssetManagementClient() {
                           <b>{field.label}:</b>
                           <span>{asset[field.key] || "—"}</span>
                         </div>
-                        {field.key === "notes" && <div className={styles.printIpLine} aria-label="خط خالی زیر IP" />}
+
                       </div>
                     ))}
                   </div>
