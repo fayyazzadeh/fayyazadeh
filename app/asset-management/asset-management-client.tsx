@@ -452,7 +452,7 @@ export default function AssetManagementClient() {
                 <article className={styles.printCard} key={asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
-                    <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
+                    <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}{asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim()) && <span className={styles.printNotesBadge}>⚠ توضیحات</span>}</strong>
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
                   <div className={styles.printSpecs}>
