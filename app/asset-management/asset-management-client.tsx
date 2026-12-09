@@ -136,7 +136,7 @@ export default function AssetManagementClient() {
     window.addEventListener("beforeunload", confirmExit);
 
     // Keep this session memory-only and clear it after one hour without activity.
-    let idleTimer: ReturnType<typeof setTimeout>;
+    let idleTimer: number;
     const clearSession = () => {
       setAssets([]);
       setPrinters([]);
