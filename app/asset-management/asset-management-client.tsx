@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
-import { chunkAssets, companyInventoryTitle, moveItem, searchAssets } from "@/lib/asset-management.mjs";
+import { chunkAssets, companyInventoryTitle, getCriticalNotesPageNumber, moveItem, searchAssets } from "@/lib/asset-management.mjs";
 import styles from "./asset-management.module.css";
 
 type Asset = {
@@ -171,8 +171,9 @@ export default function AssetManagementClient() {
     ...chunkAssets(printers, 8).map((items: Printer[], pageIndex: number): PrintPage => ({ kind: "printers", items, pageNumber: pageIndex + 1 })),
   ], [assets, printers]);
   const systemPageCount = Math.ceil(assets.length / 8);
-  const criticalAssets = useMemo(() => assets.filter((asset) => asset.hasCriticalNotes), [assets]);
+  const criticalAssets = useMemo(() => assets.filter((asset) => asset.hasCriticalNotes || Boolean(asset.criticalNotes?.trim())), [assets]);
   const criticalPages = useMemo(() => chunkAssets(criticalAssets, 8), [criticalAssets]);
+  const firstCriticalPageNumber = printPages.length + 1;
   const totalPrintPages = printPages.length + criticalPages.length;
 
   function addAsset() {
@@ -337,7 +338,7 @@ export default function AssetManagementClient() {
             {visibleAssets.length === 0 ? <p className={styles.empty}>موردی با این مشخصات پیدا نشد.</p> : visibleAssets.map((asset)=>
               <div className={`${styles.assetRow} ${draggedItem?.id === asset.id && draggedItem.kind === "systems" ? styles.dragging : ""}`} key={asset.id} draggable onDragStart={()=>setDraggedItem({kind:"systems",id:asset.id})} onDragOver={(event)=>event.preventDefault()} onDrop={()=>handleItemDrop("systems",asset.id)} onDragEnd={()=>setDraggedItem(null)}>
                 <button type="button" className={activeId===asset.id?styles.selected:""} onClick={()=>setActiveId(asset.id)}>
-                  <span>{String(assets.findIndex((item)=>item.id===asset.id)+1).padStart(2,"0")}</span><span>{asset.owner||asset.hostname||"سیستم بدون نام"}</span>
+                  <span>{String(assets.findIndex((item)=>item.id===asset.id)+1).padStart(2,"0")}</span>{(asset.hasCriticalNotes || Boolean(asset.criticalNotes?.trim())) && <span className={styles.notesBadge} title="این سیستم توضیحات تکمیلی دارد">⚠ توضیحات</span>}<span>{asset.owner||asset.hostname||"سیستم بدون نام"}</span>
                 </button>
                 <button type="button" className={styles.remove} aria-label="حذف سیستم" onClick={()=>removeAsset(asset.id)}>×</button>
               </div>
@@ -355,6 +356,13 @@ export default function AssetManagementClient() {
                 </div>
                 <button type="button" className={styles.removeLarge} onClick={() => removeAsset(active.id)}>حذف این سیستم</button>
               </div>
+              {(active.hasCriticalNotes || Boolean(active.criticalNotes?.trim())) && (
+                <div className={styles.editorNotesWarning} role="alert">
+                  <strong>⚠ این سیستم دارای توضیحات تکمیلی است.</strong>
+                  <span>پیش از حذف نرم‌افزارها، نصب مجدد ویندوز یا تغییر قطعات، توضیحات را بررسی کنید. در نسخه چاپی، توضیحات در صفحه {getCriticalNotesPageNumber(criticalAssets, active.id, firstCriticalPageNumber)} قرار دارد.</span>
+                  <button type="button" onClick={() => document.getElementById("critical-notes-editor")?.scrollIntoView({ behavior: "smooth", block: "center" })}>مشاهده توضیحات این سیستم</button>
+                </div>
+              )}
               <div className={styles.formGrid}>
                 {fields.map((field) => (
                   field.key === "gpu" ? (
@@ -407,11 +415,11 @@ export default function AssetManagementClient() {
               <section className={styles.criticalEditor} id="critical-notes-editor" aria-label="نکات حیاتی سیستم">
                 <label className={styles.criticalToggle}>
                   <input type="checkbox" checked={active.hasCriticalNotes} onChange={(event) => updateCriticalToggle(event.target.checked)} />
-                  <span>دارای نکات حیاتی</span>
+                  <span>دارای توضیحات مهم / نکات حیاتی</span>
                 </label>
                 {active.hasCriticalNotes && (
                   <label className={styles.criticalText}>
-                    <span>نکات حیاتی این سیستم (در بخش سوم چاپ می‌شود)</span>
+                    <span>توضیحات مهم این سیستم (در بخش سوم چاپ می‌شود)</span>
                     <textarea value={active.criticalNotes} placeholder="مثلاً نرم‌افزار بیمه، حضور و غیاب، نرم‌افزار مالی، توکن بانکی، امضای دیجیتال یا قفل سخت‌افزاری..." rows={4} maxLength={1200} onChange={(event) => updateCriticalText(event.target.value)} />
                   </label>
                 )}
@@ -430,7 +438,7 @@ export default function AssetManagementClient() {
 
       <div className={styles.printRoot}>
         {printPages.map((page, pageIndex) => (
-          <section className={styles.printPage} key={page.kind + "-" + pageIndex}>
+          <section className={`${styles.printPage} ${pageIndex === 0 && criticalAssets.length ? styles.printPageWithWarning : ""}`} key={page.kind + "-" + pageIndex}>
             <header className={styles.printHeader}>
               <strong>
                 {companyInventoryTitle(companyName)} · {page.kind === "systems" ? "بخش اول: سیستم‌های کامپیوتری" : "بخش دوم: پرینتر و اسکنر"}
@@ -439,12 +447,20 @@ export default function AssetManagementClient() {
               <span>{page.kind === "systems" ? "Computer Systems" : "Printers & Scanners"}</span>
               <span>صفحه {pageIndex + 1} از {totalPrintPages}</span>
             </header>
+            {pageIndex === 0 && criticalAssets.length > 0 && (
+              <div className={styles.printWarning} role="note">
+                <strong>⚠ توجه کارشناس:</strong>
+                <span>{criticalAssets.length.toLocaleString("fa-IR")} سیستم دارای توضیحات تکمیلی است. پیش از حذف اطلاعات، نصب مجدد یا تغییر قطعات، حتماً بخش توضیحات را مطالعه کنید.</span>
+                <b>{criticalPages.length === 1 ? `توضیحات در صفحه ${firstCriticalPageNumber.toLocaleString("fa-IR")} است.` : `توضیحات در صفحات ${firstCriticalPageNumber.toLocaleString("fa-IR")} تا ${(firstCriticalPageNumber + criticalPages.length - 1).toLocaleString("fa-IR")} قرار دارد.`}</b>
+              </div>
+            )}
             <div className={styles.printGrid}>
               {page.kind === "systems" ? page.items.map((asset, index) => (
                 <article className={styles.printCard} key={asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
                     <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
+                    {(asset.hasCriticalNotes || Boolean(asset.criticalNotes?.trim())) && <span className={styles.printNotesBadge}>⚠ دارای توضیحات</span>}
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
                   <div className={styles.printSpecs}>
