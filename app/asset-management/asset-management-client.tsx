@@ -99,13 +99,26 @@ function newPrinter(): Printer {
  return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notesEnabled:false,notes:""};
 }
 function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
-  const blob = new Blob([JSON.stringify({ version: 3, companyName, assets: data, printers }, null, 2)], {
+  const trimmedCompanyName = companyName.trim();
+  if (!trimmedCompanyName) {
+    window.alert("ابتدا نام شرکت را وارد کنید تا فایل پشتیبان با نام صحیح ذخیره شود.");
+    return;
+  }
+  const safeCompanyName = trimmedCompanyName
+    .replace(/[<>:"/\\|?*\u0000-\u001F]/g, "-")
+    .replace(/[. ]+$/g, "")
+    .trim();
+  if (!safeCompanyName) {
+    window.alert("نام شرکت برای ساخت نام فایل معتبر نیست.");
+    return;
+  }
+  const blob = new Blob([JSON.stringify({ version: 3, companyName: trimmedCompanyName, assets: data, printers }, null, 2)], {
     type: "application/json;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "asset-management-backup.json";
+  anchor.download = `${safeCompanyName}.json`;
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -455,6 +468,12 @@ export default function AssetManagementClient() {
                     <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}{asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim()) && <span className={styles.printNotesBadge}>⚠ توضیحات</span>}</strong>
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
+                  {asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim()) && (
+                    <div className={styles.printTechnicianAttention}>
+                      <b>توجه کارشناس:</b>
+                      <span>{asset.criticalNotes}</span>
+                    </div>
+                  )}
                   <div className={styles.printSpecs}>
                     {fields.filter((field) => field.key !== "updatedAt").map((field) => (
                       <div className={styles.printSpecItem} key={field.key}>
