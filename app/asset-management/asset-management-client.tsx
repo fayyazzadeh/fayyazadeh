@@ -280,6 +280,13 @@ export default function AssetManagementClient() {
         <p>ثبت مشخصات سخت‌افزاری سیستم‌ها و تهیه برگه شناسنامه فنی قابل چاپ</p>
       </div>
 
+      <div className={styles.privacy} style={{ textAlign: "center", padding: "16px 20px", border: "2px solid #d97706", borderRadius: "12px", background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)", boxShadow: "0 4px 14px rgba(180, 83, 9, 0.10)", lineHeight: 1.9 }}>
+        <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#92400e", marginBottom: "6px" }}>⚠️ نکته مهم درباره امنیت و نگهداری اطلاعات</div>
+        <div style={{ fontWeight: 600, color: "#78350f" }}>اطلاعات فرم فقط تا زمان باز بودن این صفحه در حافظه موقت نگهداری می‌شود و در حافظه دائمی مرورگر ذخیره یا به سرور ارسال نمی‌شود.</div>
+        <div style={{ fontWeight: 600, color: "#78350f" }}>با خروج از صفحه یا یک ساعت عدم فعالیت، اطلاعات فرم پاک می‌شود.</div>
+        <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، حتماً خروجی پشتیبان JSON بگیرید؛ فایل دانلودشده جدا از فرم باقی می‌ماند.</div>
+      </div>
+
       <section className={styles.companyPanel} aria-label="مشخصات شرکت">
         <div>
           <span className={styles.eyebrow}>COMPANY / ORGANIZATION</span>
@@ -309,13 +316,6 @@ export default function AssetManagementClient() {
         <button type="button" className={styles.removeLarge} onClick={resetAll}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
       </section>
-
-      <div className={styles.privacy} style={{ textAlign: "center", padding: "16px 20px", border: "2px solid #d97706", borderRadius: "12px", background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)", boxShadow: "0 4px 14px rgba(180, 83, 9, 0.10)", lineHeight: 1.9 }}>
-        <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#92400e", marginBottom: "6px" }}>⚠️ نکته مهم درباره امنیت و نگهداری اطلاعات</div>
-        <div style={{ fontWeight: 600, color: "#78350f" }}>اطلاعات فرم فقط تا زمان باز بودن این صفحه در حافظه موقت نگهداری می‌شود و در حافظه دائمی مرورگر ذخیره یا به سرور ارسال نمی‌شود.</div>
-        <div style={{ fontWeight: 600, color: "#78350f" }}>با خروج از صفحه یا یک ساعت عدم فعالیت، اطلاعات فرم پاک می‌شود.</div>
-        <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، حتماً خروجی پشتیبان JSON بگیرید؛ فایل دانلودشده جدا از فرم باقی می‌ماند.</div>
-      </div>
 
       <nav className={styles.tabs}><button type="button" className={activeTab==="systems"?styles.activeTab:""} onClick={()=>setActiveTab("systems")}>سیستم‌های کامپیوتری ({assets.length})</button><button type="button" className={activeTab==="printers"?styles.activeTab:""} onClick={()=>setActiveTab("printers")}>پرینتر و اسکنر ({printers.length})</button></nav>
       <div className={styles.workspace}>
@@ -447,15 +447,17 @@ export default function AssetManagementClient() {
                     <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
-                  {fields.filter((field) => field.key !== "updatedAt").map((field) => (
-                    <>
-                      <div className={styles.printField} key={field.key}>
-                        <b>{field.label}:</b>
-                        <span>{asset[field.key] || "—"}</span>
+                  <div className={styles.printSpecs}>
+                    {fields.filter((field) => field.key !== "updatedAt").map((field) => (
+                      <div className={styles.printSpecItem} key={field.key}>
+                        <div className={styles.printField}>
+                          <b>{field.label}:</b>
+                          <span>{asset[field.key] || "—"}</span>
+                        </div>
+                        {field.key === "notes" && <div className={styles.printIpLine} aria-label="خط خالی زیر IP" />}
                       </div>
-                      {field.key === "notes" && <div aria-label="خط خالی زیر IP" style={{ height: "6mm", minHeight: "6mm", flexShrink: 0, borderBottom: ".25mm solid #888" }} />}
-                    </>
-                  ))}
+                    ))}
+                  </div>
                   <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
               )) : page.items.map((printer, index) => (
