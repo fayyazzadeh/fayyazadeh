@@ -214,9 +214,10 @@ export default function AssetManagementClient() {
   function updatePrinterField(key:keyof Printer,value:string|boolean){setPrinters(v=>v.map(p=>p.id===activePrinterId?{...p,[key]:value}:p));}
   function removePrinter(id:string){const p=printers.find(x=>x.id===id);if(!p||!window.confirm(`اطلاعات «${p.name||p.model||"این چاپگر"}» حذف شود؟`))return;const left=printers.filter(x=>x.id!==id);setPrinters(left);if(activePrinterId===id)setActivePrinterId(left[0]?.id??"");}
   function updateField(key: AssetField, value: string) {
+    const normalizedValue = key === "hostname" ? value.toUpperCase() : value;
     setAssets((current) =>
       current.map((asset) =>
-        asset.id === activeId ? { ...asset, [key]: value } : asset,
+        asset.id === activeId ? { ...asset, [key]: normalizedValue } : asset,
       ),
     );
   }
@@ -265,6 +266,7 @@ export default function AssetManagementClient() {
           ...item,
           id: String(item.id || newAsset().id),
           internalUserId: item.internalUserId ?? "",
+          hostname: String(item.hostname ?? "").toUpperCase(),
           deviceType: item.deviceType ?? "PC",
           hasCriticalNotes: item.hasCriticalNotes ?? false,
           criticalNotes: item.criticalNotes ?? "",
