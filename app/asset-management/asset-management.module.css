@@ -99,12 +99,6 @@
 .editorNotesWarning{display:grid;gap:6px;margin:0 0 16px;padding:13px 15px;border:1px solid #d97706;border-right:4px solid #d97706;border-radius:10px;background:linear-gradient(110deg,#451f08,#2b1c12);color:#ffedd5;font-size:.84rem;line-height:1.9}
 .editorNotesWarning strong{color:#fbbf24;font-size:.92rem}
 .editorNotesWarning button{justify-self:start;border:1px solid rgba(251,191,36,.5);border-radius:8px;padding:5px 10px;background:rgba(245,158,11,.12);color:#fde68a;font:inherit;font-size:.76rem;cursor:pointer}
-.printNotesBadge{padding:.5mm 1.2mm;border:.25mm solid #b45309;border-radius:1mm;background:#fff7ed;color:#9a3412;font-size:6.2pt;font-weight:900;white-space:nowrap}
-.printPageWithWarning .printGrid{height:141mm}
-.printWarning{flex:0 0 7mm;box-sizing:border-box;display:flex;align-items:center;gap:2mm;margin:0 0 1mm;padding:1mm 2mm;border:.35mm solid #b45309;border-right:1.5mm solid #d97706;border-radius:1.2mm;background:#fff7ed;color:#7c2d12;font-family:Tahoma,Arial,sans-serif;font-size:7.1pt;line-height:1.4}
-.printWarning strong,.printWarning b{font-weight:900;white-space:nowrap}
-.printWarning span{flex:1}
 @media print{
  .notesBadge,.editorNotesWarning{display:none!important}
- .printWarning{display:flex!important}
 }
