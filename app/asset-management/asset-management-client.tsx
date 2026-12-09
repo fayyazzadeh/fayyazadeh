@@ -460,7 +460,13 @@ export default function AssetManagementClient() {
               <span>{page.kind === "systems" ? "Computer Systems" : "Printers & Scanners"}</span>
               <span>صفحه {pageIndex + 1} از {totalPrintPages}</span>
             </header>
-            <div className={styles.printGrid}>
+            {page.kind === "systems" && criticalAssets.length > 0 && (
+              <div className={styles.printTechnicianAttentionBar}>
+                <b>⚠ توجه کارشناسان:</b>
+                <span>{criticalAssets.length.toLocaleString("fa-IR")} سیستم دارای توضیحات تکمیلی است؛ پیش از حذف اطلاعات، نصب مجدد ویندوز یا تغییر قطعات، حتماً بخش توضیحات را مطالعه کنید.</span>
+              </div>
+            )}
+            <div className={page.kind === "systems" ? styles.printSystemGrid : styles.printGrid}>
               {page.kind === "systems" ? page.items.map((asset, index) => (
                 <article className={styles.printCard} key={asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
@@ -468,12 +474,6 @@ export default function AssetManagementClient() {
                     <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}{asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim()) && <span className={styles.printNotesBadge}>⚠ توضیحات</span>}</strong>
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
-                  {asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim()) && (
-                    <div className={styles.printTechnicianAttention}>
-                      <b>توجه کارشناس:</b>
-                      <span>{asset.criticalNotes}</span>
-                    </div>
-                  )}
                   <div className={styles.printSpecs}>
                     {fields.filter((field) => field.key !== "updatedAt").map((field) => (
                       <div className={styles.printSpecItem} key={field.key}>
