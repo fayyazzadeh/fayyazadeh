@@ -48,7 +48,7 @@ const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "gpu", label: "کارت گرافیک", placeholder: "مدل کارت گرافیک یا Onboard" },
   { key: "peripherals", label: "مدل ماوس و کیبورد", placeholder: "مدل + سیمی / بی‌سیم" },
   { key: "monitor", label: "مدل مانیتور", placeholder: "برند و مدل / اندازه" },
-  { key: "notes", label: "توضیحات", placeholder: "حداکثر دو خط توضیح کوتاه" },
+  { key: "notes", label: "IP", placeholder: "آدرس IP یا شناسه دستگاه" },
 ];
 
 const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
@@ -376,7 +376,7 @@ export default function AssetManagementClient() {
                       )}
                     </div>
                   ) : (
-                    <label key={field.key} className={field.key === "notes" ? styles.full : ""}>
+                    <label key={field.key} className="">
                       <span>{field.label}</span>
                       {field.key === "deviceType" ? (
                         <select value={active[field.key]} onChange={(event) => updateField(field.key, event.target.value as "PC" | "Laptop" | "All In One")}>
@@ -385,11 +385,10 @@ export default function AssetManagementClient() {
                           <option value="All In One">All In One</option>
                         </select>
                       ) : field.key === "notes" ? (
-                        <textarea
+                        <input
                           value={active[field.key]}
                           placeholder={field.placeholder}
-                          maxLength={240}
-                          rows={2}
+                          maxLength={100}
                           onChange={(event) => updateField(field.key, event.target.value)}
                         />
                       ) : (
@@ -447,7 +446,7 @@ export default function AssetManagementClient() {
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
                   {fields.filter((field) => field.key !== "updatedAt").map((field) => (
-                    <div className={field.key === "notes" ? styles.printNotes : styles.printField} key={field.key}>
+                    <div className={styles.printField} key={field.key}>
                       <b>{field.label}:</b>
                       <span>{asset[field.key] || "—"}</span>
                     </div>
