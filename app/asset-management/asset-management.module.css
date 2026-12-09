@@ -70,10 +70,9 @@
 .assetRow[draggable="true"]>button:first-child{cursor:grab}
 
 
-/* Keep the asset editor in view while long inventory lists scroll independently. */
+/* Keep the asset list independently scrollable; let the complete editor form expand naturally. */
 @media (min-width:851px){
  .workspace{align-items:start}
- .editor{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}
  .sidebar{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 }
 @media (max-width:850px){
