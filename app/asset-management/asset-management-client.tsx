@@ -451,7 +451,7 @@ export default function AssetManagementClient() {
 
       <div className={styles.printRoot}>
         {printPages.map((page, pageIndex) => (
-          <section className={styles.printPage} key={page.kind + "-" + pageIndex}>
+          <section className={`${styles.printPage} ${page.kind === "systems" && criticalAssets.length > 0 ? styles.printPageWithAttention : ""}`} key={page.kind + "-" + pageIndex}>
             <header className={styles.printHeader}>
               <strong>
                 {companyInventoryTitle(companyName)} · {page.kind === "systems" ? "بخش اول: سیستم‌های کامپیوتری" : "بخش دوم: پرینتر و اسکنر"}
