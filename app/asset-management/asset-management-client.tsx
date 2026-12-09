@@ -438,7 +438,7 @@ export default function AssetManagementClient() {
 
       <div className={styles.printRoot}>
         {printPages.map((page, pageIndex) => (
-          <section className={`${styles.printPage} ${pageIndex === 0 && criticalAssets.length ? styles.printPageWithWarning : ""}`} key={page.kind + "-" + pageIndex}>
+          <section className={styles.printPage} key={page.kind + "-" + pageIndex}>
             <header className={styles.printHeader}>
               <strong>
                 {companyInventoryTitle(companyName)} · {page.kind === "systems" ? "بخش اول: سیستم‌های کامپیوتری" : "بخش دوم: پرینتر و اسکنر"}
@@ -447,20 +447,12 @@ export default function AssetManagementClient() {
               <span>{page.kind === "systems" ? "Computer Systems" : "Printers & Scanners"}</span>
               <span>صفحه {pageIndex + 1} از {totalPrintPages}</span>
             </header>
-            {pageIndex === 0 && criticalAssets.length > 0 && (
-              <div className={styles.printWarning} role="note">
-                <strong>⚠ توجه کارشناس:</strong>
-                <span>{criticalAssets.length.toLocaleString("fa-IR")} سیستم دارای توضیحات تکمیلی است. پیش از حذف اطلاعات، نصب مجدد یا تغییر قطعات، حتماً بخش توضیحات را مطالعه کنید.</span>
-                <b>{criticalPages.length === 1 ? `توضیحات در صفحه ${firstCriticalPageNumber.toLocaleString("fa-IR")} است.` : `توضیحات در صفحات ${firstCriticalPageNumber.toLocaleString("fa-IR")} تا ${(firstCriticalPageNumber + criticalPages.length - 1).toLocaleString("fa-IR")} قرار دارد.`}</b>
-              </div>
-            )}
             <div className={styles.printGrid}>
               {page.kind === "systems" ? page.items.map((asset, index) => (
                 <article className={styles.printCard} key={asset.id}>
                   <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
                   <div className={styles.cardHead}>
                     <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
-                    {(asset.hasCriticalNotes || Boolean(asset.criticalNotes?.trim())) && <span className={styles.printNotesBadge}>⚠ دارای توضیحات</span>}
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
                   <div className={styles.printSpecs}>
