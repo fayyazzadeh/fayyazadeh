@@ -35,8 +35,8 @@
  .cardHead strong{font-weight:800}
  .cardHead span{font-size:7.3pt;white-space:nowrap}
  .printField{display:grid;grid-template-columns:30mm minmax(0,1fr);gap:1mm;font-size:7.1pt;line-height:1.5;align-items:start}
- .printSpecs{position:relative;z-index:1;border:.25mm solid #888;border-radius:1.5mm;padding:1.6mm 1.8mm;display:flex;flex-direction:column;gap:1.05mm;min-height:0}
- .printSpecItem{display:flex;flex-direction:column;gap:.7mm;min-width:0}
+ .printSpecs{position:relative;z-index:1;border:.25mm solid #888;border-radius:1.5mm;padding:1.6mm 1.8mm;display:flex;flex-direction:column;gap:1.6mm;min-height:0}
+ .printSpecItem{display:flex;flex-direction:column;gap:1mm;min-width:0}
  .printIpLine{height:5mm;min-height:5mm;flex-shrink:0;border-bottom:.25mm solid #888}
 
  .printField b,.printNotes b{font-weight:800;white-space:nowrap}
