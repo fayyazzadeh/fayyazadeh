@@ -171,7 +171,7 @@ export default function AssetManagementClient() {
     ...chunkAssets(printers, 8).map((items: Printer[], pageIndex: number): PrintPage => ({ kind: "printers", items, pageNumber: pageIndex + 1 })),
   ], [assets, printers]);
   const systemPageCount = Math.ceil(assets.length / 8);
-  const criticalAssets = useMemo(() => assets.filter((asset) => asset.hasCriticalNotes || Boolean(asset.criticalNotes?.trim())), [assets]);
+  const criticalAssets = useMemo(() => assets.filter((asset) => asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim())), [assets]);
   const criticalPages = useMemo(() => chunkAssets(criticalAssets, 8), [criticalAssets]);
   const firstCriticalPageNumber = printPages.length + 1;
   const totalPrintPages = printPages.length + criticalPages.length;
@@ -338,7 +338,7 @@ export default function AssetManagementClient() {
             {visibleAssets.length === 0 ? <p className={styles.empty}>موردی با این مشخصات پیدا نشد.</p> : visibleAssets.map((asset)=>
               <div className={`${styles.assetRow} ${draggedItem?.id === asset.id && draggedItem.kind === "systems" ? styles.dragging : ""}`} key={asset.id} draggable onDragStart={()=>setDraggedItem({kind:"systems",id:asset.id})} onDragOver={(event)=>event.preventDefault()} onDrop={()=>handleItemDrop("systems",asset.id)} onDragEnd={()=>setDraggedItem(null)}>
                 <button type="button" className={activeId===asset.id?styles.selected:""} onClick={()=>setActiveId(asset.id)}>
-                  <span>{String(assets.findIndex((item)=>item.id===asset.id)+1).padStart(2,"0")}</span>{(asset.hasCriticalNotes || Boolean(asset.criticalNotes?.trim())) && <span className={styles.notesBadge} title="این سیستم توضیحات تکمیلی دارد">⚠ توضیحات</span>}<span>{asset.owner||asset.hostname||"سیستم بدون نام"}</span>
+                  <span>{String(assets.findIndex((item)=>item.id===asset.id)+1).padStart(2,"0")}</span>{(asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim())) && <span className={styles.notesBadge} title="این سیستم توضیحات تکمیلی دارد">⚠ توضیحات</span>}<span>{asset.owner||asset.hostname||"سیستم بدون نام"}</span>
                 </button>
                 <button type="button" className={styles.remove} aria-label="حذف سیستم" onClick={()=>removeAsset(asset.id)}>×</button>
               </div>
@@ -356,7 +356,7 @@ export default function AssetManagementClient() {
                 </div>
                 <button type="button" className={styles.removeLarge} onClick={() => removeAsset(active.id)}>حذف این سیستم</button>
               </div>
-              {(active.hasCriticalNotes || Boolean(active.criticalNotes?.trim())) && (
+              {(active.hasCriticalNotes && Boolean(active.criticalNotes?.trim())) && (
                 <div className={styles.editorNotesWarning} role="alert">
                   <strong>⚠ این سیستم دارای توضیحات تکمیلی است.</strong>
                   <span>پیش از حذف نرم‌افزارها، نصب مجدد ویندوز یا تغییر قطعات، توضیحات را بررسی کنید. در نسخه چاپی، توضیحات در صفحه {getCriticalNotesPageNumber(criticalAssets, active.id, firstCriticalPageNumber)} قرار دارد.</span>
