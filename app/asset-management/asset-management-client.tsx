@@ -28,9 +28,12 @@ type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; 
 type PrinterField = Exclude<keyof Printer,"id"|"notesEnabled">;
 type PrintPage = { kind: "systems"; items: Asset[]; pageNumber: number } | { kind: "printers"; items: Printer[]; pageNumber: number };
 
-const STORAGE_KEY = "fayyazadeh.asset-management.v1";
-const COMPANY_STORAGE_KEY = "fayyazadeh.asset-management.company.v1";
-const PRINTER_STORAGE_KEY = "fayyazadeh.asset-management.printers.v1";
+const LEGACY_STORAGE_KEYS = [
+  "fayyazadeh.asset-management.v1",
+  "fayyazadeh.asset-management.company.v1",
+  "fayyazadeh.asset-management.printers.v1",
+] as const;
+const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
 
 const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "updatedAt", label: "تاریخ بروزرسانی", placeholder: "۱۴۰۵/۰۹/۱۵" },
@@ -117,45 +120,47 @@ export default function AssetManagementClient() {
   const [printerSearch, setPrinterSearch] = useState("");
   const [draggedItem, setDraggedItem] = useState<{ kind: "systems" | "printers"; id: string } | null>(null);
   const [activeId, setActiveId] = useState("");
-  const [ready, setReady] = useState(false);
+
 
   useEffect(() => {
-    try {
-      setCompanyName(localStorage.getItem(COMPANY_STORAGE_KEY) ?? "");
-      const printerRaw=localStorage.getItem(PRINTER_STORAGE_KEY);
-      if(printerRaw){const saved=JSON.parse(printerRaw);if(Array.isArray(saved)){const normalized=saved.map((item:Partial<Printer>)=>({...newPrinter(),...item,notesEnabled:item.notesEnabled??Boolean(item.notes)}));setPrinters(normalized);setActivePrinterId(normalized[0]?.id??"");}}
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          const normalized = parsed.map((item: Partial<Asset>) => ({
-            ...newAsset(),
-            ...item,
-            internalUserId: item.internalUserId ?? "",
-            deviceType: item.deviceType ?? "PC",
-            hasCriticalNotes: item.hasCriticalNotes ?? false,
-            criticalNotes: item.criticalNotes ?? "",
-          }));
-          setAssets(normalized);
-          setActiveId(normalized[0]?.id ?? "");
-        }
-      }
-    } catch {
-      // Ignore invalid local browser data; the user can restore a JSON backup.
+    // Remove data left by older versions that persisted inventories in localStorage.
+    for (const key of LEGACY_STORAGE_KEYS) {
+      try { window.localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
     }
-    setReady(true);
+
+    // Browsers show their own generic confirmation for tab close/reload.
+    const confirmExit = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", confirmExit);
+
+    // Keep this session memory-only and clear it after one hour without activity.
+    let idleTimer: ReturnType<typeof setTimeout>;
+    const clearSession = () => {
+      setAssets([]);
+      setPrinters([]);
+      setCompanyName("");
+      setActiveId("");
+      setActivePrinterId("");
+      setActiveTab("systems");
+      setSystemSearch("");
+      setPrinterSearch("");
+    };
+    const resetIdleTimer = () => {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(clearSession, IDLE_TIMEOUT_MS);
+    };
+    const activityEvents: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "input", "touchstart"];
+    activityEvents.forEach((name) => window.addEventListener(name, resetIdleTimer, { passive: true }));
+    resetIdleTimer();
+
+    return () => {
+      window.removeEventListener("beforeunload", confirmExit);
+      activityEvents.forEach((name) => window.removeEventListener(name, resetIdleTimer));
+      window.clearTimeout(idleTimer);
+    };
   }, []);
-
-  useEffect(() => {
-    if (ready) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(assets));
-      localStorage.setItem(PRINTER_STORAGE_KEY,JSON.stringify(printers));
-    }
-  }, [assets, printers, ready]);
-
-  useEffect(() => {
-    if (ready) localStorage.setItem(COMPANY_STORAGE_KEY, companyName);
-  }, [companyName, ready]);
 
   const active = assets.find((asset) => asset.id === activeId) ?? null;
   const activePrinter=printers.find(p=>p.id===activePrinterId)??null;
@@ -269,7 +274,7 @@ export default function AssetManagementClient() {
   return (
     <main className={styles.app}>
       <div className={styles.top}>
-        <a className={styles.back} href="/">← بازگشت به سایت</a>
+        <a className={styles.back} href="/" onClick={(event) => { if (!window.confirm("با خروج از ITAM، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON بگیرید. خارج می‌شوید؟")) event.preventDefault(); }}>← بازگشت به سایت</a>
         <span className={styles.eyebrow}>IT OPERATIONS / INVENTORY</span>
         <h1>مدیریت دارایی‌های IT</h1>
         <p>ثبت مشخصات سخت‌افزاری سیستم‌ها و تهیه برگه شناسنامه فنی قابل چاپ</p>
@@ -306,8 +311,8 @@ export default function AssetManagementClient() {
       </section>
 
       <div className={styles.privacy}>
-        اطلاعات فقط در حافظه همین مرورگر ذخیره می‌شود و به سرور ارسال نمی‌شود.
-        برای نگهداری یا انتقال اطلاعات، مرتباً خروجی پشتیبان JSON بگیرید.
+        اطلاعات فرم فقط تا زمان باز بودن این صفحه در حافظه موقت نگهداری می‌شود و در حافظه دائمی مرورگر ذخیره یا به سرور ارسال نمی‌شود.
+        با خروج یا یک ساعت عدم فعالیت، اطلاعات فرم پاک می‌شود. برای نگهداری مستندات، خروجی پشتیبان JSON بگیرید؛ فایل دانلودشده جدا از فرم باقی می‌ماند.
       </div>
 
       <nav className={styles.tabs}><button type="button" className={activeTab==="systems"?styles.activeTab:""} onClick={()=>setActiveTab("systems")}>سیستم‌های کامپیوتری ({assets.length})</button><button type="button" className={activeTab==="printers"?styles.activeTab:""} onClick={()=>setActiveTab("printers")}>پرینتر و اسکنر ({printers.length})</button></nav>
@@ -514,7 +519,7 @@ export default function AssetManagementClient() {
 
       <footer className={styles.footer}>
         <span>Asset Management · fayyazzadeh.ir</span>
-        <span>{ready ? "ذخیره خودکار فعال است" : "در حال بارگذاری اطلاعات..."}</span>
+        <span>نشست موقت · بدون ذخیره‌سازی خودکار</span>
       </footer>
     </main>
   );
