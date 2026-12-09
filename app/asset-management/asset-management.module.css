@@ -101,3 +101,10 @@
 @media print{
  .notesBadge,.editorNotesWarning{display:none!important}
 }
+
+/* Printed indicator for systems with additional notes; no card geometry changes. */
+
+@media print{
+ .printNotesBadge{display:inline-block;margin-right:2mm;padding:.35mm 1.2mm;border:.25mm solid #b45309;border-radius:1mm;background:#fff7ed;color:#92400e;font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;font-weight:800;line-height:1.35;white-space:nowrap;vertical-align:middle}
+ .cardHead>strong{display:flex;align-items:center;gap:1mm;min-width:0}
+}
