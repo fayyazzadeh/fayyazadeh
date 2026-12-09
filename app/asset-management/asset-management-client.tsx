@@ -151,7 +151,7 @@ export default function AssetManagementClient() {
       window.clearTimeout(idleTimer);
       idleTimer = window.setTimeout(clearSession, IDLE_TIMEOUT_MS);
     };
-    const activityEvents: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "input", "touchstart"];
+    const activityEvents: string[] = ["pointerdown", "keydown", "input", "touchstart"];
     activityEvents.forEach((name) => window.addEventListener(name, resetIdleTimer, { passive: true }));
     resetIdleTimer();
 
