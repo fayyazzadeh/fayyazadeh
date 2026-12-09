@@ -452,6 +452,7 @@ export default function AssetManagementClient() {
                       <b>{field.label}:</b>
                       <span>{asset[field.key] || "—"}</span>
                     </div>
+                    {field.key === "notes" && <div aria-label="خط خالی زیر IP" style={{ height: "6mm", minHeight: "6mm", flexShrink: 0, borderBottom: ".25mm solid #888" }} />}
                   ))}
                   <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
