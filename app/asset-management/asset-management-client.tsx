@@ -376,7 +376,7 @@ export default function AssetManagementClient() {
                       )}
                     </div>
                   ) : (
-                    <label key={field.key} className="">
+                    <label key={field.key}>
                       <span>{field.label}</span>
                       {field.key === "deviceType" ? (
                         <select value={active[field.key]} onChange={(event) => updateField(field.key, event.target.value as "PC" | "Laptop" | "All In One")}>
