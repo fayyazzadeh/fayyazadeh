@@ -448,11 +448,13 @@ export default function AssetManagementClient() {
                     <span>{asset.updatedAt || "—"}</span>
                   </div>
                   {fields.filter((field) => field.key !== "updatedAt").map((field) => (
-                    <div className={styles.printField} key={field.key}>
-                      <b>{field.label}:</b>
-                      <span>{asset[field.key] || "—"}</span>
-                    </div>
-                    {field.key === "notes" && <div aria-label="خط خالی زیر IP" style={{ height: "6mm", minHeight: "6mm", flexShrink: 0, borderBottom: ".25mm solid #888" }} />}
+                    <>
+                      <div className={styles.printField} key={field.key}>
+                        <b>{field.label}:</b>
+                        <span>{asset[field.key] || "—"}</span>
+                      </div>
+                      {field.key === "notes" && <div aria-label="خط خالی زیر IP" style={{ height: "6mm", minHeight: "6mm", flexShrink: 0, borderBottom: ".25mm solid #888" }} />}
+                    </>
                   ))}
                   <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
                 </article>
