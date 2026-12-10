@@ -69,11 +69,11 @@ test("rejects malformed backup roots and records", () => {
 
 test("creates a company and local date-time based filename", () => {
   const date = new Date(2026, 11, 10, 9, 7, 5);
-  assert.equal(createBackupFilename("شرکت نمونه", date), "شرکت نمونه_2026-12-10_09-07-05.json");
+  assert.equal(createBackupFilename("شرکت نمونه", date), "شرکت نمونه_2026-12-10_09-07-05-000.json");
 });
 
 test("sanitizes filename characters and requires a company name", () => {
   const date = new Date(2026, 0, 2, 3, 4, 5);
-  assert.equal(createBackupFilename("A/B:C", date), "A-B-C_2026-01-02_03-04-05.json");
+  assert.equal(createBackupFilename("A/B:C", date), "A-B-C_2026-01-02_03-04-05-000.json");
   assert.throws(() => createBackupFilename("  "));
 });
