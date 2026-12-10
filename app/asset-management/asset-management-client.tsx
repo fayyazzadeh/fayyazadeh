@@ -386,7 +386,7 @@ export default function AssetManagementClient() {
 <button type="button" onClick={()=>{setHostComputerOpen(false);setHostComputerSearch("");}}>بستن</button>
 </div>
 {matchingHostSystems.length===0 ? <p className={styles.hostComputerEmpty}>{assets.length===0?"ابتدا سیستم‌ها را در بخش سیستم‌های کامپیوتری ثبت کن.":"سیستمی با این نام پیدا نشد."}</p> : matchingHostSystems.map(asset=><button type="button" role="option" aria-selected={activePrinter.hostComputer===asset.hostname} key={asset.id} onMouseDown={e=>e.preventDefault()} onClick={()=>{updatePrinterField("hostComputer",asset.hostname);setHostComputerOpen(false);setHostComputerSearch("");}}>
-<strong>{asset.hostname}</strong><span>{asset.owner||asset.deviceType}</span>
+<strong>{asset.owner.trim() || asset.hostname}</strong><span>{asset.owner.trim() ? asset.hostname : asset.deviceType}</span>
 </button>)}
 </div>}
 </div> : ["deviceType","connection","sharing","printing","scanning"].includes(field.key)?<select value={activePrinter[field.key]} onChange={e=>updatePrinterField(field.key,e.target.value)}>{(field.key==="deviceType"?["پرینتر","اسکنر","چندکاره"]:field.key==="connection"?["شبکه","Wi-Fi","USB"]:["فعال","غیرفعال"]).map(v=><option key={v}>{v}</option>)}</select>:<input value={activePrinter[field.key]} placeholder={field.placeholder} onChange={e=>updatePrinterField(field.key,e.target.value)}/>}
