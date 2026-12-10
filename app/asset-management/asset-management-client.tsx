@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
-import { chunkAssets, companyInventoryTitle, getCriticalNotesPageNumber, moveItem, searchAssets } from "@/lib/asset-management.mjs";
+import { chunkAssets, companyInventoryTitle, createBackupFilename, getCriticalNotesPageNumber, moveItem, prepareBackupImport, searchAssets } from "@/lib/asset-management.mjs";
 import styles from "./asset-management.module.css";
 
 type Asset = {
@@ -104,11 +104,10 @@ function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
     window.alert("ابتدا نام شرکت را وارد کنید تا فایل پشتیبان با نام صحیح ذخیره شود.");
     return;
   }
-  const safeCompanyName = trimmedCompanyName
-    .replace(/[<>:"/\\|?*\u0000-\u001F]/g, "-")
-    .replace(/[. ]+$/g, "")
-    .trim();
-  if (!safeCompanyName) {
+  let filename: string;
+  try {
+    filename = createBackupFilename(trimmedCompanyName);
+  } catch {
     window.alert("نام شرکت برای ساخت نام فایل معتبر نیست.");
     return;
   }
@@ -118,7 +117,7 @@ function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `${safeCompanyName}.json`;
+  anchor.download = filename;
   anchor.click();
   URL.revokeObjectURL(url);
 }
@@ -135,6 +134,7 @@ export default function AssetManagementClient() {
   const [hostComputerOpen, setHostComputerOpen] = useState(false);
   const [draggedItem, setDraggedItem] = useState<{ kind: "systems" | "printers"; id: string } | null>(null);
   const [activeId, setActiveId] = useState("");
+  const [backupPreview, setBackupPreview] = useState<ReturnType<typeof prepareBackupImport> | null>(null);
 
 
   useEffect(() => {
@@ -262,32 +262,28 @@ export default function AssetManagementClient() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        const incoming = Array.isArray(parsed) ? parsed : parsed.assets;
-        if (!Array.isArray(incoming)) throw new Error("Invalid backup");
-        const normalized = incoming.map((item: Partial<Asset>) => ({
-          ...newAsset(),
-          ...item,
-          id: String(item.id || newAsset().id),
-          internalUserId: item.internalUserId ?? "",
-          hostname: String(item.hostname ?? "").toUpperCase(),
-          deviceType: item.deviceType ?? "PC",
-          hasCriticalNotes: item.hasCriticalNotes ?? false,
-          criticalNotes: item.criticalNotes ?? "",
-        })) as Asset[];
-        if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")) return;
-        setAssets(normalized);
-        const incomingPrinters=!Array.isArray(parsed)&&Array.isArray(parsed.printers)?parsed.printers.map((item:Partial<Printer>)=>({...newPrinter(),...item,id:String(item.id||newPrinter().id),notesEnabled:item.notesEnabled??Boolean(item.notes)})):[];
-        setPrinters(incomingPrinters);
-        setActivePrinterId(incomingPrinters[0]?.id??"");
-        if (!Array.isArray(parsed) && typeof parsed.companyName === "string") setCompanyName(parsed.companyName);
-        setActiveId(normalized[0]?.id ?? "");
+        const prepared = prepareBackupImport(parsed) as ReturnType<typeof prepareBackupImport>;
+        setBackupPreview(prepared);
       } catch {
-        window.alert("فایل پشتیبان معتبر نیست.");
+        setBackupPreview(null);
+        window.alert("فایل پشتیبان معتبر نیست یا ساختار آن قابل شناسایی نیست.");
       } finally {
         event.target.value = "";
       }
     };
     reader.readAsText(file, "utf-8");
+  }
+
+  function applyBackupImport() {
+    if (!backupPreview) return;
+    if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان انتخاب‌شده جایگزین شود؟ این عملیات قابل بازگشت نیست.")) return;
+    setAssets(backupPreview.assets as Asset[]);
+    setPrinters(backupPreview.printers as Printer[]);
+    setActivePrinterId(backupPreview.printers[0]?.id ?? "");
+    if (backupPreview.companyName !== undefined) setCompanyName(backupPreview.companyName);
+    setActiveId(backupPreview.assets[0]?.id ?? "");
+    setBackupPreview(null);
+    setActiveTab("systems");
   }
 
   return (
@@ -335,6 +331,28 @@ export default function AssetManagementClient() {
         <button type="button" className={styles.removeLarge} onClick={resetAll}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
       </section>
+
+      {backupPreview && (
+        <section className={styles.backupPreview} aria-live="polite">
+          <div className={styles.backupPreviewHead}>
+            <div>
+              <span className={styles.eyebrow}>BACKUP MIGRATION / PREVIEW</span>
+              <h2>پیش‌نمایش بازیابی فایل پشتیبان</h2>
+            </div>
+            <button type="button" onClick={() => setBackupPreview(null)}>انصراف</button>
+          </div>
+          <p>نسخه شناسایی‌شده: <strong>{backupPreview.sourceVersion === "legacy" ? "قدیمی (آرایه‌ای)" : backupPreview.sourceVersion}</strong></p>
+          <p>شرکت داخل فایل: <strong>{backupPreview.companyName === undefined ? "در فایل ثبت نشده؛ نام فعلی حفظ می‌شود" : (backupPreview.companyName || "خالی")}</strong></p>
+          <div className={styles.backupPreviewStats}>
+            <span><strong>{backupPreview.assets.length}</strong> سیستم</span>
+            <span><strong>{backupPreview.printers.length}</strong> چاپگر / اسکنر</span>
+            <span><strong>{backupPreview.report.defaultedFields}</strong> فیلد تکمیل‌شده با مقدار پیش‌فرض</span>
+            <span><strong>{backupPreview.report.replacedIds}</strong> شناسه خالی یا تکراری جایگزین‌شده</span>
+          </div>
+          <p className={styles.backupPreviewNotice}>پس از تأیید، اطلاعات فعلی این صفحه با اطلاعات فایل جایگزین می‌شود. فایل اصلی تغییر نمی‌کند و تبدیل فقط در همین مرورگر انجام می‌شود.</p>
+          <button type="button" className={styles.primary} onClick={applyBackupImport}>تأیید و بازیابی اطلاعات</button>
+        </section>
+      )}
 
       <nav className={styles.tabs}><button type="button" className={activeTab==="systems"?styles.activeTab:""} onClick={()=>setActiveTab("systems")}>سیستم‌های کامپیوتری ({assets.length})</button><button type="button" className={activeTab==="printers"?styles.activeTab:""} onClick={()=>setActiveTab("printers")}>پرینتر و اسکنر ({printers.length})</button></nav>
       <div className={styles.workspace}>
