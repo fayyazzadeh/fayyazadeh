@@ -49,7 +49,7 @@
 .companyInput{display:grid;gap:6px;color:#b9ced0;font-size:.8rem}.companyInput input{width:100%;border:1px solid rgba(0,217,232,.3);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;font-size:.9rem;outline:none}.companyInput input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
 .toolbar button:disabled,.welcome button:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:700px){.companyPanel{grid-template-columns:1fr;gap:12px}}
-@media print{.companyPanel{display:none!important}}
+@media print{.companyPanel,.backupPreview{display:none!important}}
 
 .criticalEditor{margin-top:22px;padding:16px;border:1px solid rgba(0,217,232,.24);border-radius:12px;background:rgba(0,217,232,.045)}
 .criticalToggle{display:flex;align-items:center;gap:9px;color:#eafbfc;font-size:.88rem;font-weight:700;cursor:pointer}.criticalToggle input{width:17px;height:17px;accent-color:#00d9e8}.criticalText{display:grid;gap:7px;margin-top:13px;color:#b9ced0;font-size:.82rem}.criticalText textarea{width:100%;border:1px solid rgba(139,234,240,.22);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;resize:vertical;min-height:100px}.criticalPrintText{position:relative;z-index:1;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:8.5pt;line-height:1.7}
