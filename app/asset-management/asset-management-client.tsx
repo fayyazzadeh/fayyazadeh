@@ -161,6 +161,7 @@ export default function AssetManagementClient() {
       setActiveTab("systems");
       setSystemSearch("");
       setPrinterSearch("");
+      setBackupPreview(null);
     };
     const resetIdleTimer = () => {
       window.clearTimeout(idleTimer);
