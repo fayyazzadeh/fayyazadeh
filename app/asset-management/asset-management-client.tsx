@@ -131,6 +131,8 @@ export default function AssetManagementClient() {
   const [activeTab,setActiveTab]=useState<"systems"|"printers">("systems");
   const [systemSearch, setSystemSearch] = useState("");
   const [printerSearch, setPrinterSearch] = useState("");
+  const [hostComputerSearch, setHostComputerSearch] = useState("");
+  const [hostComputerOpen, setHostComputerOpen] = useState(false);
   const [draggedItem, setDraggedItem] = useState<{ kind: "systems" | "printers"; id: string } | null>(null);
   const [activeId, setActiveId] = useState("");
 
@@ -179,6 +181,7 @@ export default function AssetManagementClient() {
   const activePrinter=printers.find(p=>p.id===activePrinterId)??null;
   const visibleAssets = useMemo(() => searchAssets(assets, systemSearch), [assets, systemSearch]);
   const visiblePrinters = useMemo(() => searchAssets(printers, printerSearch), [printers, printerSearch]);
+  const matchingHostSystems = useMemo(() => searchAssets(assets, hostComputerSearch).filter((asset) => asset.hostname.trim()), [assets, hostComputerSearch]);
   const printPages = useMemo<PrintPage[]>(() => [
     ...chunkAssets(assets, 8).map((items: Asset[], pageIndex: number): PrintPage => ({ kind: "systems", items, pageNumber: pageIndex + 1 })),
     ...chunkAssets(printers, 8).map((items: Printer[], pageIndex: number): PrintPage => ({ kind: "printers", items, pageNumber: pageIndex + 1 })),
@@ -362,7 +365,33 @@ export default function AssetManagementClient() {
         </aside>
 
         <section className={styles.editor}>
-          {activeTab==="printers" ? (activePrinter ? <><div className={styles.editorHead}><div><span className={styles.eyebrow}>PRINTER / SCANNER PROFILE</span><h2>{activePrinter.name||activePrinter.model||"مشخصات چاپگر"}</h2></div><button type="button" className={styles.removeLarge} onClick={()=>removePrinter(activePrinter.id)}>حذف این چاپگر</button></div><div className={styles.formGrid}>{printerFields.map(field=><label key={field.key}><span>{field.label}</span>{["deviceType","connection","sharing","printing","scanning"].includes(field.key)?<select value={activePrinter[field.key]} onChange={e=>updatePrinterField(field.key,e.target.value)}>{(field.key==="deviceType"?["پرینتر","اسکنر","چندکاره"]:field.key==="connection"?["شبکه","Wi-Fi","USB"]:["فعال","غیرفعال"]).map(v=><option key={v}>{v}</option>)}</select>:<input value={activePrinter[field.key]} placeholder={field.placeholder} onChange={e=>updatePrinterField(field.key,e.target.value)}/>}</label>)}</div><div className={styles.printerNotesSection}><label className={styles.printerNotesToggle}><input type="checkbox" checked={activePrinter.notesEnabled} onChange={e=>updatePrinterField("notesEnabled",e.target.checked)}/><span>افزودن توضیحات برای این پرینتر</span></label>{activePrinter.notesEnabled&&<label className={styles.printerNotesEditor}><span>متن توضیحات</span><textarea value={activePrinter.notes} placeholder="متن کامل توضیحات را وارد کنید..." maxLength={3000} rows={5} onChange={e=>updatePrinterField("notes",e.target.value)}/></label>}</div></>:<div className={styles.welcome}><div className={styles.welcomeIcon}>▤</div><h2>شناسنامه چاپگرها را ثبت کن</h2><p>برای شروع، اولین چاپگر یا اسکنر را اضافه کن.</p><button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>افزودن اولین چاپگر</button></div>) : active ? (
+          {activeTab==="printers" ? (activePrinter ? <><div className={styles.editorHead}><div><span className={styles.eyebrow}>PRINTER / SCANNER PROFILE</span><h2>{activePrinter.name||activePrinter.model||"مشخصات چاپگر"}</h2></div><button type="button" className={styles.removeLarge} onClick={()=>removePrinter(activePrinter.id)}>حذف این چاپگر</button></div><div className={styles.formGrid}>
+{printerFields.map(field=><label key={field.key} className={field.key==="hostComputer"&&activePrinter.connection==="USB"?styles.hostComputerField:undefined}>
+<span>{field.label}</span>
+{field.key==="hostComputer"&&activePrinter.connection==="USB" ? <div className={styles.hostComputerPicker}>
+<input
+  role="combobox"
+  aria-expanded={hostComputerOpen}
+  aria-controls="host-computer-options"
+  aria-label="جست‌وجو و انتخاب سیستم میزبان"
+  value={hostComputerOpen?hostComputerSearch:activePrinter.hostComputer}
+  placeholder="برای انتخاب، کلیک و نام سیستم را جست‌وجو کن..."
+  onFocus={()=>{setHostComputerSearch("");setHostComputerOpen(true);}}
+  onClick={()=>{if(!hostComputerOpen){setHostComputerSearch("");setHostComputerOpen(true);}}}
+  onChange={e=>{setHostComputerSearch(e.target.value);setHostComputerOpen(true);}}
+/>
+{hostComputerOpen&&<div className={styles.hostComputerOptions} id="host-computer-options" role="listbox">
+<div className={styles.hostComputerOptionsHead}>
+<span>سیستم‌های ثبت‌شده ({matchingHostSystems.length})</span>
+<button type="button" onClick={()=>{setHostComputerOpen(false);setHostComputerSearch("");}}>بستن</button>
+</div>
+{matchingHostSystems.length===0 ? <p className={styles.hostComputerEmpty}>{assets.length===0?"ابتدا سیستم‌ها را در بخش سیستم‌های کامپیوتری ثبت کن.":"سیستمی با این نام پیدا نشد."}</p> : matchingHostSystems.map(asset=><button type="button" role="option" aria-selected={activePrinter.hostComputer===asset.hostname} key={asset.id} onMouseDown={e=>e.preventDefault()} onClick={()=>{updatePrinterField("hostComputer",asset.hostname);setHostComputerOpen(false);setHostComputerSearch("");}}>
+<strong>{asset.hostname}</strong><span>{asset.owner||asset.deviceType}</span>
+</button>)}
+</div>}
+</div> : ["deviceType","connection","sharing","printing","scanning"].includes(field.key)?<select value={activePrinter[field.key]} onChange={e=>updatePrinterField(field.key,e.target.value)}>{(field.key==="deviceType"?["پرینتر","اسکنر","چندکاره"]:field.key==="connection"?["شبکه","Wi-Fi","USB"]:["فعال","غیرفعال"]).map(v=><option key={v}>{v}</option>)}</select>:<input value={activePrinter[field.key]} placeholder={field.placeholder} onChange={e=>updatePrinterField(field.key,e.target.value)}/>}
+</label>)}
+</div><div className={styles.printerNotesSection}><label className={styles.printerNotesToggle}><input type="checkbox" checked={activePrinter.notesEnabled} onChange={e=>updatePrinterField("notesEnabled",e.target.checked)}/><span>افزودن توضیحات برای این پرینتر</span></label>{activePrinter.notesEnabled&&<label className={styles.printerNotesEditor}><span>متن توضیحات</span><textarea value={activePrinter.notes} placeholder="متن کامل توضیحات را وارد کنید..." maxLength={3000} rows={5} onChange={e=>updatePrinterField("notes",e.target.value)}/></label>}</div></>:<div className={styles.welcome}><div className={styles.welcomeIcon}>▤</div><h2>شناسنامه چاپگرها را ثبت کن</h2><p>برای شروع، اولین چاپگر یا اسکنر را اضافه کن.</p><button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>افزودن اولین چاپگر</button></div>) : active ? (
             <>
               <div className={styles.editorHead}>
                 <div>
