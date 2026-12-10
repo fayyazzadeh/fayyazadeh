@@ -117,3 +117,18 @@
  .printPageLast .printSystemGrid{height:148mm;min-height:148mm;max-height:148mm;flex:0 0 148mm;position:static;top:auto;margin-bottom:0}
  .printPageWithAttention .printApproval,.printPageWithAttention .printSummary{transform:translateY(8mm)}
 }
+
+
+/* Searchable host selector used only for USB printers and scanners. */
+.hostComputerField{position:relative;min-width:0}
+.hostComputerPicker{position:relative;min-width:0}
+.hostComputerPicker>input{width:100%;box-sizing:border-box;border:1px solid rgba(0,217,232,.28);border-radius:9px;background:#07171d;color:#eafbfc;padding:10px 12px;font:inherit;font-size:.88rem;outline:none}
+.hostComputerPicker>input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+.hostComputerOptions{position:absolute;z-index:30;top:calc(100% + 6px);right:0;left:0;max-height:260px;overflow-y:auto;border:1px solid rgba(0,217,232,.3);border-radius:10px;background:#0b1c22;box-shadow:0 14px 35px rgba(0,0,0,.4);padding:7px}
+.hostComputerOptionsHead{position:sticky;top:-7px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;background:#0b1c22;color:#8beaf0;font-size:.75rem}
+.hostComputerOptionsHead button{border:0;background:transparent;color:#9fc4c8;font:inherit;cursor:pointer}
+.hostComputerOptions>button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#eafbfc;text-align:right;font:inherit;cursor:pointer}
+.hostComputerOptions>button:hover,.hostComputerOptions>button[aria-selected="true"]{background:rgba(0,217,232,.12)}
+.hostComputerOptions>button strong{font-size:.82rem}
+.hostComputerOptions>button span{color:#91a9ad;font-size:.74rem}
+.hostComputerEmpty{margin:0;padding:12px 9px;color:#91a9ad;font-size:.78rem;line-height:1.8}
