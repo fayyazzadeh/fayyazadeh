@@ -313,7 +313,7 @@ export default function AssetManagementClient() {
         <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#92400e", marginBottom: "6px" }}>⚠️ نکته مهم درباره امنیت و نگهداری اطلاعات</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>اطلاعات فرم فقط تا زمان باز بودن این صفحه در حافظه موقت نگهداری می‌شود و در حافظه دائمی مرورگر ذخیره یا به سرور ارسال نمی‌شود.</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>با خروج از صفحه یا یک ساعت عدم فعالیت، اطلاعات فرم پاک می‌شود.</div>
-        <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، حتماً خروجی پشتیبان JSON بگیرید؛ فایل دانلودشده جدا از فرم باقی می‌ماند.</div>
+        <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، خروجی پشتیبان JSON یا Excel بگیرید؛ فایل دانلودشده جدا از فرم باقی می‌ماند.</div>
       </div>
 
       <section className={styles.companyPanel} aria-label="مشخصات شرکت">
