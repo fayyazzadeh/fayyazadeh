@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { chunkAssets, companyInventoryTitle, createBackupFilename, getCriticalNotesPageNumber, moveItem, prepareBackupImport, searchAssets } from "@/lib/asset-management.mjs";
+import { createItamExcelBlob } from "@/lib/itam-excel.mjs";
 import styles from "./asset-management.module.css";
 
 type Asset = {
@@ -120,6 +121,18 @@ function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
   anchor.download = filename;
   anchor.click();
   URL.revokeObjectURL(url);
+}
+
+function downloadExcel(assets: Asset[], printers: Printer[], companyName: string) {
+  const trimmedCompanyName = companyName.trim();
+  if (!trimmedCompanyName) { window.alert("ابتدا نام شرکت را وارد کنید تا فایل Excel با نام صحیح ذخیره شود."); return; }
+  try {
+    const blob = createItamExcelBlob({ assets, printers, companyName: trimmedCompanyName });
+    const filename = createBackupFilename(trimmedCompanyName).replace(".json", ".xlsx");
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = filename; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch { window.alert("ساخت فایل Excel با خطا مواجه شد. لطفاً دوباره تلاش کنید."); }
 }
 
 export default function AssetManagementClient() {
@@ -300,7 +313,7 @@ export default function AssetManagementClient() {
         <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#92400e", marginBottom: "6px" }}>⚠️ نکته مهم درباره امنیت و نگهداری اطلاعات</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>اطلاعات فرم فقط تا زمان باز بودن این صفحه در حافظه موقت نگهداری می‌شود و در حافظه دائمی مرورگر ذخیره یا به سرور ارسال نمی‌شود.</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>با خروج از صفحه یا یک ساعت عدم فعالیت، اطلاعات فرم پاک می‌شود.</div>
-        <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، حتماً خروجی پشتیبان JSON بگیرید؛ فایل دانلودشده جدا از فرم باقی می‌ماند.</div>
+        <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، خروجی پشتیبان JSON یا Excel بگیرید؛ فایل دانلودشده جدا از فرم باقی می‌ماند.</div>
       </div>
 
       <section className={styles.companyPanel} aria-label="مشخصات شرکت">
@@ -326,6 +339,7 @@ export default function AssetManagementClient() {
         <button type="button" onClick={() => document.getElementById("critical-notes-editor")?.scrollIntoView({ behavior: "smooth", block: "center" })} disabled={!active || activeTab !== "systems"}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
         <button type="button" onClick={() => window.print()} disabled={!assets.length&&!printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
         <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی پشتیبان JSON</button>
+        <button type="button" onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
         </label>
