@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
 import styles from "./service-access.module.css";
 
 type Account = { id: string; username: string; password: string; role: string; notes: string };
@@ -52,7 +52,7 @@ function makeXlsx(data: Record<string, RecordItem[]>) {
       const accounts = item.accounts.length ? item.accounts : [{ username: "", password: "", role: "", notes: "" }];
       accounts.forEach(account => rows.push([i + 1, item.name, item.address, item.url, item.ip, item.owner, account.username, account.password, account.role, account.notes, item.notes]));
     });
-    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="11" width="24" customWidth="1"/></cols><sheetData>${rows.map((row, ri) => `<row r="${ri + 1}">${row.map((v, ci) => { const ref = `${String.fromCharCode(65 + ci)}${ri + 1}`; return typeof v === "number" ? `<c r="${ref}" t="n"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr" s="${ri === 0 ? 1 : 0}"><is><t xml:space="preserve">${xml(v)}</t></is></c>`; }).join("")}</row>`).join("")}</sheetData><autoFilter ref="A1:K${Math.max(1, rows.length)}"/></worksheet>`;
+    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="11" width="24" customWidth="1"/></cols><sheetData>${rows.map((row, ri) => `<row r="${ri + 1}">${row.map((v, ci) => { const ref = `${String.fromCharCode(65 + ci)}${ri + 1}`; return typeof v === "number" ? `<c r="${ref}" t="n"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`; }).join("")}</row>`).join("")}</sheetData><autoFilter ref="A1:K${Math.max(1, rows.length)}"/></worksheet>`;
     files.push({ name: `xl/worksheets/sheet${index + 1}.xml`, data: sheetXml });
     return `<sheet name="${xml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`;
   });
@@ -106,7 +106,7 @@ export default function ServiceAccessClient() {
     if (password.length < 14 || password !== confirmPassword) { setMessage("رمز اصلی باید حداقل ۱۴ کاراکتر باشد و تکرار آن دقیقاً یکسان باشد."); return; }
     setBusy(true); try { download(await encryptBackup(records, password), "ITAM-Service-Access-Encrypted.json"); setMessage("پشتیبان رمزگذاری‌شده ساخته شد. رمز اصلی را جدا از فایل نگهداری کن."); setPassword(""); setConfirmPassword(""); } catch { setMessage("ساخت فایل رمزگذاری‌شده ناموفق بود."); } finally { setBusy(false); }
   }
-  async function importEncrypted(event: React.ChangeEvent<HTMLInputElement>) {
+  async function importEncrypted(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]; if (!file) return;
     if (!importPassword) { setMessage("برای بازیابی، رمز اصلی فایل را وارد کن."); event.target.value = ""; return; }
     setBusy(true); try { const incoming = await decryptBackup(file, importPassword); if (!window.confirm("اطلاعات فعلی این بخش با محتوای فایل جایگزین شود؟")) return; setRecords(incoming); setActiveSheet(SHEETS[0].name); setActiveId(""); setMessage("فایل با موفقیت رمزگشایی و بازیابی شد."); } catch { setMessage("رمز اشتباه است یا فایل دستکاری‌شده/نامعتبر است؛ هیچ اطلاعاتی بازیابی نشد."); } finally { setBusy(false); event.target.value = ""; setImportPassword(""); }
