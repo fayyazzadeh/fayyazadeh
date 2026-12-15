@@ -119,23 +119,29 @@ async function downloadJson(data: Asset[], printers:Printer[], companyName: stri
   const trimmedCompanyName = companyName.trim();
   if (!trimmedCompanyName) { window.alert("ابتدا نام شرکت را وارد کنید تا فایل پشتیبان با نام صحیح ذخیره شود."); return; }
   let filename: string;
-  try { filename = createBackupFilename(trimmedCompanyName); }
-  catch { window.alert("نام شرکت برای ساخت نام فایل معتبر نیست."); return; }
-  const password = window.prompt("برای رمزگذاری فایل JSON یک رمز اصلی حداقل ۱۴ کاراکتری وارد کن. این رمز را جداگانه و امن نگهداری کن.");
-  if (!password) return;
-  if (password.length < 14) { window.alert("رمز اصلی باید حداقل ۱۴ کاراکتر باشد."); return; }
-  const confirmation = window.prompt("رمز اصلی را برای تأیید دوباره وارد کن.");
-  if (password !== confirmation) { window.alert("رمزهای واردشده یکسان نیستند. فایل ساخته نشد."); return; }
+  try { filename = createBackupFilename(trimmedCompanyName); } catch { window.alert("نام شرکت برای ساخت نام فایل معتبر نیست."); return; }
+  const choice = window.prompt("نوع فایل JSON را انتخاب کن:\n1 = رمزگذاری‌شده (پیشنهادی)\n2 = بدون رمزگذاری (خوانا برای هر دارنده فایل)\nبرای لغو، پنجره را ببند.");
+  if (choice === null) return;
+  const payload = JSON.stringify({ version: 3, companyName: trimmedCompanyName, assets: data, printers }, null, 2);
   try {
-    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await backupKey(password, salt);
-    const payload = backupEncoder.encode(JSON.stringify({ version: 3, companyName: trimmedCompanyName, assets: data, printers }));
-    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: backupArrayBuffer(iv) }, key, backupArrayBuffer(payload));
-    const envelope = { format: "SECURE-ARCHIVE-V1", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: backupBase64(salt), iv: backupBase64(iv), ciphertext: backupBase64(new Uint8Array(encrypted)) };
-    const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json;charset=utf-8" });
+    let output = payload;
+    if (choice.trim() === "1") {
+      const password = window.prompt("رمز اصلی حداقل ۱۴ کاراکتری وارد کن. آن را جدا از فایل نگهداری کن.");
+      if (!password) return;
+      if (password.length < 14) { window.alert("رمز اصلی باید حداقل ۱۴ کاراکتر باشد."); return; }
+      const confirmation = window.prompt("رمز اصلی را برای تأیید دوباره وارد کن.");
+      if (password !== confirmation) { window.alert("رمزهای واردشده یکسان نیستند. فایل ساخته نشد."); return; }
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await backupKey(password, salt);
+      const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: backupArrayBuffer(iv) }, key, backupArrayBuffer(backupEncoder.encode(payload)));
+      output = JSON.stringify({ format: "SECURE-ARCHIVE-V1", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: backupBase64(salt), iv: backupBase64(iv), ciphertext: backupBase64(new Uint8Array(encrypted)) }, null, 2);
+    } else if (choice.trim() === "2") {
+      if (!window.confirm("هشدار: فایل بدون رمزگذاری است و تمام اطلاعات از جمله نام‌های کاربری و رمزهای عبور برای هر دارنده فایل خواناست. ادامه می‌دهی؟")) return;
+    } else { window.alert("انتخاب نامعتبر است؛ عدد ۱ یا ۲ را وارد کن."); return; }
+    const blob = new Blob([output], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob), anchor = document.createElement("a");
     anchor.href = url; anchor.download = filename; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch { window.alert("رمزگذاری فایل پشتیبان ناموفق بود؛ فایل ساخته نشد."); }
+  } catch { window.alert("ساخت فایل پشتیبان ناموفق بود؛ فایل ساخته نشد."); }
 }
 
 function downloadExcel(assets: Asset[], printers: Printer[], companyName: string) {
