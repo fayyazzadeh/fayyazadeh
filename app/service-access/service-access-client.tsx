@@ -5,17 +5,9 @@ import styles from "./service-access.module.css";
 
 type Account = { id: string; username: string; password: string; role: string; notes: string };
 type RecordItem = { id: string; name: string; address: string; url: string; ip: string; owner: string; notes: string; accounts: Account[] };
-type Sheet = { name: string; hint: string };
-const SHEETS: Sheet[] = [
-  { name: "اطلاعات مربوط به سرویس های اصلی", hint: "سرویس‌ها و پنل‌های مدیریتی اصلی سازمان" },
-  { name: "ماهان ویپ", hint: "اطلاعات سامانه تلفنی و پنل VoIP" },
-  { name: "سرویس های مالی", hint: "نرم‌افزارها و سرویس‌های مالی و حسابداری" },
-  { name: "مشخصات سرویس های سایت", hint: "وب‌سایت‌ها، هاست، دامنه و پنل‌های مرتبط" },
-  { name: "اطلاعات مربوط به ایمیل ها", hint: "سرویس ایمیل و صندوق‌های پستی سازمانی" },
-  { name: "مشخصات اینترنت دفتر و کارگاه", hint: "اطلاعات سرویس‌دهنده و اتصال اینترنت" },
-  { name: "سرویس های داخلی شبکه", hint: "سرویس‌های داخلی، سرورها و تجهیزات شبکه" },
-  { name: "صفحات اجتماعی", hint: "شبکه‌های اجتماعی و حساب‌های سازمانی" },
-];
+type Sheet = { id: string; name: string; hint: string };
+const LEGACY_SHEETS = ["اطلاعات مربوط به سرویس های اصلی", "ماهان ویپ", "سرویس های مالی", "مشخصات سرویس های سایت", "اطلاعات مربوط به ایمیل ها", "مشخصات اینترنت دفتر و کارگاه", "سرویس های داخلی شبکه", "صفحات اجتماعی"];
+const initialSheet = (): Sheet => ({ id: uid(), name: "اطلاعات سرویس‌ها", hint: "دسته‌بندی دلخواه خود را برای ثبت سرویس‌ها و حساب‌های مرتبط ایجاد کن." });
 const uid = () => crypto.randomUUID();
 const emptyRecord = (): RecordItem => ({ id: uid(), name: "", address: "", url: "", ip: "", owner: "", notes: "", accounts: [{ id: uid(), username: "", password: "", role: "", notes: "" }] });
 const enc = new TextEncoder();
@@ -44,10 +36,10 @@ function zipStore(files: { name: string; data: string }[]) {
   const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(centralSize), ...u32(offset), ...u16(0)]);
   return new Blob([...chunks.map(asBuffer), ...central.map(asBuffer), asBuffer(end)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
-function makeXlsx(data: Record<string, RecordItem[]>) {
+function makeXlsx(sheetList: Sheet[], data: Record<string, RecordItem[]>) {
   const files: { name: string; data: string }[] = [];
-  const sheets = SHEETS.map((sheet, index) => {
-    const records = data[sheet.name] || [];
+  const sheetEntries = sheetList.map((sheet, index) => {
+    const records = data[sheet.id] || [];
     const rows: unknown[][] = [["ردیف", "نام سرویس / سامانه", "محل استقرار / شرکت", "آدرس لینک مربوطه", "IP", "مسئول / مالک سرویس", "نام کاربری", "رمز عبور", "سطح دسترسی", "توضیحات حساب", "توضیحات سرویس"]];
     records.forEach((item, i) => {
       const accounts = item.accounts.length ? item.accounts : [{ username: "", password: "", role: "", notes: "" }];
@@ -55,12 +47,12 @@ function makeXlsx(data: Record<string, RecordItem[]>) {
     });
     const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="11" width="24" customWidth="1"/></cols><sheetData>${rows.map((row, ri) => `<row r="${ri + 1}">${row.map((v, ci) => { const ref = `${String.fromCharCode(65 + ci)}${ri + 1}`; return typeof v === "number" ? `<c r="${ref}" t="n"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`; }).join("")}</row>`).join("")}</sheetData><autoFilter ref="A1:K${Math.max(1, rows.length)}"/></worksheet>`;
     files.push({ name: `xl/worksheets/sheet${index + 1}.xml`, data: sheetXml });
-    return `<sheet name="${xml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`;
+    return `<sheet name="${xml(sheet.name.trim() || `شیت ${index + 1}`)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`;
   });
-  files.unshift({ name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.join("")}</sheets></workbook>` });
-  files.unshift({ name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${SHEETS.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}</Relationships>` });
+  files.unshift({ name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheetEntries.join("")}</sheets></workbook>` });
+  files.unshift({ name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheetList.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}</Relationships>` });
   files.unshift({ name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` });
-  files.unshift({ name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${SHEETS.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` });
+  files.unshift({ name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheetList.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` });
   return zipStore(files);
 }
 function download(blob: Blob, name: string) {
@@ -71,56 +63,72 @@ async function deriveKey(password: string, salt: Uint8Array) {
   const material = await crypto.subtle.importKey("raw", asBuffer(enc.encode(password)), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt: asBuffer(salt), iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-async function encryptBackup(data: Record<string, RecordItem[]>, password: string) {
+async function encryptBackup(sheetList: Sheet[], data: Record<string, RecordItem[]>, password: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await deriveKey(password, salt);
-  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: asBuffer(iv) }, key, asBuffer(enc.encode(JSON.stringify({ version: 1, data }))));
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: asBuffer(iv) }, key, asBuffer(enc.encode(JSON.stringify({ version: 2, sheets: sheetList, data }))));
   return new Blob([JSON.stringify({ format: "SECURE-ARCHIVE-V1", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: b64(salt), iv: b64(iv), ciphertext: b64(new Uint8Array(ciphertext)) }, null, 2)], { type: "application/json" });
 }
-async function decryptBackup(file: File, password: string): Promise<Record<string, RecordItem[]>> {
+async function decryptBackup(file: File, password: string): Promise<{ sheets: Sheet[]; data: Record<string, RecordItem[]> }> {
   const envelope = JSON.parse(await file.text());
   if (envelope.format !== "SECURE-ARCHIVE-V1" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("فرمت فایل پشتیبان معتبر نیست.");
   const key = await deriveKey(password, unb64(envelope.salt));
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: asBuffer(unb64(envelope.iv)) }, key, asBuffer(unb64(envelope.ciphertext)));
   const parsed = JSON.parse(dec.decode(clear));
-  if (parsed.version !== 1 || !parsed.data || typeof parsed.data !== "object") throw new Error("ساختار اطلاعات پشتیبان معتبر نیست.");
-  return Object.fromEntries(SHEETS.map(s => [s.name, Array.isArray(parsed.data[s.name]) ? parsed.data[s.name] : []]));
+  if (!parsed.data || typeof parsed.data !== "object") throw new Error("ساختار اطلاعات پشتیبان معتبر نیست.");
+  if (parsed.version === 2 && Array.isArray(parsed.sheets)) {
+    const validSheets = parsed.sheets.filter((item: any) => item && typeof item.id === "string" && typeof item.name === "string").map((item: any) => ({ id: item.id, name: item.name, hint: typeof item.hint === "string" ? item.hint : "" }));
+    if (!validSheets.length) throw new Error("فایل فاقد شیت معتبر است.");
+    return { sheets: validSheets, data: Object.fromEntries(validSheets.map(sheet => [sheet.id, Array.isArray(parsed.data[sheet.id]) ? parsed.data[sheet.id] : []])) };
+  }
+  if (parsed.version === 1) {
+    const legacySheets = LEGACY_SHEETS.filter(name => Array.isArray(parsed.data[name])).map((name, index) => ({ id: uid(), name, hint: index === 0 ? "اطلاعات بازیابی‌شده از نسخه قبلی" : "" }));
+    if (!legacySheets.length) throw new Error("ساختار اطلاعات پشتیبان معتبر نیست.");
+    return { sheets: legacySheets, data: Object.fromEntries(legacySheets.map(sheet => [sheet.id, parsed.data[sheet.name]])) };
+  }
+  throw new Error("نسخه ساختار پشتیبان پشتیبانی نمی‌شود.");
 }
 export default function ServiceAccessClient() {
-  const [activeSheet, setActiveSheet] = useState(SHEETS[0].name);
-  const [records, setRecords] = useState<Record<string, RecordItem[]>>(() => Object.fromEntries(SHEETS.map(s => [s.name, []])));
+  const [sheets, setSheets] = useState<Sheet[]>(() => [initialSheet()]);
+  const [activeSheetId, setActiveSheetId] = useState(() => sheets[0]?.id ?? "");
+  const [records, setRecords] = useState<Record<string, RecordItem[]>>({});
   const [activeId, setActiveId] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [importPassword, setImportPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const current = records[activeSheet] || [];
+  const activeSheet = sheets.find(sheet => sheet.id === activeSheetId) || sheets[0];
+  const current = activeSheet ? records[activeSheet.id] || [] : [];
   const active = current.find(x => x.id === activeId) || null;
   const total = useMemo(() => Object.values(records).reduce((n, rows) => n + rows.length, 0), [records]);
-  function patchRecord(id: string, patch: Partial<RecordItem>) { setRecords(old => ({ ...old, [activeSheet]: old[activeSheet].map(x => x.id === id ? { ...x, ...patch } : x) })); }
-  function addRecord() { const item = emptyRecord(); setRecords(old => ({ ...old, [activeSheet]: [...old[activeSheet], item] })); setActiveId(item.id); setMessage(""); }
-  function removeRecord(id: string) { if (!window.confirm("این سرویس و تمام حساب‌های ثبت‌شده برای آن حذف شود؟")) return; setRecords(old => ({ ...old, [activeSheet]: old[activeSheet].filter(x => x.id !== id) })); if (activeId === id) setActiveId(""); }
+  function patchRecord(id: string, patch: Partial<RecordItem>) { if (!activeSheet) return; setRecords(old => ({ ...old, [activeSheet.id]: (old[activeSheet.id] || []).map(x => x.id === id ? { ...x, ...patch } : x) })); }
+  function addRecord() { if (!activeSheet) return; const item = emptyRecord(); setRecords(old => ({ ...old, [activeSheet.id]: [...(old[activeSheet.id] || []), item] })); setActiveId(item.id); setMessage(""); }
+  function removeRecord(id: string) { if (!activeSheet || !window.confirm("این سرویس و تمام حساب‌های ثبت‌شده برای آن حذف شود؟")) return; setRecords(old => ({ ...old, [activeSheet.id]: (old[activeSheet.id] || []).filter(x => x.id !== id) })); if (activeId === id) setActiveId(""); }
+  function addSheet() { const name = window.prompt("نام شیت جدید را وارد کن:"); if (!name?.trim()) return; const sheet = { id: uid(), name: name.trim(), hint: "" }; setSheets(old => [...old, sheet]); setRecords(old => ({ ...old, [sheet.id]: [] })); setActiveSheetId(sheet.id); setActiveId(""); }
+  function renameSheet(name: string) { if (!activeSheet) return; setSheets(old => old.map(sheet => sheet.id === activeSheet.id ? { ...sheet, name } : sheet)); }
+  function removeSheet() { if (!activeSheet || sheets.length === 1) return; if (!window.confirm(`شیت «${activeSheet.name}» و تمام سرویس‌های داخل آن حذف شود؟`)) return; const next = sheets.filter(sheet => sheet.id !== activeSheet.id); setSheets(next); setRecords(old => { const copy = { ...old }; delete copy[activeSheet.id]; return copy; }); setActiveSheetId(next[0].id); setActiveId(""); }
   function addAccount() { if (active) patchRecord(active.id, { accounts: [...active.accounts, { id: uid(), username: "", password: "", role: "", notes: "" }] }); }
   function patchAccount(id: string, patch: Partial<Account>) { if (active) patchRecord(active.id, { accounts: active.accounts.map(a => a.id === id ? { ...a, ...patch } : a) }); }
   function removeAccount(id: string) { if (active) patchRecord(active.id, { accounts: active.accounts.filter(a => a.id !== id) }); }
   async function exportEncrypted() {
     if (password.length < 14 || password !== confirmPassword) { setMessage("رمز اصلی باید حداقل ۱۴ کاراکتر باشد و تکرار آن دقیقاً یکسان باشد."); return; }
-    setBusy(true); try { download(await encryptBackup(records, password), "ITAM-Service-Access-Encrypted.json"); setMessage("پشتیبان رمزگذاری‌شده ساخته شد. رمز اصلی را جدا از فایل نگهداری کن."); setPassword(""); setConfirmPassword(""); } catch { setMessage("ساخت فایل رمزگذاری‌شده ناموفق بود."); } finally { setBusy(false); }
+    setBusy(true); try { download(await encryptBackup(sheets, records, password), "ITAM-Service-Access-Encrypted.json"); setMessage("پشتیبان رمزگذاری‌شده ساخته شد. رمز اصلی را جدا از فایل نگهداری کن."); setPassword(""); setConfirmPassword(""); } catch { setMessage("ساخت فایل رمزگذاری‌شده ناموفق بود."); } finally { setBusy(false); }
   }
   async function importEncrypted(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]; if (!file) return;
     if (!importPassword) { setMessage("برای بازیابی، رمز اصلی فایل را وارد کن."); event.target.value = ""; return; }
-    setBusy(true); try { const incoming = await decryptBackup(file, importPassword); if (!window.confirm("اطلاعات فعلی این بخش با محتوای فایل جایگزین شود؟")) return; setRecords(incoming); setActiveSheet(SHEETS[0].name); setActiveId(""); setMessage("فایل با موفقیت رمزگشایی و بازیابی شد."); } catch { setMessage("رمز اشتباه است یا فایل دستکاری‌شده/نامعتبر است؛ هیچ اطلاعاتی بازیابی نشد."); } finally { setBusy(false); event.target.value = ""; setImportPassword(""); }
+    setBusy(true); try { const incoming = await decryptBackup(file, importPassword); if (!window.confirm("شیت‌ها و اطلاعات فعلی با محتوای فایل پشتیبان جایگزین شوند؟")) return; setSheets(incoming.sheets); setRecords(incoming.data); setActiveSheetId(incoming.sheets[0].id); setActiveId(""); setMessage("فایل با موفقیت رمزگشایی و بازیابی شد."); } catch { setMessage("رمز اشتباه است یا فایل دستکاری‌شده/نامعتبر است؛ هیچ اطلاعاتی بازیابی نشد."); } finally { setBusy(false); event.target.value = ""; setImportPassword(""); }
   }
   return <main className={styles.page} dir="rtl">
     <div className={styles.shell}>
       <a className={styles.back} href="/asset-management">← بازگشت به مرکز مدیریت IT</a>
-      <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>ثبت سرویس‌ها، پنل‌ها و حساب‌های کاربری سازمان در هشت دسته‌بندی؛ هر سرویس می‌تواند چندین حساب کاربری مستقل داشته باشد.</p></header>
+      <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>شیت‌های دلخواه بساز، نام‌گذاری کن و برای هر سرویس چند حساب کاربری مستقل ثبت کن.</p></header>
       <section className={styles.notice}><strong>حریم خصوصی و امنیت</strong><p>اطلاعات فقط در حافظه موقت همین صفحه نگهداری می‌شود و به سرور یا حافظه دائمی مرورگر ارسال نمی‌شود. با بستن یا بارگذاری مجدد صفحه، اطلاعات ثبت‌نشده از بین می‌رود. برای نگهداری، از پشتیبان رمزگذاری‌شده استفاده کن.</p></section>
-      <section className={styles.toolbar}><div><b>{total.toLocaleString("fa-IR")}</b><span> سرویس ثبت‌شده</span></div><button onClick={addRecord}>＋ افزودن سرویس در این شیت</button><button className={styles.export} onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) download(makeXlsx(records), "ITAM-Service-Access.xlsx"); }}>خروجی Excel با تمام شیت‌ها</button></section>
-      <nav className={styles.tabs}>{SHEETS.map((sheet, i) => <button key={sheet.name} className={activeSheet === sheet.name ? styles.selectedTab : ""} onClick={() => { setActiveSheet(sheet.name); setActiveId(""); }}>{String(i + 1).padStart(2, "0")} · {sheet.name}</button>)}</nav>
+      <section className={styles.toolbar}><div><b>{total.toLocaleString("fa-IR")}</b><span> سرویس ثبت‌شده</span></div><button onClick={addSheet}>＋ ساخت شیت جدید</button><button onClick={addRecord}>＋ افزودن سرویس</button><button className={styles.export} onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) download(makeXlsx(sheets, records), "ITAM-Service-Access.xlsx"); }}>خروجی Excel با شیت‌ها</button></section>
+      <div className={styles.sheetTools}><label>نام شیت انتخاب‌شده<input value={activeSheet?.name || ""} onChange={e => renameSheet(e.target.value)} maxLength={31} /></label><button className={styles.danger} disabled={sheets.length === 1} onClick={removeSheet}>حذف شیت انتخاب‌شده</button></div>
+      <nav className={styles.tabs}>{sheets.map((sheet, i) => <button key={sheet.id} className={activeSheetId === sheet.id ? styles.selectedTab : ""} onClick={() => { setActiveSheetId(sheet.id); setActiveId(""); }}><span>{String(i + 1).padStart(2, "0")} · </span>{sheet.name || "بدون نام"}</button>)}</nav>
       <div className={styles.workspace}>
-        <aside className={styles.sidebar}><h2>{activeSheet}</h2><p>{SHEETS.find(s => s.name === activeSheet)?.hint}</p>{current.length === 0 ? <div className={styles.empty}>هنوز سرویسی در این شیت ثبت نشده است.</div> : current.map((item, i) => <button key={item.id} className={activeId === item.id ? styles.activeRow : styles.row} onClick={() => setActiveId(item.id)}><span>{String(i + 1).padStart(2, "0")}</span>{item.name || "سرویس بدون نام"}<small>{item.accounts.length} حساب</small></button>)}</aside>
+        <aside className={styles.sidebar}><h2>{activeSheet?.name}</h2><p>{activeSheet?.hint}</p>{current.length === 0 ? <div className={styles.empty}>هنوز سرویسی در این شیت ثبت نشده است.</div> : current.map((item, i) => <button key={item.id} className={activeId === item.id ? styles.activeRow : styles.row} onClick={() => setActiveId(item.id)}><span>{String(i + 1).padStart(2, "0")}</span>{item.name || "سرویس بدون نام"}<small>{item.accounts.length} حساب</small></button>)}</aside>
         <section className={styles.editor}>{active ? <>
           <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>SERVICE PROFILE</span><h2>مشخصات سرویس</h2></div><button className={styles.danger} onClick={() => removeRecord(active.id)}>حذف سرویس</button></div>
           <div className={styles.fields}>
@@ -138,7 +146,7 @@ export default function ServiceAccessClient() {
             <label><span>سطح دسترسی</span><input value={account.role} onChange={e => patchAccount(account.id, { role: e.target.value })} placeholder="مدیر، کاربر، فقط مشاهده و..."/></label>
             <label><span>توضیحات حساب</span><input value={account.notes} onChange={e => patchAccount(account.id, { notes: e.target.value })} placeholder="کاربرد این حساب، مالک، محدودیت‌ها و..."/></label>
           </div></article>)}
-        </> : <div className={styles.welcome}><span>▤</span><h2>ثبت اطلاعات {activeSheet}</h2><p>برای شروع، یک سرویس یا سامانه جدید اضافه کن. سپس می‌توانی هر تعداد حساب کاربری به آن متصل کنی.</p><button onClick={addRecord}>＋ افزودن اولین سرویس</button></div>}</section>
+        </> : <div className={styles.welcome}><span>▤</span><h2>ثبت اطلاعات {activeSheet?.name}</h2><p>برای شروع، یک سرویس یا سامانه جدید اضافه کن. سپس می‌توانی هر تعداد حساب کاربری به آن متصل کنی.</p><button onClick={addRecord}>＋ افزودن اولین سرویس</button></div>}</section>
       </div>
       <section className={styles.security}><h2>پشتیبان‌گیری امن JSON</h2><p>فایل پشتیبان با AES-256-GCM رمزگذاری می‌شود. بدون رمز اصلی، محتوای فایل قابل خواندن نیست. رمز را در فایل یا کنار آن ذخیره نکن.</p><div className={styles.fields}><label><span>رمز اصلی پشتیبان (حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد"/></label><label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="تکرار رمز"/></label></div><button disabled={busy} onClick={exportEncrypted}>ساخت پشتیبان رمزگذاری‌شده</button><div className={styles.import}><label><span>رمز اصلی برای بازیابی</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل JSON رمزگذاری‌شده<input type="file" accept=".json,application/json" onChange={importEncrypted}/></label></div>{message && <p className={styles.message} role="status">{message}</p>}</section>
       <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
