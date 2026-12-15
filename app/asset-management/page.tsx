@@ -28,7 +28,7 @@ export default function ITServicesPage() {
         <section className={styles.section} aria-labelledby="tools-title">
           <div className={styles.sectionHead}>
             <div><span className={styles.kicker}>TOOLS & SYSTEMS</span><h2 id="tools-title">ابزارها و سامانه‌ها</h2></div>
-            <span className={styles.count}>۵ بخش</span>
+            <span className={styles.count}>۴ بخش</span>
           </div>
           <div className={styles.cards}>
             <Link className={styles.featured} href="/itam">
@@ -70,16 +70,6 @@ export default function ITServicesPage() {
                 <span className={styles.action}>ورود به فرم‌ها <b aria-hidden="true">←</b></span>
               </div>
               <div className={styles.icon} aria-hidden="true">🔐</div>
-            </Link>
-            <Link className={styles.featured} href="/itam-copy">
-              <div className={styles.number}>05</div>
-              <div className={styles.cardBody}>
-                <span className={styles.status}>نسخه مستقل</span>
-                <h3>مدیریت دارایی‌های IT – نسخه دوم</h3>
-                <p>نسخه مستقل از سامانه مدیریت دارایی‌های IT برای راه‌اندازی و توسعه یک سرویس جداگانه، بدون تداخل با اطلاعات و نشست سامانه اصلی.</p>
-                <span className={styles.action}>ورود به نسخه مستقل <b aria-hidden="true">←</b></span>
-              </div>
-              <div className={styles.icon} aria-hidden="true">▦</div>
             </Link>
           </div>
         </section>
