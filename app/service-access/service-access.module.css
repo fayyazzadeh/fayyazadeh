@@ -34,3 +34,18 @@
 .toolbar button:disabled{opacity:.45;cursor:not-allowed}
 .toolbar .primary{background:#00d9e8;color:#041013;border-color:#00d9e8;font-weight:800}
 .counter{margin-right:auto;color:#8beaf0;font-size:.82rem}
+
+/* Typography parity with ITAM: use the same scale for equivalent UI elements. */
+.page{font-family:"Vazirmatn","Sahel",Tahoma,sans-serif;font-size:16px;line-height:normal}
+.header h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:normal;font-weight:700}
+.header p{font-size:1rem;line-height:normal}
+.eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.12em}
+.toolbar button,.sheetTools button,.sectionTitle button,.welcome button,.security>button,.import button{font-family:inherit;font-size:.84rem;line-height:normal}
+.tabs button{font-family:inherit;font-size:.8rem}
+.sidebar h2{font-size:1rem}
+.sidebar p{font-size:.82rem}
+.sectionTitle h2,.security h2{font-size:1.2rem}
+.fields label,.import>label:first-child,.sheetTools label,.companyInput{font-size:.8rem}
+.fields input,.fields textarea,.import input,.sheetTools input,.companyInput input{font-family:inherit;font-size:.88rem;line-height:normal}
+.account{font-size:.88rem}
+.counter,.fileName,.footer{font-size:.78rem}
