@@ -1,0 +1,156 @@
+.app{min-height:100vh;padding:34px max(22px,calc((100vw - 1240px)/2)) 48px;background:radial-gradient(circle at 10% 0%,rgba(0,217,232,.12),transparent 30%),#071014;color:#eafbfc;font-family:"Vazirmatn","Sahel",Tahoma,sans-serif}
+.top{max-width:1240px;margin:0 auto 26px}.back{display:inline-block;color:#8beaf0;font-size:.86rem;margin-bottom:22px}.eyebrow{display:block;color:#00d9e8;font-size:.72rem;font-weight:800;letter-spacing:.12em}.top h1{font-size:clamp(1.8rem,4vw,2.7rem);margin:7px 0 0}.top p{margin:4px 0 0;color:#91a9ad}
+.toolbar{max-width:1240px;margin:0 auto 14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}.toolbar button,.importButton{border:1px solid rgba(139,234,240,.22);border-radius:10px;padding:9px 14px;background:#10242b;color:#eafbfc;font:inherit;font-size:.84rem;cursor:pointer}.toolbar button:disabled{opacity:.45;cursor:not-allowed}.toolbar .primary,.primary{background:#00d9e8;color:#041013;border-color:#00d9e8;font-weight:800}.importButton input{display:none}.counter{margin-right:auto;color:#8beaf0;font-size:.82rem}
+.privacy{max-width:1240px;margin:0 auto 18px;padding:11px 14px;border:1px solid rgba(0,217,232,.2);border-radius:10px;background:rgba(0,217,232,.06);color:#9fc4c8;font-size:.78rem}
+.workspace{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}
+.sidebar,.editor{border:1px solid rgba(139,234,240,.14);border-radius:16px;background:rgba(12,28,34,.86);padding:17px;box-shadow:0 18px 50px rgba(0,0,0,.2)}
+.sidebar h2{font-size:1rem;margin:0 0 12px}.empty{color:#91a9ad;font-size:.82rem}
+.assetRow{display:flex;gap:6px;margin:7px 0}.assetRow>button:first-child{min-width:0;flex:1;display:flex;gap:9px;align-items:center;text-align:right;border:1px solid transparent;border-radius:9px;padding:9px;background:rgba(255,255,255,.035);color:#cde0e2;font:inherit;font-size:.8rem;cursor:pointer}.assetRow>button:first-child span:first-child{color:#00d9e8;font-size:.72rem}.assetRow>button:first-child span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.assetRow>button.selected{background:rgba(0,217,232,.1);border-color:rgba(0,217,232,.32);color:#fff}.remove{width:34px;border:1px solid rgba(248,113,113,.2);border-radius:8px;background:rgba(185,28,28,.15);color:#fca5a5;font-size:1.15rem;cursor:pointer}
+.editor{min-height:400px}.editorHead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.editorHead h2{font-size:1.2rem;margin:4px 0 0}.removeLarge{border:1px solid rgba(248,113,113,.25);border-radius:9px;background:rgba(185,28,28,.15);color:#fca5a5;padding:8px 12px;font:inherit;font-size:.78rem;cursor:pointer}
+.formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.formGrid label{display:grid;gap:5px;color:#b9ced0;font-size:.8rem}.formGrid input,.formGrid textarea{width:100%;border:1px solid rgba(139,234,240,.18);border-radius:9px;background:#07171d;color:#eafbfc;padding:10px 12px;font:inherit;font-size:.88rem;outline:none}.formGrid input:focus,.formGrid textarea:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}.formGrid textarea{resize:vertical;min-height:72px}.full{grid-column:1/-1}
+.welcome{min-height:360px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}.welcomeIcon{font-size:2.6rem;color:#00d9e8}.welcome h2{margin:8px 0}.welcome p{max-width:450px;color:#91a9ad;font-size:.85rem}.welcome button{border:0;border-radius:10px;padding:10px 17px;font:inherit;cursor:pointer}
+.footer{max-width:1240px;margin:26px auto 0;display:flex;justify-content:space-between;color:#668085;font-size:.74rem}
+.printRoot{display:none}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.sidebar{order:2}.editor{order:1}.assetRow{max-width:none}}
+@media(max-width:600px){.app{padding:22px 13px 36px}.formGrid{grid-template-columns:1fr}.full{grid-column:auto}.counter{width:100%;margin:4px 0 0}.footer{gap:8px;flex-direction:column}}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ html,body{width:100%;height:auto;background:#fff!important}
+ body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .app{display:block;min-height:0;padding:0;background:#fff!important;color:#111}
+ .top,.toolbar,.privacy,.workspace,.footer,.tabs{display:none!important}
+ .printRoot{display:block!important}
+ .printPage{position:relative;top:-8mm;box-sizing:border-box;width:281mm;height:194mm;padding:12mm 0;page-break-after:always;break-after:page;overflow:hidden;display:flex;flex-direction:column}
+ .printPage:last-child{page-break-after:auto;break-after:auto}
+ .printHeader{position:static;top:auto;height:9mm;flex:0 0 9mm;display:flex;align-items:center;justify-content:space-between;border-bottom:.35mm solid #333;margin-bottom:2mm;color:#111;font-size:9pt}
+ .printGrid{position:static;top:auto;height:148mm;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3mm}
+ .printPageLast .printGrid{height:148mm;min-height:148mm;max-height:148mm;flex:0 0 148mm;position:static;top:auto;margin-bottom:0}
+ .printSummary{position:absolute!important;left:0;right:0;bottom:.5mm;height:9mm;min-height:9mm;display:grid!important;grid-template-columns:1.15fr 1.25fr 1.1fr 1fr;align-items:center;gap:2mm;box-sizing:border-box;overflow:visible!important;border-top:.4mm solid #111;margin:0;padding:1mm 1mm 0;color:#000!important;background:#fff!important;font-family:Tahoma,Arial,sans-serif!important;font-size:9pt!important;font-weight:700!important;line-height:1.5!important;z-index:20!important;visibility:visible!important;opacity:1!important}.printSummary>*{display:block!important;position:static!important;color:#000!important;background:#fff!important;font-family:Tahoma,Arial,sans-serif!important;font-size:9pt!important;font-weight:700!important;line-height:1.5!important;visibility:visible!important;opacity:1!important;white-space:nowrap!important}
+ .printSummary strong,.printSummary b{font-weight:900}
+ .printCard{position:relative;min-width:0;min-height:0;overflow:hidden;border:.3mm solid #555;border-radius:2mm;padding:2.2mm 2.5mm;color:#111;background:#fff;display:flex;flex-direction:column;gap:1.15mm;font-family:"Vazirmatn",Tahoma,sans-serif}
+ .companyWatermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:0;overflow:hidden;padding:4mm;color:#111;opacity:.075;font-size:19pt;font-weight:900;text-align:center;line-height:1.4;overflow-wrap:anywhere;word-break:break-word;pointer-events:none}
+ .printCard>.cardHead,.printCard>.printField,.printCard>.printNotes,.printCard>.printTechnicianAttention,.printCard>.handwrittenLine{position:relative;z-index:1}
+ .handwrittenLine{height:6mm;min-height:6mm;flex-shrink:0;margin-top:auto;border-bottom:.25mm solid #888}
+ .cardHead{display:flex;justify-content:space-between;gap:2mm;padding-bottom:1mm;margin-bottom:.3mm;border-bottom:.25mm solid #aaa;font-size:8.2pt}
+ .cardHead strong{font-weight:800}
+ .cardHead span{font-size:7.3pt;white-space:nowrap}
+ .printField{display:grid;grid-template-columns:30mm minmax(0,1fr);gap:1mm;font-size:7.1pt;line-height:1.5;align-items:start}
+ .printSpecs{position:relative;z-index:1;border:0;border-radius:0;padding:0;display:flex;flex-direction:column;gap:1.2mm;min-height:0}
+ .printSpecItem{display:flex;flex-direction:column;gap:.7mm;min-width:0}
+
+ .printField b,.printNotes b{font-weight:800;white-space:nowrap}
+ .printField span{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+ .printNotes{display:grid;grid-template-columns:30mm minmax(0,1fr);gap:1mm;font-size:7.1pt;line-height:1.45;max-height:13mm;min-height:8mm;overflow:hidden;flex-shrink:0}
+ .printNotes span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+}
+
+.companyPanel{max-width:1240px;margin:0 auto 15px;padding:17px 19px;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:20px;align-items:center;border:1px solid rgba(0,217,232,.28);border-radius:15px;background:linear-gradient(110deg,rgba(0,217,232,.09),rgba(12,28,34,.92))}
+.companyPanel h2{margin:4px 0;font-size:1.05rem}.companyPanel p{margin:0;color:#91a9ad;font-size:.8rem}
+.companyInput{display:grid;gap:6px;color:#b9ced0;font-size:.8rem}.companyInput input{width:100%;border:1px solid rgba(0,217,232,.3);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;font-size:.9rem;outline:none}.companyInput input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+.toolbar button:disabled,.welcome button:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:700px){.companyPanel{grid-template-columns:1fr;gap:12px}}
+@media print{.companyPanel,.backupPreview{display:none!important}}
+
+.criticalEditor{margin-top:22px;padding:16px;border:1px solid rgba(0,217,232,.24);border-radius:12px;background:rgba(0,217,232,.045)}
+.criticalToggle{display:flex;align-items:center;gap:9px;color:#eafbfc;font-size:.88rem;font-weight:700;cursor:pointer}.criticalToggle input{width:17px;height:17px;accent-color:#00d9e8}.criticalText{display:grid;gap:7px;margin-top:13px;color:#b9ced0;font-size:.82rem}.criticalText textarea{width:100%;border:1px solid rgba(139,234,240,.22);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;resize:vertical;min-height:100px}.criticalPrintText{position:relative;z-index:1;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:8.5pt;line-height:1.7}
+@media print{.criticalEditor{display:none!important}}
+
+@media print{.printApproval{position:absolute;left:0;right:0;bottom:11.5mm;height:7mm;display:grid;grid-template-columns:1.6fr 1fr;align-items:center;gap:3mm;box-sizing:border-box;border-top:.25mm solid #777;padding:0 1mm;color:#111;background:#fff;font-family:Tahoma,Arial,sans-serif;font-size:7pt;line-height:1.4;z-index:20}.printApproval span{white-space:nowrap}}
+
+
+.gpuField{display:grid;gap:7px;min-width:0;color:#b9ced0;font-size:.8rem}
+.gpuToggle{display:flex!important;grid-template-columns:none!important;align-items:center;justify-content:flex-start;gap:9px!important;width:max-content;max-width:100%;cursor:pointer;color:#eafbfc!important}
+.gpuToggle input{width:17px!important;height:17px;min-width:17px!important;margin:0;accent-color:#00d9e8;cursor:pointer}
+.gpuField>input{width:100%;box-sizing:border-box;border:1px solid rgba(139,234,240,.18);border-radius:9px;background:#07171d;color:#eafbfc;padding:10px 12px;font:inherit;font-size:.88rem;outline:none}
+.gpuField>input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+
+.assetRow{cursor:grab;transition:opacity .15s ease,transform .15s ease}
+.assetRow:active{cursor:grabbing}
+.assetRow.dragging{opacity:.38;transform:scale(.985)}
+.assetRow[draggable="true"]>button:first-child{cursor:grab}
+
+
+/* Keep the asset list independently scrollable; let the complete editor form expand naturally. */
+@media (min-width:851px){
+ .workspace{align-items:start}
+ .sidebar{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+}
+@media (max-width:850px){
+ .editor{position:static}
+ .sidebar{max-height:380px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+}
+
+
+.sidebarSearch{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(0,217,232,.28);border-radius:9px;background:#07171d;color:#eafbfc;font:inherit;font-size:.82rem;outline:none}
+.sidebarSearch:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+.sidebarSearch::placeholder{color:#668085}
+
+
+/* Give printer and scanner notes more room without changing system notes. */
+.printerNotes{min-height:130px}
+
+
+.printerNotesSection{grid-column:1/-1;display:grid;gap:12px;margin-top:8px}.printerNotesToggle{display:flex!important;grid-template-columns:none!important;align-items:center;gap:9px!important;width:max-content;max-width:100%;cursor:pointer;color:#eafbfc!important;font-weight:700}.printerNotesToggle input{width:17px;height:17px;margin:0;accent-color:#00d9e8}.printerNotesEditor{display:grid;gap:7px;color:#b9ced0;font-size:.82rem}.printerNotesEditor textarea{width:100%;box-sizing:border-box;border:1px solid rgba(139,234,240,.22);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;resize:vertical;min-height:120px}.printerFootnote{position:relative;z-index:1;margin-top:auto;padding-top:1mm;font-size:7.1pt;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.printerFootnote b{font-weight:800}
+
+
+/* Surface systems that carry additional notes before an operator can overlook them. */
+.notesBadge{flex:0 0 auto;align-self:center;padding:2px 6px;border:1px solid rgba(245,158,11,.42);border-radius:999px;background:rgba(245,158,11,.13);color:#fbbf24;font-size:.66rem;font-weight:800;white-space:nowrap}
+.editorNotesWarning{display:grid;gap:6px;margin:0 0 16px;padding:13px 15px;border:1px solid #d97706;border-right:4px solid #d97706;border-radius:10px;background:linear-gradient(110deg,#451f08,#2b1c12);color:#ffedd5;font-size:.84rem;line-height:1.9}
+.editorNotesWarning strong{color:#fbbf24;font-size:.92rem}
+.editorNotesWarning button{justify-self:start;border:1px solid rgba(251,191,36,.5);border-radius:8px;padding:5px 10px;background:rgba(245,158,11,.12);color:#fde68a;font:inherit;font-size:.76rem;cursor:pointer}
+@media print{
+ .notesBadge,.editorNotesWarning{display:none!important}
+}
+
+/* Printed indicator for systems with additional notes; no card geometry changes. */
+
+@media print{
+ .printNotesBadge{display:inline-block;margin-right:2mm;padding:.35mm 1.2mm;border:.25mm solid #b45309;border-radius:1mm;background:#fff7ed;color:#92400e;font-family:Tahoma,Arial,sans-serif;font-size:6.2pt;font-weight:800;line-height:1.35;white-space:nowrap;vertical-align:middle}
+ .cardHead>strong{display:flex;align-items:center;gap:1mm;min-width:0}
+}
+
+@media print{
+ .printTechnicianAttentionBar{box-sizing:border-box;display:grid;grid-template-columns:27mm minmax(0,1fr);align-items:center;gap:1.5mm;flex:0 0 7mm;min-height:7mm;max-height:7mm;overflow:hidden;margin:0 0 2mm;padding:.7mm 1.5mm;border:.3mm solid #d97706;border-right:1.2mm solid #d97706;border-radius:1.2mm;background:#fff7ed;color:#9a3412;font-family:Tahoma,Arial,sans-serif;font-size:7pt;line-height:1.45}
+ .printTechnicianAttentionBar b{font-weight:900;white-space:nowrap}
+ .printTechnicianAttentionBar span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .printSystemGrid{height:148mm;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3mm}
+ .printPageLast .printSystemGrid{height:148mm;min-height:148mm;max-height:148mm;flex:0 0 148mm;position:static;top:auto;margin-bottom:0}
+ .printPageWithAttention .printApproval,.printPageWithAttention .printSummary{transform:translateY(8mm)}
+}
+
+
+/* Searchable host selector used only for USB printers and scanners. */
+.hostComputerField{position:relative;min-width:0}
+.hostComputerPicker{position:relative;min-width:0}
+.hostComputerPicker>input{width:100%;box-sizing:border-box;border:1px solid rgba(0,217,232,.28);border-radius:9px;background:#07171d;color:#eafbfc;padding:10px 12px;font:inherit;font-size:.88rem;outline:none}
+.hostComputerPicker>input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+.hostComputerOptions{position:absolute;z-index:30;top:calc(100% + 6px);right:0;left:0;max-height:260px;overflow-y:auto;border:1px solid rgba(0,217,232,.3);border-radius:10px;background:#0b1c22;box-shadow:0 14px 35px rgba(0,0,0,.4);padding:7px}
+.hostComputerOptionsHead{position:sticky;top:-7px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;background:#0b1c22;color:#8beaf0;font-size:.75rem}
+.hostComputerOptionsHead button{border:0;background:transparent;color:#9fc4c8;font:inherit;cursor:pointer}
+.hostComputerOptions>button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:9px 10px;border:0;border-radius:7px;background:transparent;color:#eafbfc;text-align:right;font:inherit;cursor:pointer}
+.hostComputerOptions>button:hover,.hostComputerOptions>button[aria-selected="true"]{background:rgba(0,217,232,.12)}
+.hostComputerOptions>button strong{font-size:.82rem}
+.hostComputerOptions>button span{color:#91a9ad;font-size:.74rem}
+.hostComputerEmpty{margin:0;padding:12px 9px;color:#91a9ad;font-size:.78rem;line-height:1.8}
+
+.backupPreview{max-width:1240px;margin:0 auto 15px;padding:18px 20px;border:1px solid rgba(0,217,232,.35);border-radius:14px;background:rgba(0,217,232,.07);color:#eafbfc}
+.backupPreview h2{margin:5px 0;font-size:1.05rem}
+.backupPreview p{margin:8px 0;color:#b9ced0;font-size:.84rem;line-height:1.8}
+.backupPreviewHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.backupPreviewHead>button{border:1px solid rgba(139,234,240,.25);border-radius:8px;padding:7px 12px;background:#10242b;color:#eafbfc;font:inherit;cursor:pointer}
+.backupPreviewStats{display:flex;flex-wrap:wrap;gap:9px;margin:13px 0}
+.backupPreviewStats span{padding:8px 11px;border:1px solid rgba(139,234,240,.18);border-radius:9px;background:rgba(7,23,29,.65);font-size:.8rem}
+.backupPreviewStats strong{color:#00d9e8;font-size:1rem}
+.backupPreviewNotice{padding:10px 12px;border-right:3px solid #d97706;border-radius:7px;background:rgba(120,53,15,.2);color:#ffedd5!important}
+.backupPreview>.primary{border:0;border-radius:9px;padding:10px 15px;background:#00d9e8;color:#041013;font:inherit;font-weight:800;cursor:pointer}
+
+
+/* Backup/export card: visual treatment aligned with Service Access security panel. */
+.security{max-width:1240px;margin:18px auto;padding:20px;border:1px solid rgba(0,217,232,.2);border-radius:16px;background:rgba(12,28,34,.78);color:#eafbfc}
+.security h2{margin:0;font-size:1.05rem}
+.security p{margin:8px 0 14px;color:#9bb4b8;font-size:.84rem;line-height:2}
+.exportActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.exportActions button{border:1px solid rgba(0,217,232,.3);background:#00d9e8;color:#061316;font:inherit;font-size:.84rem;font-weight:800;border-radius:10px;padding:10px 15px;cursor:pointer}
+.exportActions .exportSecondary{background:rgba(0,217,232,.09);color:#eafbfc}
+.exportActions button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){.exportActions button{flex:1}}
