@@ -123,6 +123,47 @@ export default function ServiceAccessClient() {
   function addAccount() { if (active) patchRecord(active.id, { accounts: [...active.accounts, { id: uid(), username: "", password: "", role: "", notes: "" }] }); }
   function patchAccount(id: string, patch: Partial<Account>) { if (active) patchRecord(active.id, { accounts: active.accounts.map(a => a.id === id ? { ...a, ...patch } : a) }); }
   function removeAccount(id: string) { if (active) patchRecord(active.id, { accounts: active.accounts.filter(a => a.id !== id) }); }
+  function resetAll() {
+    if (!window.confirm("هشدار: تمام شیت‌ها، سرویس‌ها، حساب‌ها و نام شرکت از حافظه موقت این صفحه پاک می‌شوند. ادامه می‌دهی؟")) return;
+    const fresh = initialSheet(); setSheets([fresh]); setActiveSheetId(fresh.id); setRecords({}); setCompanyName(""); setActiveId(""); setPassword(""); setConfirmPassword(""); setImportPassword(""); setImportFile(null); setMessage("");
+  }
+  async function exportJson() {
+    const choice = window.prompt("نوع فایل JSON را انتخاب کن:\n1 = رمزگذاری‌شده (پیشنهادی)\n2 = بدون رمزگذاری (خوانا برای هر دارنده فایل)");
+    if (choice === null) return;
+    if (choice.trim() === "2") {
+      if (!window.confirm("هشدار: تمام نام‌های کاربری و رمزهای عبور در فایل بدون رمزگذاری خوانا هستند. ادامه می‌دهی؟")) return;
+      const payload = JSON.stringify({ version: 2, sheets, data: records }, null, 2);
+      download(new Blob([payload], { type: "application/json;charset=utf-8" }), "ITAM-Service-Access-Plain.json"); setMessage("فایل JSON بدون رمزگذاری ساخته شد؛ آن را در محل امن نگهداری کن."); return;
+    }
+    if (choice.trim() !== "1") { setMessage("انتخاب نامعتبر است؛ عدد ۱ یا ۲ را وارد کن."); return; }
+    await exportEncrypted();
+  }
+  async function importJson() {
+    if (!importFile) { setMessage("ابتدا فایل پشتیبان JSON را انتخاب کن."); return; }
+    setBusy(true);
+    try {
+      const raw = JSON.parse(await importFile.text());
+      let incoming: { sheets: Sheet[]; data: Record<string, RecordItem[]> };
+      if (raw?.format === "SECURE-ARCHIVE-V1") {
+        if (!importPassword) throw new Error("برای فایل رمزگذاری‌شده رمز اصلی لازم است.");
+        incoming = await decryptBackup(importFile, importPassword);
+      } else {
+        if (!window.confirm("این فایل بدون رمزگذاری است و ممکن است شامل رمزهای عبور خوانا باشد. فقط در صورت اعتماد به فایل ادامه بده. بازیابی شود؟")) return;
+        if (raw?.version === 2 && Array.isArray(raw.sheets) && raw.data && typeof raw.data === "object") {
+          const validSheets: Sheet[] = raw.sheets.filter((item: any) => item && typeof item.id === "string" && typeof item.name === "string").map((item: any) => ({ id: item.id, name: item.name, hint: typeof item.hint === "string" ? item.hint : "" }));
+          if (!validSheets.length) throw new Error("فایل فاقد شیت معتبر است.");
+          incoming = { sheets: validSheets, data: Object.fromEntries(validSheets.map(sheet => [sheet.id, Array.isArray(raw.data[sheet.id]) ? raw.data[sheet.id] : []])) };
+        } else if (raw?.version === 1 && raw.data && typeof raw.data === "object") {
+          const legacy = LEGACY_SHEETS.filter(name => Array.isArray(raw.data[name])).map((name, index) => ({ id: uid(), name, hint: index === 0 ? "اطلاعات بازیابی‌شده از نسخه قبلی" : "" }));
+          if (!legacy.length) throw new Error("ساختار نسخه قدیمی معتبر نیست.");
+          incoming = { sheets: legacy, data: Object.fromEntries(legacy.map(sheet => [sheet.id, raw.data[sheet.name]])) };
+        } else throw new Error("ساختار فایل پشتیبان پشتیبانی نمی‌شود.");
+      }
+      if (!window.confirm("شیت‌ها و اطلاعات فعلی با محتوای فایل پشتیبان جایگزین شوند؟")) return;
+      setSheets(incoming.sheets); setRecords(incoming.data); setActiveSheetId(incoming.sheets[0].id); setActiveId(""); setMessage("فایل با موفقیت بازیابی شد."); setImportFile(null);
+    } catch { setMessage("رمز اشتباه است یا فایل پشتیبان نامعتبر/دستکاری‌شده است؛ هیچ اطلاعاتی بازیابی نشد."); }
+    finally { setBusy(false); setImportPassword(""); }
+  }
   async function exportEncrypted() {
     if (password.length < 14 || password !== confirmPassword) { setMessage("رمز اصلی باید حداقل ۱۴ کاراکتر باشد و تکرار آن دقیقاً یکسان باشد."); return; }
     setBusy(true); try { download(await encryptBackup(sheets, records, password), "ITAM-Service-Access-Encrypted.json"); setMessage("پشتیبان رمزگذاری‌شده ساخته شد. رمز اصلی را جدا از فایل نگهداری کن."); setPassword(""); setConfirmPassword(""); } catch { setMessage("ساخت فایل رمزگذاری‌شده ناموفق بود."); } finally { setBusy(false); }
