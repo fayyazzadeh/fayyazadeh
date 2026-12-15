@@ -373,9 +373,7 @@ export default function AssetManagementClient() {
         <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
         <button type="button" onClick={() => document.getElementById("critical-notes-editor")?.scrollIntoView({ behavior: "smooth", block: "center" })} disabled={!active || activeTab !== "systems"}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
         <button type="button" onClick={() => window.print()} disabled={!assets.length&&!printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
-        <label className={styles.importButton}>بازیابی پشتیبان
-          <input type="file" accept=".json,application/json" onChange={importBackup} />
-        </label>
+
         <button type="button" className={styles.removeLarge} onClick={resetAll}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
       </section>
