@@ -74,11 +74,11 @@ async function deriveKey(password: string, salt: Uint8Array) {
 async function encryptBackup(data: Record<string, RecordItem[]>, password: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await deriveKey(password, salt);
   const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: asBuffer(iv) }, key, asBuffer(enc.encode(JSON.stringify({ version: 1, data }))));
-  return new Blob([JSON.stringify({ format: "ITAM-ENCRYPTED-BACKUP", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: b64(salt), iv: b64(iv), ciphertext: b64(new Uint8Array(ciphertext)) }, null, 2)], { type: "application/json" });
+  return new Blob([JSON.stringify({ format: "SECURE-ARCHIVE-V1", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: b64(salt), iv: b64(iv), ciphertext: b64(new Uint8Array(ciphertext)) }, null, 2)], { type: "application/json" });
 }
 async function decryptBackup(file: File, password: string): Promise<Record<string, RecordItem[]>> {
   const envelope = JSON.parse(await file.text());
-  if (envelope.format !== "ITAM-ENCRYPTED-BACKUP" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("فرمت فایل پشتیبان معتبر نیست.");
+  if (envelope.format !== "SECURE-ARCHIVE-V1" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("فرمت فایل پشتیبان معتبر نیست.");
   const key = await deriveKey(password, unb64(envelope.salt));
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: asBuffer(unb64(envelope.iv)) }, key, asBuffer(unb64(envelope.ciphertext)));
   const parsed = JSON.parse(dec.decode(clear));
