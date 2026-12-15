@@ -76,7 +76,7 @@ async function decryptBackup(file: File, password: string): Promise<{ sheets: Sh
   const parsed = JSON.parse(dec.decode(clear));
   if (!parsed.data || typeof parsed.data !== "object") throw new Error("ساختار اطلاعات پشتیبان معتبر نیست.");
   if (parsed.version === 2 && Array.isArray(parsed.sheets)) {
-    const validSheets = parsed.sheets.filter((item: any) => item && typeof item.id === "string" && typeof item.name === "string").map((item: any) => ({ id: item.id, name: item.name, hint: typeof item.hint === "string" ? item.hint : "" }));
+    const validSheets: Sheet[] = parsed.sheets.filter((item: any) => item && typeof item.id === "string" && typeof item.name === "string").map((item: any) => ({ id: item.id, name: item.name, hint: typeof item.hint === "string" ? item.hint : "" }));
     if (!validSheets.length) throw new Error("فایل فاقد شیت معتبر است.");
     return { sheets: validSheets, data: Object.fromEntries(validSheets.map(sheet => [sheet.id, Array.isArray(parsed.data[sheet.id]) ? parsed.data[sheet.id] : []])) };
   }
