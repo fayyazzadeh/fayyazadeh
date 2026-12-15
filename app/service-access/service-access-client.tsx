@@ -189,7 +189,6 @@ export default function ServiceAccessClient() {
     }
   }
   return <main className={styles.page} dir="rtl">
-    <section className={styles.companyPanel}><div><span className={styles.eyebrow}>COMPANY / ORGANIZATION</span><h2>ابتدا نام شرکت را مشخص کن</h2><p>نام شرکت برای شناسایی مجموعه اطلاعات ثبت‌شده استفاده می‌شود.</p></div><label className={styles.companyInput}><span>نام شرکت / سازمان</span><input value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="مثلاً شرکت X یا شرکت Y" maxLength={100}/></label></section>
     <div className={styles.shell}>
       <a className={styles.back} href="/asset-management">← بازگشت به مرکز مدیریت IT</a>
       <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>شیت‌های دلخواه بساز، نام‌گذاری کن و برای هر سرویس چند حساب کاربری مستقل ثبت کن.</p></header>
@@ -200,6 +199,19 @@ export default function ServiceAccessClient() {
         <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، خروجی پشتیبان JSON یا Excel بگیرید. هنگام تهیه فایل JSON می‌توانید بین نسخه رمزگذاری‌شده و بدون رمزگذاری انتخاب کنید.</div>
         <div style={{ marginTop: "8px", fontWeight: 700, color: "#92400e" }}>هشدار امنیتی: فایل JSON بدون رمزگذاری برای هر کسی که به فایل دسترسی داشته باشد قابل خواندن است؛ بنابراین نام‌های کاربری و رمزهای عبور داخل آن محافظت نمی‌شوند. اگر اطلاعات حساس دارید، نسخه رمزگذاری‌شده را انتخاب کنید و رمز اصلی را جدا از فایل نگهداری کنید. فایل Excel نیز شامل اطلاعات به‌صورت خوانا خواهد بود.</div>
       </div>
+
+      <section className={styles.companyPanel} aria-label="مشخصات شرکت">
+        <div>
+          <span className={styles.eyebrow}>COMPANY / ORGANIZATION</span>
+          <h2>ابتدا نام شرکت را مشخص کن</h2>
+          <p>نامی که اینجا وارد می‌کنی، بالای برگه‌های چاپی سرویس‌ها درج می‌شود.</p>
+        </div>
+        <label className={styles.companyInput}>
+          <span>نام شرکت / سازمان</span>
+          <input value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="مثلاً شرکت X یا شرکت Y" maxLength={100}/>
+        </label>
+      </section>
+
       <section className={styles.toolbar}><button className={styles.danger} onClick={resetAll}>بازنشانی</button><div><b>{total.toLocaleString("fa-IR")}</b><span> سرویس ثبت‌شده</span></div><button onClick={addSheet}>＋ ساخت شیت جدید</button><button onClick={addRecord}>＋ افزودن سرویس</button><button className={styles.export} onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) download(makeXlsx(sheets, records), "ITAM-Service-Access.xlsx"); }}>خروجی Excel با شیت‌ها</button></section>
       <div className={styles.sheetTools}><label>نام شیت انتخاب‌شده<input value={activeSheet?.name || ""} onChange={e => renameSheet(e.target.value)} maxLength={31} /></label><button className={styles.danger} disabled={sheets.length === 1} onClick={removeSheet}>حذف شیت انتخاب‌شده</button></div>
       <nav className={styles.tabs}>{sheets.map((sheet, i) => <button key={sheet.id} className={activeSheetId === sheet.id ? styles.selectedTab : ""} onClick={() => { setActiveSheetId(sheet.id); setActiveId(""); }}><span>{String(i + 1).padStart(2, "0")} · </span>{sheet.name || "بدون نام"}</button>)}</nav>
