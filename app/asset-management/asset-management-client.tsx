@@ -367,13 +367,20 @@ export default function AssetManagementClient() {
         <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
         <button type="button" onClick={() => document.getElementById("critical-notes-editor")?.scrollIntoView({ behavior: "smooth", block: "center" })} disabled={!active || activeTab !== "systems"}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
         <button type="button" onClick={() => window.print()} disabled={!assets.length&&!printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
-        <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی پشتیبان JSON</button>
-        <button type="button" onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
         <label className={styles.importButton}>بازیابی پشتیبان
           <input type="file" accept=".json,application/json" onChange={importBackup} />
         </label>
         <button type="button" className={styles.removeLarge} onClick={resetAll}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
+      </section>
+
+      <section className={styles.security} aria-label="خروجی و پشتیبان‌گیری">
+        <h2>خروجی و پشتیبان‌گیری اطلاعات</h2>
+        <p>برای نگهداری اطلاعات ثبت‌شده، می‌توانی فایل پشتیبان JSON یا گزارش Excel تهیه کنی. فایل JSON امکان رمزگذاری دارد؛ فایل Excel برای مشاهده و گزارش‌گیری است و اطلاعات آن به‌صورت خوانا ذخیره می‌شود.</p>
+        <div className={styles.exportActions}>
+          <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>ساخت پشتیبان JSON</button>
+          <button type="button" className={styles.exportSecondary} onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
+        </div>
       </section>
 
       {backupPreview && (
