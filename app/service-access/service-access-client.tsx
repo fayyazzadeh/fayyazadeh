@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import styles from "./service-access.module.css";
 
 type Account = { id: string; username: string; password: string; role: string; notes: string };
 type RecordItem = { id: string; name: string; address: string; url: string; ip: string; owner: string; notes: string; accounts: Account[] };
 type Sheet = { id: string; name: string; hint: string };
+const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
 const LEGACY_SHEETS = ["اطلاعات مربوط به سرویس های اصلی", "ماهان ویپ", "سرویس های مالی", "مشخصات سرویس های سایت", "اطلاعات مربوط به ایمیل ها", "مشخصات اینترنت دفتر و کارگاه", "سرویس های داخلی شبکه", "صفحات اجتماعی"];
 const initialSheet = (): Sheet => ({ id: uid(), name: "اطلاعات سرویس‌ها", hint: "دسته‌بندی دلخواه خود را برای ثبت سرویس‌ها و حساب‌های مرتبط ایجاد کن." });
 const uid = () => crypto.randomUUID();
@@ -91,6 +92,7 @@ export default function ServiceAccessClient() {
   const [sheets, setSheets] = useState<Sheet[]>(() => [initialSheet()]);
   const [activeSheetId, setActiveSheetId] = useState(() => sheets[0]?.id ?? "");
   const [records, setRecords] = useState<Record<string, RecordItem[]>>({});
+  const [companyName, setCompanyName] = useState("");
   const [activeId, setActiveId] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -98,6 +100,16 @@ export default function ServiceAccessClient() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const confirmExit = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", confirmExit);
+    let idleTimer: number;
+    const clearSession = () => { const fresh = initialSheet(); setSheets([fresh]); setRecords({}); setCompanyName(""); setActiveId(""); setActiveSheetId(fresh.id); setPassword(""); setConfirmPassword(""); setImportPassword(""); setImportFile(null); };
+    const resetIdleTimer = () => { window.clearTimeout(idleTimer); idleTimer = window.setTimeout(clearSession, IDLE_TIMEOUT_MS); };
+    const events = ["pointerdown", "keydown", "input", "touchstart"];
+    events.forEach(name => window.addEventListener(name, resetIdleTimer, { passive: true })); resetIdleTimer();
+    return () => { window.removeEventListener("beforeunload", confirmExit); events.forEach(name => window.removeEventListener(name, resetIdleTimer)); window.clearTimeout(idleTimer); };
+  }, []);
   const activeSheet = sheets.find(sheet => sheet.id === activeSheetId) || sheets[0];
   const current = activeSheet ? records[activeSheet.id] || [] : [];
   const active = current.find(x => x.id === activeId) || null;
