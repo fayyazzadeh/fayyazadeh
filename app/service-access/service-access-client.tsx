@@ -7,7 +7,7 @@ type Account = { id: string; username: string; password: string; role: string; n
 type RecordItem = { id: string; name: string; address: string; url: string; ip: string; owner: string; notes: string; accounts: Account[] };
 type Sheet = { name: string; hint: string };
 const SHEETS: Sheet[] = [
-  { name: "اطلاعات مربوط به سرویس‌های اصلی", hint: "سرویس‌ها و پنل‌های مدیریتی اصلی سازمان" },
+  { name: "اطلاعات مربوط به سرویس های اصلی", hint: "سرویس‌ها و پنل‌های مدیریتی اصلی سازمان" },
   { name: "ماهان ویپ", hint: "اطلاعات سامانه تلفنی و پنل VoIP" },
   { name: "سرویس های مالی", hint: "نرم‌افزارها و سرویس‌های مالی و حسابداری" },
   { name: "مشخصات سرویس های سایت", hint: "وب‌سایت‌ها، هاست، دامنه و پنل‌های مرتبط" },
@@ -116,7 +116,7 @@ export default function ServiceAccessClient() {
       <a className={styles.back} href="/asset-management">← بازگشت به مرکز مدیریت IT</a>
       <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>ثبت سرویس‌ها، پنل‌ها و حساب‌های کاربری سازمان در هشت دسته‌بندی؛ هر سرویس می‌تواند چندین حساب کاربری مستقل داشته باشد.</p></header>
       <section className={styles.notice}><strong>حریم خصوصی و امنیت</strong><p>اطلاعات فقط در حافظه موقت همین صفحه نگهداری می‌شود و به سرور یا حافظه دائمی مرورگر ارسال نمی‌شود. با بستن یا بارگذاری مجدد صفحه، اطلاعات ثبت‌نشده از بین می‌رود. برای نگهداری، از پشتیبان رمزگذاری‌شده استفاده کن.</p></section>
-      <section className={styles.toolbar}><div><b>{total.toLocaleString("fa-IR")}</b><span> سرویس ثبت‌شده</span></div><button onClick={addRecord}>＋ افزودن سرویس در این شیت</button><button className={styles.export} onClick={() => download(makeXlsx(records), "ITAM-Service-Access.xlsx")}>خروجی Excel با تمام شیت‌ها</button></section>
+      <section className={styles.toolbar}><div><b>{total.toLocaleString("fa-IR")}</b><span> سرویس ثبت‌شده</span></div><button onClick={addRecord}>＋ افزودن سرویس در این شیت</button><button className={styles.export} onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) download(makeXlsx(records), "ITAM-Service-Access.xlsx"); }}>خروجی Excel با تمام شیت‌ها</button></section>
       <nav className={styles.tabs}>{SHEETS.map((sheet, i) => <button key={sheet.name} className={activeSheet === sheet.name ? styles.selectedTab : ""} onClick={() => { setActiveSheet(sheet.name); setActiveId(""); }}>{String(i + 1).padStart(2, "0")} · {sheet.name}</button>)}</nav>
       <div className={styles.workspace}>
         <aside className={styles.sidebar}><h2>{activeSheet}</h2><p>{SHEETS.find(s => s.name === activeSheet)?.hint}</p>{current.length === 0 ? <div className={styles.empty}>هنوز سرویسی در این شیت ثبت نشده است.</div> : current.map((item, i) => <button key={item.id} className={activeId === item.id ? styles.activeRow : styles.row} onClick={() => setActiveId(item.id)}><span>{String(i + 1).padStart(2, "0")}</span>{item.name || "سرویس بدون نام"}<small>{item.accounts.length} حساب</small></button>)}</aside>
