@@ -95,6 +95,7 @@ export default function ServiceAccessClient() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [importPassword, setImportPassword] = useState("");
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const activeSheet = sheets.find(sheet => sheet.id === activeSheetId) || sheets[0];
@@ -114,10 +115,25 @@ export default function ServiceAccessClient() {
     if (password.length < 14 || password !== confirmPassword) { setMessage("رمز اصلی باید حداقل ۱۴ کاراکتر باشد و تکرار آن دقیقاً یکسان باشد."); return; }
     setBusy(true); try { download(await encryptBackup(sheets, records, password), "ITAM-Service-Access-Encrypted.json"); setMessage("پشتیبان رمزگذاری‌شده ساخته شد. رمز اصلی را جدا از فایل نگهداری کن."); setPassword(""); setConfirmPassword(""); } catch { setMessage("ساخت فایل رمزگذاری‌شده ناموفق بود."); } finally { setBusy(false); }
   }
-  async function importEncrypted(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]; if (!file) return;
-    if (!importPassword) { setMessage("برای بازیابی، رمز اصلی فایل را وارد کن."); event.target.value = ""; return; }
-    setBusy(true); try { const incoming = await decryptBackup(file, importPassword); if (!window.confirm("شیت‌ها و اطلاعات فعلی با محتوای فایل پشتیبان جایگزین شوند؟")) return; setSheets(incoming.sheets); setRecords(incoming.data); setActiveSheetId(incoming.sheets[0].id); setActiveId(""); setMessage("فایل با موفقیت رمزگشایی و بازیابی شد."); } catch { setMessage("رمز اشتباه است یا فایل دستکاری‌شده/نامعتبر است؛ هیچ اطلاعاتی بازیابی نشد."); } finally { setBusy(false); event.target.value = ""; setImportPassword(""); }
+  async function importEncrypted() {
+    if (!importFile) { setMessage("ابتدا فایل پشتیبان JSON را انتخاب کن."); return; }
+    if (!importPassword) { setMessage("برای بازیابی، رمز اصلی فایل را وارد کن."); return; }
+    setBusy(true);
+    try {
+      const incoming = await decryptBackup(importFile, importPassword);
+      if (!window.confirm("شیت‌ها و اطلاعات فعلی با محتوای فایل پشتیبان جایگزین شوند؟ این کار اطلاعات فعلی صفحه را بازنویسی می‌کند.")) return;
+      setSheets(incoming.sheets);
+      setRecords(incoming.data);
+      setActiveSheetId(incoming.sheets[0].id);
+      setActiveId("");
+      setMessage("فایل با موفقیت رمزگشایی و بازیابی شد.");
+      setImportFile(null);
+    } catch {
+      setMessage("رمز اشتباه است یا فایل دستکاری‌شده/نامعتبر است؛ هیچ اطلاعاتی بازیابی نشد.");
+    } finally {
+      setBusy(false);
+      setImportPassword("");
+    }
   }
   return <main className={styles.page} dir="rtl">
     <div className={styles.shell}>
@@ -148,7 +164,7 @@ export default function ServiceAccessClient() {
           </div></article>)}
         </> : <div className={styles.welcome}><span>▤</span><h2>ثبت اطلاعات {activeSheet?.name}</h2><p>برای شروع، یک سرویس یا سامانه جدید اضافه کن. سپس می‌توانی هر تعداد حساب کاربری به آن متصل کنی.</p><button onClick={addRecord}>＋ افزودن اولین سرویس</button></div>}</section>
       </div>
-      <section className={styles.security}><h2>پشتیبان‌گیری امن JSON</h2><p>فایل پشتیبان با AES-256-GCM رمزگذاری می‌شود. بدون رمز اصلی، محتوای فایل قابل خواندن نیست. رمز را در فایل یا کنار آن ذخیره نکن.</p><div className={styles.fields}><label><span>رمز اصلی پشتیبان (حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد"/></label><label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="تکرار رمز"/></label></div><button disabled={busy} onClick={exportEncrypted}>ساخت پشتیبان رمزگذاری‌شده</button><div className={styles.import}><label><span>رمز اصلی برای بازیابی</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل JSON رمزگذاری‌شده<input type="file" accept=".json,application/json" onChange={importEncrypted}/></label></div>{message && <p className={styles.message} role="status">{message}</p>}</section>
+      <section className={styles.security}><h2>پشتیبان‌گیری امن JSON</h2><p>فایل پشتیبان با AES-256-GCM رمزگذاری می‌شود. بدون رمز اصلی، محتوای فایل قابل خواندن نیست. رمز را در فایل یا کنار آن ذخیره نکن.</p><div className={styles.fields}><label><span>رمز اصلی پشتیبان (حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد"/></label><label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="تکرار رمز"/></label></div><button disabled={busy} onClick={exportEncrypted}>ساخت پشتیبان رمزگذاری‌شده</button><div className={styles.import}><label><span>رمز اصلی برای بازیابی</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل پشتیبان JSON<input type="file" accept=".json,application/json" onChange={e => setImportFile(e.target.files?.[0] || null)}/></label><span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span><button type="button" disabled={busy || !importFile || !importPassword} onClick={importEncrypted}>بازیابی اطلاعات از فایل</button></div>{message && <p className={styles.message} role="status">{message}</p>}</section>
       <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
     </div>
   </main>;
