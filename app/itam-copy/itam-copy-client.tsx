@@ -3,7 +3,7 @@
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { chunkAssets, companyInventoryTitle, createBackupFilename, getCriticalNotesPageNumber, moveItem, prepareBackupImport, searchAssets } from "@/lib/asset-management.mjs";
 import { createItamExcelBlob } from "@/lib/itam-excel.mjs";
-import styles from "./asset-management.module.css";
+import styles from "./itam-copy.module.css";
 
 type Asset = {
   id: string;
