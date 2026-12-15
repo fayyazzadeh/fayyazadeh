@@ -10,7 +10,8 @@
 .sectionHead{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}
 .sectionHead h2,.bottom h2{margin:5px 0 0;font-size:1.3rem}
 .count{color:#91a9ad;font-size:.8rem}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.featured{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:14px;padding:22px 20px;border:1px solid rgba(0,217,232,.3);border-radius:20px;background:linear-gradient(115deg,rgba(0,217,232,.1),rgba(12,28,34,.92));color:inherit;text-decoration:none;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.featured{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:14px;padding:22px 20px;border:1px solid rgba(0,217,232,.3);border-radius:20px;background:linear-gradient(115deg,rgba(0,217,232,.1),rgba(12,28,34,.92));color:inherit;text-decoration:none;transition:transform .18s ease,border-color .18s ease,background .18s ease;min-height:220px}
 .featured:hover{transform:translateY(-3px);border-color:rgba(0,217,232,.65);background:linear-gradient(115deg,rgba(0,217,232,.15),rgba(12,28,34,.96))}
 .number{align-self:start;color:rgba(0,217,232,.72);font-size:1.4rem;font-weight:900;letter-spacing:.06em}
 .cardBody{min-width:0;grid-column:1 / -1}
@@ -25,5 +26,4 @@
 .wikiLink{flex:none;display:inline-flex;align-items:center;gap:12px;padding:11px 16px;border:1px solid rgba(139,234,240,.22);border-radius:10px;color:#d9f7f8;text-decoration:none;font-size:.84rem}
 .wikiLink:hover{border-color:#00d9e8;color:#00d9e8}
 .footer{display:flex;justify-content:space-between;gap:12px;margin-top:30px;color:#648085;font-size:.76rem}
-@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){.cards{grid-template-columns:1fr}.page{padding:24px 14px 36px}.header{padding-bottom:30px}.back{margin-bottom:24px}.featured{grid-template-columns:38px minmax(0,1fr);gap:12px;padding:20px 17px}.icon{grid-column:2;grid-row:1;width:52px;height:52px;margin-bottom:4px}.number{font-size:1.1rem}.cardBody h3{font-size:1.12rem}.bottom{align-items:flex-start;flex-direction:column;padding:20px 17px}.footer{flex-direction:column}}
+@media(max-width:650px){.cards{grid-template-columns:1fr}.page{padding:24px 14px 36px}.header{padding-bottom:30px}.back{margin-bottom:24px}.featured{grid-template-columns:38px minmax(0,1fr);gap:12px;padding:20px 17px;min-height:0}.icon{grid-column:2;grid-row:1;width:52px;height:52px;margin-bottom:4px}.number{font-size:1.1rem}.cardBody h3{font-size:1.12rem}.bottom{align-items:flex-start;flex-direction:column;padding:20px 17px}.footer{flex-direction:column}}
