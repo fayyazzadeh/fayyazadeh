@@ -64,12 +64,12 @@ async function deriveKey(password: string, salt: Uint8Array) {
   const material = await crypto.subtle.importKey("raw", asBuffer(enc.encode(password)), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt: asBuffer(salt), iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-async function encryptBackup(sheetList: Sheet[], data: Record<string, RecordItem[]>, password: string) {
+async function encryptBackup(sheetList: Sheet[], data: Record<string, RecordItem[]>, password: string, companyName: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await deriveKey(password, salt);
-  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: asBuffer(iv) }, key, asBuffer(enc.encode(JSON.stringify({ version: 2, sheets: sheetList, data }))));
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: asBuffer(iv) }, key, asBuffer(enc.encode(JSON.stringify({ version: 2, companyName, sheets: sheetList, data }))));
   return new Blob([JSON.stringify({ format: "SECURE-ARCHIVE-V1", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: b64(salt), iv: b64(iv), ciphertext: b64(new Uint8Array(ciphertext)) }, null, 2)], { type: "application/json" });
 }
-async function decryptBackup(file: File, password: string): Promise<{ sheets: Sheet[]; data: Record<string, RecordItem[]> }> {
+async function decryptBackup(file: File, password: string): Promise<{ sheets: Sheet[]; data: Record<string, RecordItem[]>; companyName?: string }> {
   const envelope = JSON.parse(await file.text());
   if (envelope.format !== "SECURE-ARCHIVE-V1" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("فرمت فایل پشتیبان معتبر نیست.");
   const key = await deriveKey(password, unb64(envelope.salt));
@@ -79,12 +79,12 @@ async function decryptBackup(file: File, password: string): Promise<{ sheets: Sh
   if (parsed.version === 2 && Array.isArray(parsed.sheets)) {
     const validSheets: Sheet[] = parsed.sheets.filter((item: any) => item && typeof item.id === "string" && typeof item.name === "string").map((item: any) => ({ id: item.id, name: item.name, hint: typeof item.hint === "string" ? item.hint : "" }));
     if (!validSheets.length) throw new Error("فایل فاقد شیت معتبر است.");
-    return { sheets: validSheets, data: Object.fromEntries(validSheets.map(sheet => [sheet.id, Array.isArray(parsed.data[sheet.id]) ? parsed.data[sheet.id] : []])) };
+    return { sheets: validSheets, data: Object.fromEntries(validSheets.map(sheet => [sheet.id, Array.isArray(parsed.data[sheet.id]) ? parsed.data[sheet.id] : []])), companyName: typeof parsed.companyName === "string" ? parsed.companyName : undefined };
   }
   if (parsed.version === 1) {
     const legacySheets = LEGACY_SHEETS.filter(name => Array.isArray(parsed.data[name])).map((name, index) => ({ id: uid(), name, hint: index === 0 ? "اطلاعات بازیابی‌شده از نسخه قبلی" : "" }));
     if (!legacySheets.length) throw new Error("ساختار اطلاعات پشتیبان معتبر نیست.");
-    return { sheets: legacySheets, data: Object.fromEntries(legacySheets.map(sheet => [sheet.id, parsed.data[sheet.name]])) };
+    return { sheets: legacySheets, data: Object.fromEntries(legacySheets.map(sheet => [sheet.id, parsed.data[sheet.name]])), companyName: typeof parsed.companyName === "string" ? parsed.companyName : undefined };
   }
   throw new Error("نسخه ساختار پشتیبان پشتیبانی نمی‌شود.");
 }
@@ -132,7 +132,7 @@ export default function ServiceAccessClient() {
     if (choice === null) return;
     if (choice.trim() === "2") {
       if (!window.confirm("هشدار: تمام نام‌های کاربری و رمزهای عبور در فایل بدون رمزگذاری خوانا هستند. ادامه می‌دهی؟")) return;
-      const payload = JSON.stringify({ version: 2, sheets, data: records }, null, 2);
+      const payload = JSON.stringify({ version: 2, companyName, sheets, data: records }, null, 2);
       download(new Blob([payload], { type: "application/json;charset=utf-8" }), "ITAM-Service-Access-Plain.json"); setMessage("فایل JSON بدون رمزگذاری ساخته شد؛ آن را در محل امن نگهداری کن."); return;
     }
     if (choice.trim() !== "1") { setMessage("انتخاب نامعتبر است؛ عدد ۱ یا ۲ را وارد کن."); return; }
@@ -143,7 +143,7 @@ export default function ServiceAccessClient() {
     setBusy(true);
     try {
       const raw = JSON.parse(await importFile.text());
-      let incoming: { sheets: Sheet[]; data: Record<string, RecordItem[]> };
+      let incoming: { sheets: Sheet[]; data: Record<string, RecordItem[]>; companyName?: string };
       if (raw?.format === "SECURE-ARCHIVE-V1") {
         if (!importPassword) throw new Error("برای فایل رمزگذاری‌شده رمز اصلی لازم است.");
         incoming = await decryptBackup(importFile, importPassword);
@@ -152,7 +152,7 @@ export default function ServiceAccessClient() {
         if (raw?.version === 2 && Array.isArray(raw.sheets) && raw.data && typeof raw.data === "object") {
           const validSheets: Sheet[] = raw.sheets.filter((item: any) => item && typeof item.id === "string" && typeof item.name === "string").map((item: any) => ({ id: item.id, name: item.name, hint: typeof item.hint === "string" ? item.hint : "" }));
           if (!validSheets.length) throw new Error("فایل فاقد شیت معتبر است.");
-          incoming = { sheets: validSheets, data: Object.fromEntries(validSheets.map(sheet => [sheet.id, Array.isArray(raw.data[sheet.id]) ? raw.data[sheet.id] : []])) };
+          incoming = { sheets: validSheets, data: Object.fromEntries(validSheets.map(sheet => [sheet.id, Array.isArray(raw.data[sheet.id]) ? raw.data[sheet.id] : []])), companyName: typeof raw.companyName === "string" ? raw.companyName : undefined };
         } else if (raw?.version === 1 && raw.data && typeof raw.data === "object") {
           const legacy = LEGACY_SHEETS.filter(name => Array.isArray(raw.data[name])).map((name, index) => ({ id: uid(), name, hint: index === 0 ? "اطلاعات بازیابی‌شده از نسخه قبلی" : "" }));
           if (!legacy.length) throw new Error("ساختار نسخه قدیمی معتبر نیست.");
@@ -160,13 +160,13 @@ export default function ServiceAccessClient() {
         } else throw new Error("ساختار فایل پشتیبان پشتیبانی نمی‌شود.");
       }
       if (!window.confirm("شیت‌ها و اطلاعات فعلی با محتوای فایل پشتیبان جایگزین شوند؟")) return;
-      setSheets(incoming.sheets); setRecords(incoming.data); setActiveSheetId(incoming.sheets[0].id); setActiveId(""); setMessage("فایل با موفقیت بازیابی شد."); setImportFile(null);
+      setSheets(incoming.sheets); setRecords(incoming.data); setActiveSheetId(incoming.sheets[0].id); setActiveId(""); if (incoming.companyName !== undefined) setCompanyName(incoming.companyName); setMessage("فایل با موفقیت بازیابی شد."); setImportFile(null);
     } catch { setMessage("رمز اشتباه است یا فایل پشتیبان نامعتبر/دستکاری‌شده است؛ هیچ اطلاعاتی بازیابی نشد."); }
     finally { setBusy(false); setImportPassword(""); }
   }
   async function exportEncrypted() {
     if (password.length < 14 || password !== confirmPassword) { setMessage("رمز اصلی باید حداقل ۱۴ کاراکتر باشد و تکرار آن دقیقاً یکسان باشد."); return; }
-    setBusy(true); try { download(await encryptBackup(sheets, records, password), "ITAM-Service-Access-Encrypted.json"); setMessage("پشتیبان رمزگذاری‌شده ساخته شد. رمز اصلی را جدا از فایل نگهداری کن."); setPassword(""); setConfirmPassword(""); } catch { setMessage("ساخت فایل رمزگذاری‌شده ناموفق بود."); } finally { setBusy(false); }
+    setBusy(true); try { download(await encryptBackup(sheets, records, password, companyName), "ITAM-Service-Access-Encrypted.json"); setMessage("پشتیبان رمزگذاری‌شده ساخته شد. رمز اصلی را جدا از فایل نگهداری کن."); setPassword(""); setConfirmPassword(""); } catch { setMessage("ساخت فایل رمزگذاری‌شده ناموفق بود."); } finally { setBusy(false); }
   }
   async function importEncrypted() {
     if (!importFile) { setMessage("ابتدا فایل پشتیبان JSON را انتخاب کن."); return; }
