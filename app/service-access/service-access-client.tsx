@@ -19,6 +19,7 @@ const SHEETS: Sheet[] = [
 const uid = () => crypto.randomUUID();
 const emptyRecord = (): RecordItem => ({ id: uid(), name: "", address: "", url: "", ip: "", owner: "", notes: "", accounts: [{ id: uid(), username: "", password: "", role: "", notes: "" }] });
 const enc = new TextEncoder();
+const asBuffer = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer as ArrayBuffer;
 const dec = new TextDecoder();
 const b64 = (bytes: Uint8Array) => btoa(Array.from(bytes, x => String.fromCharCode(x)).join(""));
 const unb64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
@@ -41,7 +42,7 @@ function zipStore(files: { name: string; data: string }[]) {
   }
   const centralSize = central.reduce((n, a) => n + a.length, 0);
   const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(centralSize), ...u32(offset), ...u16(0)]);
-  return new Blob([...chunks, ...central, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  return new Blob([...chunks.map(asBuffer), ...central.map(asBuffer), asBuffer(end)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 function makeXlsx(data: Record<string, RecordItem[]>) {
   const files: { name: string; data: string }[] = [];
@@ -67,19 +68,19 @@ function download(blob: Blob, name: string) {
   a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 async function deriveKey(password: string, salt: Uint8Array) {
-  const material = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  const material = await crypto.subtle.importKey("raw", asBuffer(enc.encode(password)), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: asBuffer(salt), iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 async function encryptBackup(data: Record<string, RecordItem[]>, password: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await deriveKey(password, salt);
-  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify({ version: 1, data })));
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv: asBuffer(iv) }, key, asBuffer(enc.encode(JSON.stringify({ version: 1, data }))));
   return new Blob([JSON.stringify({ format: "ITAM-ENCRYPTED-BACKUP", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: b64(salt), iv: b64(iv), ciphertext: b64(new Uint8Array(ciphertext)) }, null, 2)], { type: "application/json" });
 }
 async function decryptBackup(file: File, password: string): Promise<Record<string, RecordItem[]>> {
   const envelope = JSON.parse(await file.text());
   if (envelope.format !== "ITAM-ENCRYPTED-BACKUP" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("فرمت فایل پشتیبان معتبر نیست.");
   const key = await deriveKey(password, unb64(envelope.salt));
-  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(envelope.iv) }, key, unb64(envelope.ciphertext));
+  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: asBuffer(unb64(envelope.iv)) }, key, asBuffer(unb64(envelope.ciphertext)));
   const parsed = JSON.parse(dec.decode(clear));
   if (parsed.version !== 1 || !parsed.data || typeof parsed.data !== "object") throw new Error("ساختار اطلاعات پشتیبان معتبر نیست.");
   return Object.fromEntries(SHEETS.map(s => [s.name, Array.isArray(parsed.data[s.name]) ? parsed.data[s.name] : []]));
