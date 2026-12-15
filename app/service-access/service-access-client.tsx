@@ -189,6 +189,7 @@ export default function ServiceAccessClient() {
     }
   }
   return <main className={styles.page} dir="rtl">
+    <section className={styles.companyPanel}><div><span className={styles.eyebrow}>COMPANY / ORGANIZATION</span><h2>ابتدا نام شرکت را مشخص کن</h2><p>نام شرکت برای شناسایی مجموعه اطلاعات ثبت‌شده استفاده می‌شود.</p></div><label className={styles.companyInput}><span>نام شرکت / سازمان</span><input value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="مثلاً شرکت X یا شرکت Y" maxLength={100}/></label></section>
     <div className={styles.shell}>
       <a className={styles.back} href="/asset-management">← بازگشت به مرکز مدیریت IT</a>
       <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>شیت‌های دلخواه بساز، نام‌گذاری کن و برای هر سرویس چند حساب کاربری مستقل ثبت کن.</p></header>
