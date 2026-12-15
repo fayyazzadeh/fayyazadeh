@@ -197,6 +197,10 @@ export default function AssetManagementClient() {
       setSystemSearch("");
       setPrinterSearch("");
       setBackupPreview(null);
+      setBackupPassword("");
+      setBackupPasswordConfirm("");
+      setImportPassword("");
+      setImportFile(null);
     };
     const resetIdleTimer = () => {
       window.clearTimeout(idleTimer);
@@ -311,6 +315,8 @@ export default function AssetManagementClient() {
         window.alert("رمز اشتباه است یا فایل پشتیبان نامعتبر/دستکاری‌شده است؛ هیچ اطلاعاتی بازیابی نشد.");
       } finally {
         event.target.value = "";
+        setImportPassword("");
+        setImportFile(null);
       }
     };
     reader.readAsText(file, "utf-8");
