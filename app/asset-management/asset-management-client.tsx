@@ -115,7 +115,7 @@ async function decryptItamJson(envelope: any, password: string) {
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: backupArrayBuffer(iv) }, key, backupArrayBuffer(backupUnbase64(envelope.ciphertext)));
   return JSON.parse(backupDecoder.decode(clear));
 }
-async function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
+async function downloadJson(data: Asset[], printers:Printer[], companyName: string, password: string, confirmPassword: string) {
   const trimmedCompanyName = companyName.trim();
   if (!trimmedCompanyName) { window.alert("ابتدا نام شرکت را وارد کنید تا فایل پشتیبان با نام صحیح ذخیره شود."); return; }
   let filename: string;
@@ -126,11 +126,8 @@ async function downloadJson(data: Asset[], printers:Printer[], companyName: stri
   try {
     let output = payload;
     if (choice.trim() === "1") {
-      const password = window.prompt("رمز اصلی حداقل ۱۴ کاراکتری وارد کن. آن را جدا از فایل نگهداری کن.");
-      if (!password) return;
-      if (password.length < 14) { window.alert("رمز اصلی باید حداقل ۱۴ کاراکتر باشد."); return; }
-      const confirmation = window.prompt("رمز اصلی را برای تأیید دوباره وارد کن.");
-      if (password !== confirmation) { window.alert("رمزهای واردشده یکسان نیستند. فایل ساخته نشد."); return; }
+      if (!password || password.length < 14) { window.alert("رمز اصلی باید حداقل ۱۴ کاراکتر باشد."); return; }
+      if (password !== confirmPassword) { window.alert("رمزهای واردشده یکسان نیستند. فایل ساخته نشد."); return; }
       const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
       const key = await backupKey(password, salt);
       const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: backupArrayBuffer(iv) }, key, backupArrayBuffer(backupEncoder.encode(payload)));
@@ -169,6 +166,10 @@ export default function AssetManagementClient() {
   const [draggedItem, setDraggedItem] = useState<{ kind: "systems" | "printers"; id: string } | null>(null);
   const [activeId, setActiveId] = useState("");
   const [backupPreview, setBackupPreview] = useState<ReturnType<typeof prepareBackupImport> | null>(null);
+  const [backupPassword, setBackupPassword] = useState("");
+  const [backupPasswordConfirm, setBackupPasswordConfirm] = useState("");
+  const [importPassword, setImportPassword] = useState("");
+  const [importFile, setImportFile] = useState<File | null>(null);
 
 
   useEffect(() => {
@@ -290,7 +291,7 @@ export default function AssetManagementClient() {
     setActiveTab("systems");
   }
 
-  function importBackup(event: ChangeEvent<HTMLInputElement>) {
+  function importBackup(event: ChangeEvent<HTMLInputElement>, importPassword: string) {
     const file = event.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -298,9 +299,8 @@ export default function AssetManagementClient() {
       try {
         let parsed = JSON.parse(String(reader.result));
         if (parsed?.format === "SECURE-ARCHIVE-V1") {
-          const password = window.prompt("رمز اصلی فایل پشتیبان را وارد کن.");
-          if (!password) return;
-          parsed = await decryptItamJson(parsed, password);
+          if (!importPassword) { window.alert("برای بازیابی فایل رمزگذاری‌شده، رمز اصلی را در کادر وارد کن."); return; }
+          parsed = await decryptItamJson(parsed, importPassword);
         } else if (!window.confirm("این فایل پشتیبان قدیمی و بدون رمزگذاری است. محتوای آن می‌تواند برای هر کسی که فایل را داشته باشد خوانا باشد. فقط در صورت اعتماد به فایل ادامه بده. بازیابی شود؟")) {
           return;
         }
@@ -542,12 +542,20 @@ export default function AssetManagementClient() {
       </div>
 
       <section className={styles.security} aria-label="خروجی و پشتیبان‌گیری">
-        <h2>خروجی و پشتیبان‌گیری اطلاعات</h2>
-        <p>برای نگهداری اطلاعات ثبت‌شده، می‌توانی فایل پشتیبان JSON یا گزارش Excel تهیه کنی. فایل JSON امکان رمزگذاری دارد؛ فایل Excel برای مشاهده و گزارش‌گیری است و اطلاعات آن به‌صورت خوانا ذخیره می‌شود.</p>
-        <div className={styles.exportActions}>
-          <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>ساخت پشتیبان JSON</button>
-          <button type="button" className={styles.exportSecondary} onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
+        <h2>پشتیبان‌گیری و بازیابی JSON</h2>
+        <p>در زمان خروجی می‌توانی فایل رمزگذاری‌شده یا بدون رمزگذاری بسازی. نسخه رمزگذاری‌شده با AES-256-GCM محافظت می‌شود. بازیابی فایل‌های رمزگذاری‌شده و بدون رمزگذاری پشتیبانی می‌شود.</p>
+        <div className={styles.fields}>
+          <label><span>رمز اصلی فایل (برای خروجی رمزگذاری‌شده، حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={backupPassword} onChange={event => setBackupPassword(event.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد" /></label>
+          <label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={backupPasswordConfirm} onChange={event => setBackupPasswordConfirm(event.target.value)} placeholder="تکرار رمز" /></label>
         </div>
+        <button type="button" disabled={!assets.length && !printers.length} onClick={() => downloadJson(assets, printers, companyName, backupPassword, backupPasswordConfirm)}>ساخت پشتیبان JSON</button>
+        <div className={styles.import}>
+          <label><span>رمز اصلی (فقط برای فایل رمزگذاری‌شده)</span><input type="password" autoComplete="current-password" value={importPassword} onChange={event => setImportPassword(event.target.value)} placeholder="رمز فایل پشتیبان" /></label>
+          <label className={styles.file}>انتخاب فایل پشتیبان JSON<input type="file" id="itam-backup-file" accept=".json,application/json" onChange={event => setImportFile(event.target.files?.[0] || null)} /></label>
+          <span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span>
+          <button type="button" disabled={!importFile} onClick={() => { const input = document.getElementById("itam-backup-file") as HTMLInputElement | null; if (!input) return; importBackup({ target: input } as unknown as ChangeEvent<HTMLInputElement>, importPassword); }}>بازیابی اطلاعات از فایل</button>
+        </div>
+        <div className={styles.exportActions}><button type="button" className={styles.exportSecondary} onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button></div>
       </section>
 
       <div className={styles.printRoot}>
