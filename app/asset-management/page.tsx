@@ -28,9 +28,9 @@ export default function ITServicesPage() {
         <section className={styles.section} aria-labelledby="tools-title">
           <div className={styles.sectionHead}>
             <div><span className={styles.kicker}>TOOLS & SYSTEMS</span><h2 id="tools-title">ابزارها و سامانه‌ها</h2></div>
-            <span className={styles.count}>۳ بخش</span>
+            <span className={styles.count}>۴ بخش</span>
           </div>
-          <div className={styles.cards}>
+          <div className={styles.cards}>\n            <Link className={styles.featured} href="/service-access">\n              <div className={styles.number}>04</div>\n              <div className={styles.cardBody}>\n                <span className={styles.status}>ابزار جدید</span>\n                <h3>مدیریت سرویس‌ها و دسترسی‌ها</h3>\n                <p>ثبت سرویس‌ها و پنل‌ها، مدیریت چند حساب کاربری برای هر سرویس، توضیحات مستقل و خروجی Excel با تمام شیت‌ها؛ همراه با پشتیبان JSON رمزگذاری‌شده.</p>\n                <span className={styles.action}>ورود به فرم‌ها <b aria-hidden="true">←</b></span>\n              </div>\n              <div className={styles.icon} aria-hidden="true">🔐</div>\n            </Link>
             <Link className={styles.featured} href="/itam">
               <div className={styles.number}>01</div>
               <div className={styles.cardBody}>
