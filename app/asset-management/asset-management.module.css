@@ -143,3 +143,14 @@
 .backupPreviewStats strong{color:#00d9e8;font-size:1rem}
 .backupPreviewNotice{padding:10px 12px;border-right:3px solid #d97706;border-radius:7px;background:rgba(120,53,15,.2);color:#ffedd5!important}
 .backupPreview>.primary{border:0;border-radius:9px;padding:10px 15px;background:#00d9e8;color:#041013;font:inherit;font-weight:800;cursor:pointer}
+
+
+/* Backup/export card: visual treatment aligned with Service Access security panel. */
+.security{max-width:1240px;margin:18px auto;padding:20px;border:1px solid rgba(0,217,232,.2);border-radius:16px;background:rgba(12,28,34,.78);color:#eafbfc}
+.security h2{margin:0;font-size:1.05rem}
+.security p{margin:8px 0 14px;color:#9bb4b8;font-size:.84rem;line-height:2}
+.exportActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.exportActions button{border:1px solid rgba(0,217,232,.3);background:#00d9e8;color:#061316;font:inherit;font-size:.84rem;font-weight:800;border-radius:10px;padding:10px 15px;cursor:pointer}
+.exportActions .exportSecondary{background:rgba(0,217,232,.09);color:#eafbfc}
+.exportActions button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){.exportActions button{flex:1}}
