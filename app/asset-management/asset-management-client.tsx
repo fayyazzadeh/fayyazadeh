@@ -99,28 +99,43 @@ function newAsset(): Asset {
 function newPrinter(): Printer {
  return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notesEnabled:false,notes:""};
 }
-function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
+const backupEncoder = new TextEncoder();
+const backupDecoder = new TextDecoder();
+const backupArrayBuffer = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer as ArrayBuffer;
+const backupBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, value => String.fromCharCode(value)).join(""));
+const backupUnbase64 = (value: string) => Uint8Array.from(atob(value), character => character.charCodeAt(0));
+async function backupKey(password: string, salt: Uint8Array) {
+  const material = await crypto.subtle.importKey("raw", backupArrayBuffer(backupEncoder.encode(password)), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: backupArrayBuffer(salt), iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function decryptItamJson(envelope: any, password: string) {
+  if (envelope.format !== "ITAM-ENCRYPTED-BACKUP" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("Invalid encrypted backup");
+  const salt = backupUnbase64(envelope.salt), iv = backupUnbase64(envelope.iv);
+  const key = await backupKey(password, salt);
+  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: backupArrayBuffer(iv) }, key, backupArrayBuffer(backupUnbase64(envelope.ciphertext)));
+  return JSON.parse(backupDecoder.decode(clear));
+}
+async function downloadJson(data: Asset[], printers:Printer[], companyName: string) {
   const trimmedCompanyName = companyName.trim();
-  if (!trimmedCompanyName) {
-    window.alert("ابتدا نام شرکت را وارد کنید تا فایل پشتیبان با نام صحیح ذخیره شود.");
-    return;
-  }
+  if (!trimmedCompanyName) { window.alert("ابتدا نام شرکت را وارد کنید تا فایل پشتیبان با نام صحیح ذخیره شود."); return; }
   let filename: string;
+  try { filename = createBackupFilename(trimmedCompanyName); }
+  catch { window.alert("نام شرکت برای ساخت نام فایل معتبر نیست."); return; }
+  const password = window.prompt("برای رمزگذاری فایل JSON یک رمز اصلی حداقل ۱۴ کاراکتری وارد کن. این رمز را جداگانه و امن نگهداری کن.");
+  if (!password) return;
+  if (password.length < 14) { window.alert("رمز اصلی باید حداقل ۱۴ کاراکتر باشد."); return; }
+  const confirmation = window.prompt("رمز اصلی را برای تأیید دوباره وارد کن.");
+  if (password !== confirmation) { window.alert("رمزهای واردشده یکسان نیستند. فایل ساخته نشد."); return; }
   try {
-    filename = createBackupFilename(trimmedCompanyName);
-  } catch {
-    window.alert("نام شرکت برای ساخت نام فایل معتبر نیست.");
-    return;
-  }
-  const blob = new Blob([JSON.stringify({ version: 3, companyName: trimmedCompanyName, assets: data, printers }, null, 2)], {
-    type: "application/json;charset=utf-8",
-  });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  URL.revokeObjectURL(url);
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await backupKey(password, salt);
+    const payload = backupEncoder.encode(JSON.stringify({ version: 3, companyName: trimmedCompanyName, assets: data, printers }));
+    const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: backupArrayBuffer(iv) }, key, backupArrayBuffer(payload));
+    const envelope = { format: "ITAM-ENCRYPTED-BACKUP", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: backupBase64(salt), iv: backupBase64(iv), ciphertext: backupBase64(new Uint8Array(encrypted)) };
+    const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob), anchor = document.createElement("a");
+    anchor.href = url; anchor.download = filename; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch { window.alert("رمزگذاری فایل پشتیبان ناموفق بود؛ فایل ساخته نشد."); }
 }
 
 function downloadExcel(assets: Asset[], printers: Printer[], companyName: string) {
@@ -273,14 +288,21 @@ export default function AssetManagementClient() {
     const file = event.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
-        const parsed = JSON.parse(String(reader.result));
+        let parsed = JSON.parse(String(reader.result));
+        if (parsed?.format === "ITAM-ENCRYPTED-BACKUP") {
+          const password = window.prompt("رمز اصلی فایل پشتیبان را وارد کن.");
+          if (!password) return;
+          parsed = await decryptItamJson(parsed, password);
+        } else if (!window.confirm("این فایل پشتیبان قدیمی و بدون رمزگذاری است. محتوای آن می‌تواند برای هر کسی که فایل را داشته باشد خوانا باشد. فقط در صورت اعتماد به فایل ادامه بده. بازیابی شود؟")) {
+          return;
+        }
         const prepared = prepareBackupImport(parsed) as ReturnType<typeof prepareBackupImport>;
         setBackupPreview(prepared);
       } catch {
         setBackupPreview(null);
-        window.alert("فایل پشتیبان معتبر نیست یا ساختار آن قابل شناسایی نیست.");
+        window.alert("رمز اشتباه است یا فایل پشتیبان نامعتبر/دستکاری‌شده است؛ هیچ اطلاعاتی بازیابی نشد.");
       } finally {
         event.target.value = "";
       }
