@@ -331,7 +331,7 @@ export default function AssetManagementClient() {
   return (
     <main className={styles.app}>
       <div className={styles.top}>
-        <a className={styles.back} href="/" onClick={(event) => { if (!window.confirm("با خروج از ITAM، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON بگیرید. خارج می‌شوید؟")) event.preventDefault(); }}>← بازگشت به سایت</a>
+        <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از ITAM، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیرید. خارج می‌شوید؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
         <span className={styles.eyebrow}>IT OPERATIONS / INVENTORY</span>
         <h1>مدیریت دارایی‌های IT</h1>
         <p>ثبت مشخصات سخت‌افزاری سیستم‌ها و تهیه برگه شناسنامه فنی قابل چاپ</p>
