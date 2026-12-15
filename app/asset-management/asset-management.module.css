@@ -146,7 +146,7 @@
 
 
 /* Backup/export card: visual treatment aligned with Service Access security panel. */
-.security{max-width:1240px;margin:18px auto;padding:20px;border:1px solid rgba(0,217,232,.2);border-radius:16px;background:rgba(12,28,34,.78);color:#eafbfc}
+.security{padding:20px;border:1px solid rgba(0,217,232,.2);border-radius:16px;background:rgba(12,28,34,.78);margin:18px 0;color:#eafbfc}
 .security h2{margin:0;font-size:1.05rem}
 .security p{margin:8px 0 14px;color:#9bb4b8;font-size:.84rem;line-height:2}
 .exportActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
