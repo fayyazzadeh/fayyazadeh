@@ -190,7 +190,7 @@ export default function ServiceAccessClient() {
   }
   return <main className={styles.page} dir="rtl">
     <div className={styles.shell}>
-      <a className={styles.back} href="/" onClick={(event) => { if (!window.confirm("با خروج از مدیریت سرویس‌ها، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON بگیر. خارج می‌شوی؟")) event.preventDefault(); }}>← بازگشت به سایت</a>
+      <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از مدیریت سرویس‌ها، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیر. خارج می‌شوی؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
       <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>شیت‌های دلخواه بساز، نام‌گذاری کن و برای هر سرویس چند حساب کاربری مستقل ثبت کن.</p></header>
       <div className={styles.notice} style={{ textAlign: "center", padding: "16px 20px", border: "2px solid #d97706", borderRadius: "12px", background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)", boxShadow: "0 4px 14px rgba(180, 83, 9, 0.10)", lineHeight: 1.9 }}>
         <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#92400e", marginBottom: "6px" }}>⚠️ نکته مهم درباره امنیت و نگهداری اطلاعات</div>
