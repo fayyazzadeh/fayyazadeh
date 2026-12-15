@@ -1,0 +1,146 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import styles from "./service-access.module.css";
+
+type Account = { id: string; username: string; password: string; role: string; notes: string };
+type RecordItem = { id: string; name: string; address: string; url: string; ip: string; owner: string; notes: string; accounts: Account[] };
+type Sheet = { name: string; hint: string };
+const SHEETS: Sheet[] = [
+  { name: "اطلاعات مربوط به سرویس‌های اصلی", hint: "سرویس‌ها و پنل‌های مدیریتی اصلی سازمان" },
+  { name: "ماهان ویپ", hint: "اطلاعات سامانه تلفنی و پنل VoIP" },
+  { name: "سرویس های مالی", hint: "نرم‌افزارها و سرویس‌های مالی و حسابداری" },
+  { name: "مشخصات سرویس های سایت", hint: "وب‌سایت‌ها، هاست، دامنه و پنل‌های مرتبط" },
+  { name: "اطلاعات مربوط به ایمیل ها", hint: "سرویس ایمیل و صندوق‌های پستی سازمانی" },
+  { name: "مشخصات اینترنت دفتر و کارگاه", hint: "اطلاعات سرویس‌دهنده و اتصال اینترنت" },
+  { name: "سرویس های داخلی شبکه", hint: "سرویس‌های داخلی، سرورها و تجهیزات شبکه" },
+  { name: "صفحات اجتماعی", hint: "شبکه‌های اجتماعی و حساب‌های سازمانی" },
+];
+const uid = () => crypto.randomUUID();
+const emptyRecord = (): RecordItem => ({ id: uid(), name: "", address: "", url: "", ip: "", owner: "", notes: "", accounts: [{ id: uid(), username: "", password: "", role: "", notes: "" }] });
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const b64 = (bytes: Uint8Array) => btoa(Array.from(bytes, x => String.fromCharCode(x)).join(""));
+const unb64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+const xml = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+function crc32(data: Uint8Array) {
+  let crc = -1;
+  for (const byte of data) { crc ^= byte; for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (-(crc & 1) & 0xedb88320); }
+  return (crc ^ -1) >>> 0;
+}
+function zipStore(files: { name: string; data: string }[]) {
+  const chunks: Uint8Array[] = [], central: Uint8Array[] = []; let offset = 0;
+  const u16 = (n: number) => [n & 255, (n >>> 8) & 255];
+  const u32 = (n: number) => [...u16(n), ...u16(n >>> 16)];
+  for (const file of files) {
+    const name = enc.encode(file.name), data = enc.encode(file.data), crc = crc32(data);
+    const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...name, ...data]);
+    chunks.push(local);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...name]));
+    offset += local.length;
+  }
+  const centralSize = central.reduce((n, a) => n + a.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(centralSize), ...u32(offset), ...u16(0)]);
+  return new Blob([...chunks, ...central, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function makeXlsx(data: Record<string, RecordItem[]>) {
+  const files: { name: string; data: string }[] = [];
+  const sheets = SHEETS.map((sheet, index) => {
+    const records = data[sheet.name] || [];
+    const rows: unknown[][] = [["ردیف", "نام سرویس / سامانه", "محل استقرار / شرکت", "آدرس لینک مربوطه", "IP", "مسئول / مالک سرویس", "نام کاربری", "رمز عبور", "سطح دسترسی", "توضیحات حساب", "توضیحات سرویس"]];
+    records.forEach((item, i) => {
+      const accounts = item.accounts.length ? item.accounts : [{ username: "", password: "", role: "", notes: "" }];
+      accounts.forEach(account => rows.push([i + 1, item.name, item.address, item.url, item.ip, item.owner, account.username, account.password, account.role, account.notes, item.notes]));
+    });
+    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="22"/><cols><col min="1" max="1" width="8" customWidth="1"/><col min="2" max="11" width="24" customWidth="1"/></cols><sheetData>${rows.map((row, ri) => `<row r="${ri + 1}">${row.map((v, ci) => { const ref = `${String.fromCharCode(65 + ci)}${ri + 1}`; return typeof v === "number" ? `<c r="${ref}" t="n"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr" s="${ri === 0 ? 1 : 0}"><is><t xml:space="preserve">${xml(v)}</t></is></c>`; }).join("")}</row>`).join("")}</sheetData><autoFilter ref="A1:K${Math.max(1, rows.length)}"/></worksheet>`;
+    files.push({ name: `xl/worksheets/sheet${index + 1}.xml`, data: sheetXml });
+    return `<sheet name="${xml(sheet.name)}" sheetId="${index + 1}" r:id="rId${index + 1}"/>`;
+  });
+  files.unshift({ name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.join("")}</sheets></workbook>` });
+  files.unshift({ name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${SHEETS.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}</Relationships>` });
+  files.unshift({ name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` });
+  files.unshift({ name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${SHEETS.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` });
+  return zipStore(files);
+}
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function deriveKey(password: string, salt: Uint8Array) {
+  const material = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function encryptBackup(data: Record<string, RecordItem[]>, password: string) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), key = await deriveKey(password, salt);
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify({ version: 1, data })));
+  return new Blob([JSON.stringify({ format: "ITAM-ENCRYPTED-BACKUP", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: b64(salt), iv: b64(iv), ciphertext: b64(new Uint8Array(ciphertext)) }, null, 2)], { type: "application/json" });
+}
+async function decryptBackup(file: File, password: string): Promise<Record<string, RecordItem[]>> {
+  const envelope = JSON.parse(await file.text());
+  if (envelope.format !== "ITAM-ENCRYPTED-BACKUP" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("فرمت فایل پشتیبان معتبر نیست.");
+  const key = await deriveKey(password, unb64(envelope.salt));
+  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(envelope.iv) }, key, unb64(envelope.ciphertext));
+  const parsed = JSON.parse(dec.decode(clear));
+  if (parsed.version !== 1 || !parsed.data || typeof parsed.data !== "object") throw new Error("ساختار اطلاعات پشتیبان معتبر نیست.");
+  return Object.fromEntries(SHEETS.map(s => [s.name, Array.isArray(parsed.data[s.name]) ? parsed.data[s.name] : []]));
+}
+export default function ServiceAccessClient() {
+  const [activeSheet, setActiveSheet] = useState(SHEETS[0].name);
+  const [records, setRecords] = useState<Record<string, RecordItem[]>>(() => Object.fromEntries(SHEETS.map(s => [s.name, []])));
+  const [activeId, setActiveId] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [importPassword, setImportPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const current = records[activeSheet] || [];
+  const active = current.find(x => x.id === activeId) || null;
+  const total = useMemo(() => Object.values(records).reduce((n, rows) => n + rows.length, 0), [records]);
+  function patchRecord(id: string, patch: Partial<RecordItem>) { setRecords(old => ({ ...old, [activeSheet]: old[activeSheet].map(x => x.id === id ? { ...x, ...patch } : x) })); }
+  function addRecord() { const item = emptyRecord(); setRecords(old => ({ ...old, [activeSheet]: [...old[activeSheet], item] })); setActiveId(item.id); setMessage(""); }
+  function removeRecord(id: string) { if (!window.confirm("این سرویس و تمام حساب‌های ثبت‌شده برای آن حذف شود؟")) return; setRecords(old => ({ ...old, [activeSheet]: old[activeSheet].filter(x => x.id !== id) })); if (activeId === id) setActiveId(""); }
+  function addAccount() { if (active) patchRecord(active.id, { accounts: [...active.accounts, { id: uid(), username: "", password: "", role: "", notes: "" }] }); }
+  function patchAccount(id: string, patch: Partial<Account>) { if (active) patchRecord(active.id, { accounts: active.accounts.map(a => a.id === id ? { ...a, ...patch } : a) }); }
+  function removeAccount(id: string) { if (active) patchRecord(active.id, { accounts: active.accounts.filter(a => a.id !== id) }); }
+  async function exportEncrypted() {
+    if (password.length < 14 || password !== confirmPassword) { setMessage("رمز اصلی باید حداقل ۱۴ کاراکتر باشد و تکرار آن دقیقاً یکسان باشد."); return; }
+    setBusy(true); try { download(await encryptBackup(records, password), "ITAM-Service-Access-Encrypted.json"); setMessage("پشتیبان رمزگذاری‌شده ساخته شد. رمز اصلی را جدا از فایل نگهداری کن."); setPassword(""); setConfirmPassword(""); } catch { setMessage("ساخت فایل رمزگذاری‌شده ناموفق بود."); } finally { setBusy(false); }
+  }
+  async function importEncrypted(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]; if (!file) return;
+    if (!importPassword) { setMessage("برای بازیابی، رمز اصلی فایل را وارد کن."); event.target.value = ""; return; }
+    setBusy(true); try { const incoming = await decryptBackup(file, importPassword); if (!window.confirm("اطلاعات فعلی این بخش با محتوای فایل جایگزین شود؟")) return; setRecords(incoming); setActiveSheet(SHEETS[0].name); setActiveId(""); setMessage("فایل با موفقیت رمزگشایی و بازیابی شد."); } catch { setMessage("رمز اشتباه است یا فایل دستکاری‌شده/نامعتبر است؛ هیچ اطلاعاتی بازیابی نشد."); } finally { setBusy(false); event.target.value = ""; setImportPassword(""); }
+  }
+  return <main className={styles.page} dir="rtl">
+    <div className={styles.shell}>
+      <a className={styles.back} href="/asset-management">← بازگشت به مرکز مدیریت IT</a>
+      <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>ثبت سرویس‌ها، پنل‌ها و حساب‌های کاربری سازمان در هشت دسته‌بندی؛ هر سرویس می‌تواند چندین حساب کاربری مستقل داشته باشد.</p></header>
+      <section className={styles.notice}><strong>حریم خصوصی و امنیت</strong><p>اطلاعات فقط در حافظه موقت همین صفحه نگهداری می‌شود و به سرور یا حافظه دائمی مرورگر ارسال نمی‌شود. با بستن یا بارگذاری مجدد صفحه، اطلاعات ثبت‌نشده از بین می‌رود. برای نگهداری، از پشتیبان رمزگذاری‌شده استفاده کن.</p></section>
+      <section className={styles.toolbar}><div><b>{total.toLocaleString("fa-IR")}</b><span> سرویس ثبت‌شده</span></div><button onClick={addRecord}>＋ افزودن سرویس در این شیت</button><button className={styles.export} onClick={() => download(makeXlsx(records), "ITAM-Service-Access.xlsx")}>خروجی Excel با تمام شیت‌ها</button></section>
+      <nav className={styles.tabs}>{SHEETS.map((sheet, i) => <button key={sheet.name} className={activeSheet === sheet.name ? styles.selectedTab : ""} onClick={() => { setActiveSheet(sheet.name); setActiveId(""); }}>{String(i + 1).padStart(2, "0")} · {sheet.name}</button>)}</nav>
+      <div className={styles.workspace}>
+        <aside className={styles.sidebar}><h2>{activeSheet}</h2><p>{SHEETS.find(s => s.name === activeSheet)?.hint}</p>{current.length === 0 ? <div className={styles.empty}>هنوز سرویسی در این شیت ثبت نشده است.</div> : current.map((item, i) => <button key={item.id} className={activeId === item.id ? styles.activeRow : styles.row} onClick={() => setActiveId(item.id)}><span>{String(i + 1).padStart(2, "0")}</span>{item.name || "سرویس بدون نام"}<small>{item.accounts.length} حساب</small></button>)}</aside>
+        <section className={styles.editor}>{active ? <>
+          <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>SERVICE PROFILE</span><h2>مشخصات سرویس</h2></div><button className={styles.danger} onClick={() => removeRecord(active.id)}>حذف سرویس</button></div>
+          <div className={styles.fields}>
+            <label><span>نام سرویس / سامانه</span><input value={active.name} onChange={e => patchRecord(active.id, { name: e.target.value })} placeholder="مثلاً اتوماسیون اداری یا پنل هاست"/></label>
+            <label><span>محل استقرار / شرکت</span><input value={active.address} onChange={e => patchRecord(active.id, { address: e.target.value })} placeholder="دفتر، کارگاه، دیتاسنتر یا نام شرکت"/></label>
+            <label><span>آدرس لینک مربوطه</span><input dir="ltr" value={active.url} onChange={e => patchRecord(active.id, { url: e.target.value })} placeholder="https://..."/></label>
+            <label><span>IP</span><input dir="ltr" value={active.ip} onChange={e => patchRecord(active.id, { ip: e.target.value })} placeholder="192.168.1.10"/></label>
+            <label><span>مسئول / مالک سرویس</span><input value={active.owner} onChange={e => patchRecord(active.id, { owner: e.target.value })} placeholder="نام شخص یا واحد سازمانی"/></label>
+            <label className={styles.full}><span>توضیحات سرویس</span><textarea rows={3} value={active.notes} onChange={e => patchRecord(active.id, { notes: e.target.value })} placeholder="توضیحات، وابستگی‌ها، تمدید، نکات فنی و..."/></label>
+          </div>
+          <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>ACCOUNTS / CREDENTIALS</span><h2>حساب‌های کاربری این سرویس ({active.accounts.length})</h2></div><button onClick={addAccount}>＋ افزودن حساب</button></div>
+          {active.accounts.map((account, i) => <article className={styles.account} key={account.id}><div className={styles.accountHead}><b>حساب شماره {i + 1}</b>{active.accounts.length > 1 && <button className={styles.danger} onClick={() => removeAccount(account.id)}>حذف حساب</button>}</div><div className={styles.fields}>
+            <label><span>Username</span><input dir="ltr" autoComplete="off" value={account.username} onChange={e => patchAccount(account.id, { username: e.target.value })} placeholder="username"/></label>
+            <label><span>Password</span><input dir="ltr" autoComplete="new-password" type="password" value={account.password} onChange={e => patchAccount(account.id, { password: e.target.value })} placeholder="رمز عبور"/></label>
+            <label><span>سطح دسترسی</span><input value={account.role} onChange={e => patchAccount(account.id, { role: e.target.value })} placeholder="مدیر، کاربر، فقط مشاهده و..."/></label>
+            <label><span>توضیحات حساب</span><input value={account.notes} onChange={e => patchAccount(account.id, { notes: e.target.value })} placeholder="کاربرد این حساب، مالک، محدودیت‌ها و..."/></label>
+          </div></article>)}
+        </> : <div className={styles.welcome}><span>▤</span><h2>ثبت اطلاعات {activeSheet}</h2><p>برای شروع، یک سرویس یا سامانه جدید اضافه کن. سپس می‌توانی هر تعداد حساب کاربری به آن متصل کنی.</p><button onClick={addRecord}>＋ افزودن اولین سرویس</button></div>}</section>
+      </div>
+      <section className={styles.security}><h2>پشتیبان‌گیری امن JSON</h2><p>فایل پشتیبان با AES-256-GCM رمزگذاری می‌شود. بدون رمز اصلی، محتوای فایل قابل خواندن نیست. رمز را در فایل یا کنار آن ذخیره نکن.</p><div className={styles.fields}><label><span>رمز اصلی پشتیبان (حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد"/></label><label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="تکرار رمز"/></label></div><button disabled={busy} onClick={exportEncrypted}>ساخت پشتیبان رمزگذاری‌شده</button><div className={styles.import}><label><span>رمز اصلی برای بازیابی</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل JSON رمزگذاری‌شده<input type="file" accept=".json,application/json" onChange={importEncrypted}/></label></div>{message && <p className={styles.message} role="status">{message}</p>}</section>
+      <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
+    </div>
+  </main>;
+}
