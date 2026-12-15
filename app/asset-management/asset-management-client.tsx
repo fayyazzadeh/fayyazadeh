@@ -109,7 +109,7 @@ async function backupKey(password: string, salt: Uint8Array) {
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt: backupArrayBuffer(salt), iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 async function decryptItamJson(envelope: any, password: string) {
-  if (envelope.format !== "ITAM-ENCRYPTED-BACKUP" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("Invalid encrypted backup");
+  if (envelope.format !== "SECURE-ARCHIVE-V1" || envelope.version !== 1 || envelope.algorithm !== "AES-256-GCM" || envelope.kdf !== "PBKDF2-SHA256" || envelope.iterations !== 310000) throw new Error("Invalid encrypted backup");
   const salt = backupUnbase64(envelope.salt), iv = backupUnbase64(envelope.iv);
   const key = await backupKey(password, salt);
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: backupArrayBuffer(iv) }, key, backupArrayBuffer(backupUnbase64(envelope.ciphertext)));
@@ -131,7 +131,7 @@ async function downloadJson(data: Asset[], printers:Printer[], companyName: stri
     const key = await backupKey(password, salt);
     const payload = backupEncoder.encode(JSON.stringify({ version: 3, companyName: trimmedCompanyName, assets: data, printers }));
     const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv: backupArrayBuffer(iv) }, key, backupArrayBuffer(payload));
-    const envelope = { format: "ITAM-ENCRYPTED-BACKUP", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: backupBase64(salt), iv: backupBase64(iv), ciphertext: backupBase64(new Uint8Array(encrypted)) };
+    const envelope = { format: "SECURE-ARCHIVE-V1", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: backupBase64(salt), iv: backupBase64(iv), ciphertext: backupBase64(new Uint8Array(encrypted)) };
     const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: "application/json;charset=utf-8" });
     const url = URL.createObjectURL(blob), anchor = document.createElement("a");
     anchor.href = url; anchor.download = filename; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -291,7 +291,7 @@ export default function AssetManagementClient() {
     reader.onload = async () => {
       try {
         let parsed = JSON.parse(String(reader.result));
-        if (parsed?.format === "ITAM-ENCRYPTED-BACKUP") {
+        if (parsed?.format === "SECURE-ARCHIVE-V1") {
           const password = window.prompt("رمز اصلی فایل پشتیبان را وارد کن.");
           if (!password) return;
           parsed = await decryptItamJson(parsed, password);
