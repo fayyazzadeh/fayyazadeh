@@ -374,14 +374,6 @@ export default function AssetManagementClient() {
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
       </section>
 
-      <section className={styles.security} aria-label="خروجی و پشتیبان‌گیری">
-        <h2>خروجی و پشتیبان‌گیری اطلاعات</h2>
-        <p>برای نگهداری اطلاعات ثبت‌شده، می‌توانی فایل پشتیبان JSON یا گزارش Excel تهیه کنی. فایل JSON امکان رمزگذاری دارد؛ فایل Excel برای مشاهده و گزارش‌گیری است و اطلاعات آن به‌صورت خوانا ذخیره می‌شود.</p>
-        <div className={styles.exportActions}>
-          <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>ساخت پشتیبان JSON</button>
-          <button type="button" className={styles.exportSecondary} onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
-        </div>
-      </section>
 
       {backupPreview && (
         <section className={styles.backupPreview} aria-live="polite">
@@ -548,6 +540,15 @@ export default function AssetManagementClient() {
           )}
         </section>
       </div>
+
+      <section className={styles.security} aria-label="خروجی و پشتیبان‌گیری">
+        <h2>خروجی و پشتیبان‌گیری اطلاعات</h2>
+        <p>برای نگهداری اطلاعات ثبت‌شده، می‌توانی فایل پشتیبان JSON یا گزارش Excel تهیه کنی. فایل JSON امکان رمزگذاری دارد؛ فایل Excel برای مشاهده و گزارش‌گیری است و اطلاعات آن به‌صورت خوانا ذخیره می‌شود.</p>
+        <div className={styles.exportActions}>
+          <button type="button" onClick={() => downloadJson(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>ساخت پشتیبان JSON</button>
+          <button type="button" className={styles.exportSecondary} onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
+        </div>
+      </section>
 
       <div className={styles.printRoot}>
         {printPages.map((page, pageIndex) => (
