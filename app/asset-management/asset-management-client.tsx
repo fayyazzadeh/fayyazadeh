@@ -373,6 +373,7 @@ export default function AssetManagementClient() {
         <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
         <button type="button" onClick={() => document.getElementById("critical-notes-editor")?.scrollIntoView({ behavior: "smooth", block: "center" })} disabled={!active || activeTab !== "systems"}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
         <button type="button" onClick={() => window.print()} disabled={!assets.length&&!printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
+        <button type="button" onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
 
         <button type="button" className={styles.removeLarge} onClick={resetAll}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
@@ -559,7 +560,7 @@ export default function AssetManagementClient() {
           <span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span>
           <button type="button" disabled={!importFile} onClick={() => { const input = document.getElementById("itam-backup-file") as HTMLInputElement | null; if (!input) return; importBackup({ target: input } as unknown as ChangeEvent<HTMLInputElement>, importPassword); }}>بازیابی اطلاعات از فایل</button>
         </div>
-        <div className={styles.exportActions}><button type="button" className={styles.exportSecondary} onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button></div>
+        
       </section>
 
       <div className={styles.printRoot}>
