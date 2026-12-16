@@ -174,13 +174,6 @@
 .passwordField{align-content:start}
 .passwordStrength{display:grid;gap:5px;margin-top:3px;font-size:.76rem}
 .passwordStrengthTrack{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;height:6px}
-.passwordStrengthTrack span{border-radius:999px;background:rgba(145,169,173,.22);transition:background .18s ease}
-.passwordStrength[data-level="1"] .passwordStrengthTrack span:nth-child(-n+1){background:#ef4444}
-.passwordStrength[data-level="2"] .passwordStrengthTrack span:nth-child(-n+2){background:#f97316}
-.passwordStrength[data-level="3"] .passwordStrengthTrack span:nth-child(-n+3){background:#eab308}
-.passwordStrength[data-level="4"] .passwordStrengthTrack span{background:#22c55e}
-.passwordStrength[data-level="1"] strong{color:#f87171}
-.passwordStrength[data-level="2"] strong{color:#fb923c}
-.passwordStrength[data-level="3"] strong{color:#facc15}
-.passwordStrength[data-level="4"] strong{color:#4ade80}
+.passwordStrengthTrack span{border-radius:999px;background:rgba(145,169,173,.3)}
+.passwordStrength strong{color:#eafbfc;font-weight:700}
 .passwordStrength small{color:#9bb4b8;line-height:1.7}
