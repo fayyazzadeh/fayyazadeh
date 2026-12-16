@@ -212,7 +212,7 @@ async function readItamXlsx(file: File): Promise<{ assets: Asset[]; printers: Pr
     const name = sheet.getAttribute("name") || "";
     const rid = sheet.getAttribute("r:id") || sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || "";
     const target = rels.get(rid);
-    if (target) sheets.set(name, target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\\.\\//, ""));
+    if (target) sheets.set(name, target.startsWith("/") ? target.slice(1) : "xl/" + (target.startsWith("./") ? target.slice(2) : target));
   }
   const readSheet = (name: string) => {
     const target = sheets.get(name);
