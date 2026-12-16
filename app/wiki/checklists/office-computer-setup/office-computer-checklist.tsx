@@ -141,6 +141,7 @@ export default function OfficeComputerChecklist() {
   return (
     <main className="wiki-shell checklist-shell">
       <header className="article-top checklist-top">
+        <a className="wiki-brand" href="/" aria-label="بازگشت به صفحه اصلی سایت">RF<span>.</span></a>
         <a href="/wiki">← بازگشت به دانش‌نامه</a>
         <a href="/wiki/checklists">همه چک‌لیست‌ها</a>
       </header>
