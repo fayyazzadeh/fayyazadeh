@@ -47,9 +47,9 @@ const fields: { key: AssetField; label: string; placeholder: string }[] = [
   { key: "ram", label: "رم", placeholder: "مثلاً 8GB 1600MHz" },
   { key: "storage", label: "هارد", placeholder: "مثلاً 256GB SSD + 3TB HDD + 3TB HDD" },
   { key: "gpu", label: "کارت گرافیک", placeholder: "مدل کارت گرافیک یا Onboard" },
-  { key: "peripherals", label: "مدل ماوس و کیبورد", placeholder: "مدل + سیمی / بی‌سیم" },
   { key: "monitor", label: "مدل مانیتور", placeholder: "برند و مدل / اندازه" },
   { key: "notes", label: "IP", placeholder: "آدرس IP یا شناسه دستگاه" },
+  { key: "peripherals", label: "ریموت دوم", placeholder: "درسان دسک یا انی‌دسک" },
 ];
 
 const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
@@ -247,7 +247,7 @@ async function readItamXlsx(file: File): Promise<{ assets: Asset[]; printers: Pr
   const systemKeys: Record<string, keyof Asset> = {
     "تاریخ بروزرسانی":"updatedAt","مسئول سیستم":"owner","تلفن داخلی":"internalUserId","نوع سیستم":"deviceType",
     "نام کامپیوتر":"hostname","مدل مادربورد":"motherboard","پردازنده":"cpu","رم":"ram","فضای ذخیره‌سازی":"storage",
-    "کارت گرافیک":"gpu","ماوس و کیبورد":"peripherals","مانیتور":"monitor","IP / توضیحات":"notes",
+    "کارت گرافیک":"gpu","ریموت دوم":"peripherals","مانیتور":"monitor","IP / توضیحات":"notes",
     "دارای نکته حیاتی":"hasCriticalNotes","نکات حیاتی":"criticalNotes"
   };
   const printerKeys: Record<string, keyof Printer> = {
