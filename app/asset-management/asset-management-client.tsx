@@ -153,6 +153,139 @@ function downloadExcel(assets: Asset[], printers: Printer[], companyName: string
   } catch { window.alert("ساخت فایل Excel با خطا مواجه شد. لطفاً دوباره تلاش کنید."); }
 }
 
+
+async function readItamXlsx(file: File): Promise<{ assets: Asset[]; printers: Printer[]; companyName?: string }> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u32 = (offset: number) => view.getUint32(offset, true);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (u32(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("ساختار ZIP فایل Excel معتبر نیست.");
+  const entryCount = view.getUint16(eocd + 10, true);
+  let cursor = u32(eocd + 16);
+  const entries = new Map<string, Uint8Array>();
+  for (let i = 0; i < entryCount; i++) {
+    if (u32(cursor) !== 0x02014b50) throw new Error("فهرست فایل‌های Excel ناقص است.");
+    const method = view.getUint16(cursor + 10, true);
+    const compressedSize = u32(cursor + 20);
+    const nameLength = view.getUint16(cursor + 28, true);
+    const extraLength = view.getUint16(cursor + 30, true);
+    const commentLength = view.getUint16(cursor + 32, true);
+    const localOffset = u32(cursor + 42);
+    const name = new TextDecoder().decode(bytes.slice(cursor + 46, cursor + 46 + nameLength));
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const start = localOffset + 30 + localNameLength + localExtraLength;
+    const compressed = bytes.slice(start, start + compressedSize);
+    let data: Uint8Array;
+    if (method === 0) data = compressed;
+    else if (method === 8) {
+      if (typeof DecompressionStream === "undefined") throw new Error("مرورگر از بازکردن فایل فشرده Excel پشتیبانی نمی‌کند.");
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      data = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else throw new Error("روش فشرده‌سازی این فایل Excel پشتیبانی نمی‌شود.");
+    entries.set(name, data);
+    cursor += 46 + nameLength + extraLength + commentLength;
+  }
+  const xml = (name: string) => {
+    const data = entries.get(name);
+    if (!data) throw new Error("بخش موردنیاز در فایل Excel پیدا نشد: " + name);
+    return new DOMParser().parseFromString(new TextDecoder().decode(data), "application/xml");
+  };
+  const shared: string[] = [];
+  if (entries.has("xl/sharedStrings.xml")) {
+    const doc = xml("xl/sharedStrings.xml");
+    for (const si of Array.from(doc.getElementsByTagNameNS("*", "si"))) {
+      shared.push(Array.from(si.getElementsByTagNameNS("*", "t")).map(t => t.textContent || "").join(""));
+    }
+  }
+  const workbook = xml("xl/workbook.xml");
+  const relDoc = xml("xl/_rels/workbook.xml.rels");
+  const rels = new Map<string, string>();
+  for (const rel of Array.from(relDoc.getElementsByTagNameNS("*", "Relationship"))) {
+    rels.set(rel.getAttribute("Id") || "", rel.getAttribute("Target") || "");
+  }
+  const sheets = new Map<string, string>();
+  for (const sheet of Array.from(workbook.getElementsByTagNameNS("*", "sheet"))) {
+    const name = sheet.getAttribute("name") || "";
+    const rid = sheet.getAttribute("r:id") || sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || "";
+    const target = rels.get(rid);
+    if (target) sheets.set(name, target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\\.\\//, ""));
+  }
+  const readSheet = (name: string) => {
+    const target = sheets.get(name);
+    if (!target) throw new Error("شیت «" + name + "» در فایل وجود ندارد.");
+    const doc = xml(target);
+    const rows: string[][] = [];
+    for (const row of Array.from(doc.getElementsByTagNameNS("*", "row"))) {
+      const values: string[] = [];
+      for (const cell of Array.from(row.getElementsByTagNameNS("*", "c"))) {
+        const ref = cell.getAttribute("r") || "";
+        const letters = ref.match(/[A-Z]+/i)?.[0]?.toUpperCase() || "";
+        let col = 0;
+        for (const char of letters) col = col * 26 + char.charCodeAt(0) - 64;
+        col--;
+        const type = cell.getAttribute("t");
+        let value = "";
+        if (type === "inlineStr") value = Array.from(cell.getElementsByTagNameNS("*", "t")).map(t => t.textContent || "").join("");
+        else {
+          const raw = cell.getElementsByTagNameNS("*", "v")[0]?.textContent || "";
+          value = type === "s" ? (shared[Number(raw)] ?? "") : type === "b" ? (raw === "1" ? "بله" : "خیر") : raw;
+        }
+        if (col >= 0) values[col] = value;
+      }
+      rows.push(values);
+    }
+    return rows;
+  };
+  const systemRows = readSheet("سیستم‌ها");
+  const printerRows = readSheet("پرینترها");
+  const systemHeaders = new Map(systemRows[0].map((h, i) => [h, i]));
+  const printerHeaders = new Map(printerRows[0].map((h, i) => [h, i]));
+  const systemKeys: Record<string, keyof Asset> = {
+    "تاریخ بروزرسانی":"updatedAt","مسئول سیستم":"owner","تلفن داخلی":"internalUserId","نوع سیستم":"deviceType",
+    "نام کامپیوتر":"hostname","مدل مادربورد":"motherboard","پردازنده":"cpu","رم":"ram","فضای ذخیره‌سازی":"storage",
+    "کارت گرافیک":"gpu","ماوس و کیبورد":"peripherals","مانیتور":"monitor","IP / توضیحات":"notes",
+    "دارای نکته حیاتی":"hasCriticalNotes","نکات حیاتی":"criticalNotes"
+  };
+  const printerKeys: Record<string, keyof Printer> = {
+    "تاریخ بروزرسانی":"updatedAt","تاریخ ثبت یا بررسی":"registeredAt","نام دستگاه":"name","برند و مدل":"model",
+    "نوع دستگاه":"deviceType","نوع اتصال":"connection","IP یا نام شبکه":"networkAddress","سیستم میزبان":"hostComputer",
+    "وضعیت اشتراک‌گذاری":"sharing","قابلیت چاپ":"printing","قابلیت اسکن":"scanning","دارای توضیحات":"notesEnabled","توضیحات":"notes"
+  };
+  const get = (row: string[], headers: Map<string, number>, label: string) => row[headers.get(label) ?? -1] ?? "";
+  const uid = (prefix: string) => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : prefix + "-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+  const assets = systemRows.slice(1).filter(row => row.some(v => String(v ?? "").trim()) && row.some(v => String(v ?? "").trim() !== "ردیف")).map(row => {
+    const item = newAsset();
+    for (const [label, key] of Object.entries(systemKeys)) {
+      const value = get(row, systemHeaders, label);
+      (item as any)[key] = key === "hasCriticalNotes" ? ["بله","true","1","yes"].includes(String(value).trim().toLowerCase()) : value;
+    }
+    item.id = uid("asset");
+    item.deviceType = (["PC","Laptop","All In One"].includes(item.deviceType) ? item.deviceType : "PC") as Asset["deviceType"];
+    return item;
+  });
+  const printers = printerRows.slice(1).filter(row => row.some(v => String(v ?? "").trim())).map(row => {
+    const item = newPrinter();
+    for (const [label, key] of Object.entries(printerKeys)) {
+      const value = get(row, printerHeaders, label);
+      (item as any)[key] = key === "notesEnabled" ? ["بله","true","1","yes"].includes(String(value).trim().toLowerCase()) : value;
+    }
+    item.id = uid("printer");
+    return item;
+  });
+  let companyName: string | undefined;
+  if (sheets.has("گزارش کلی")) {
+    const summary = readSheet("گزارش کلی");
+    const companyRow = summary.find(row => row[0] === "نام شرکت / سازمان");
+    if (companyRow) companyName = companyRow[1] || "";
+  }
+  if (!systemRows.length || !printerRows.length) throw new Error("ساختار شیت‌های فایل Excel معتبر نیست.");
+  return { assets, printers, companyName };
+}
+
 export default function AssetManagementClient() {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [companyName, setCompanyName] = useState("");
@@ -170,6 +303,7 @@ export default function AssetManagementClient() {
   const [backupPasswordConfirm, setBackupPasswordConfirm] = useState("");
   const [importPassword, setImportPassword] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [excelImporting, setExcelImporting] = useState(false);
 
 
   useEffect(() => {
@@ -322,6 +456,39 @@ export default function AssetManagementClient() {
     reader.readAsText(file, "utf-8");
   }
 
+
+  async function importExcelFile(file?: File) {
+    if (!file) return;
+    setExcelImporting(true);
+    try {
+      const incoming = await readItamXlsx(file);
+      const summary = [
+        "فایل Excel معتبر است.",
+        "",
+        "شرکت: " + (incoming.companyName ?? "در فایل ثبت نشده"),
+        "سیستم‌ها: " + incoming.assets.length,
+        "پرینترها و اسکنرها: " + incoming.printers.length,
+        "",
+        "با تأیید، اطلاعات فعلی ITAM با اطلاعات این فایل جایگزین می‌شود. ادامه می‌دهی؟"
+      ].join("\n");
+      if (!window.confirm(summary)) return;
+      setAssets(incoming.assets);
+      setPrinters(incoming.printers);
+      setCompanyName(incoming.companyName ?? companyName);
+      setActiveId(incoming.assets[0]?.id ?? "");
+      setActivePrinterId(incoming.printers[0]?.id ?? "");
+      setActiveTab("systems");
+      setBackupPreview(null);
+      window.alert("اطلاعات فایل Excel با موفقیت بازیابی شد.");
+    } catch (error) {
+      window.alert(error instanceof Error ? "بازیابی Excel انجام نشد: " + error.message : "فایل Excel نامعتبر است؛ هیچ اطلاعاتی تغییر نکرد.");
+    } finally {
+      setExcelImporting(false);
+      const input = document.getElementById("itam-excel-import") as HTMLInputElement | null;
+      if (input) input.value = "";
+    }
+  }
+
   function applyBackupImport() {
     if (!backupPreview) return;
     if (!window.confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان انتخاب‌شده جایگزین شود؟ این عملیات قابل بازگشت نیست.")) return;
@@ -374,6 +541,8 @@ export default function AssetManagementClient() {
         <button type="button" onClick={() => document.getElementById("critical-notes-editor")?.scrollIntoView({ behavior: "smooth", block: "center" })} disabled={!active || activeTab !== "systems"}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
         <button type="button" onClick={() => window.print()} disabled={!assets.length&&!printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
         <button type="button" onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
+        <button type="button" onClick={() => document.getElementById("itam-excel-import")?.click()} disabled={excelImporting}>{excelImporting ? "در حال خواندن Excel..." : "بازیابی Excel"}</button>
+        <input id="itam-excel-import" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={event => importExcelFile(event.target.files?.[0])} />
 
         <button type="button" className={styles.removeLarge} onClick={resetAll}>بازنشانی</button>
         <span className={styles.counter}>{activeTab==="systems"?assets.length:printers.length} {activeTab==="systems"?"سیستم":"چاپگر"} ثبت‌شده</span>
