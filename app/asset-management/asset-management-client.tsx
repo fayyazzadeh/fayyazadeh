@@ -99,6 +99,30 @@ function newAsset(): Asset {
 function newPrinter(): Printer {
  return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notesEnabled:false,notes:""};
 }
+type PasswordStrength = { level: 0 | 1 | 2 | 3 | 4; label: string; hint: string };
+
+function getPasswordStrength(password: string): PasswordStrength {
+  if (!password) return { level: 0, label: "", hint: "" };
+  const lower = password.toLowerCase();
+  const common = /^(password|qwerty|123456|12345678|admin|letmein|welcome|iran|tashtag)/i.test(password);
+  const repeated = /(.)\\1{3,}/.test(password);
+  const sequences = ["123456", "abcdef", "qwerty", "987654", "654321"];
+  const sequential = sequences.some(sequence => lower.includes(sequence));
+  const classes = [/[a-z]/.test(password), /[A-Z]/.test(password), /[0-9]/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length;
+  if (password.length < 8 || common || repeated || sequential) {
+    return { level: 1, label: "ضعیف", hint: "طول رمز را بیشتر کن و از الگوهای تکراری یا قابل حدس استفاده نکن." };
+  }
+  let score = 0;
+  if (password.length >= 10) score++;
+  if (password.length >= 14) score++;
+  if (classes >= 2) score++;
+  if (classes >= 3) score++;
+  if (classes === 4) score++;
+  if (score <= 1) return { level: 2, label: "متوسط رو به ضعیف", hint: "از حروف بزرگ و کوچک، عدد و نماد استفاده کن." };
+  if (score <= 3 || password.length < 14) return { level: 3, label: "متوسط", hint: "برای رمز اصلی فایل، حداقل ۱۴ کاراکتر و ترکیب متنوع‌تری انتخاب کن." };
+  return { level: 4, label: "قوی", hint: "این رمز از نظر طول و تنوع مناسب است؛ آن را در جای امن نگه‌دار." };
+}
+
 const backupEncoder = new TextEncoder();
 const backupDecoder = new TextDecoder();
 const backupArrayBuffer = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer as ArrayBuffer;
@@ -300,6 +324,7 @@ export default function AssetManagementClient() {
   const [activeId, setActiveId] = useState("");
   const [backupPreview, setBackupPreview] = useState<ReturnType<typeof prepareBackupImport> | null>(null);
   const [backupPassword, setBackupPassword] = useState("");
+  const backupPasswordStrength = getPasswordStrength(backupPassword);
   const [backupPasswordConfirm, setBackupPasswordConfirm] = useState("");
   const [importPassword, setImportPassword] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
@@ -719,7 +744,7 @@ export default function AssetManagementClient() {
         <h2>پشتیبان‌گیری و بازیابی JSON</h2>
         <p>در زمان خروجی می‌توانی فایل رمزگذاری‌شده یا بدون رمزگذاری بسازی. نسخه رمزگذاری‌شده با AES-256-GCM محافظت می‌شود. بازیابی فایل‌های رمزگذاری‌شده و بدون رمزگذاری پشتیبانی می‌شود.</p>
         <div className={styles.fields}>
-          <label><span>رمز اصلی فایل (برای خروجی رمزگذاری‌شده، حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={backupPassword} onChange={event => setBackupPassword(event.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد" /></label>
+          <label className={styles.passwordField}><span>رمز اصلی فایل (برای خروجی رمزگذاری‌شده، حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={backupPassword} onChange={event => setBackupPassword(event.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد" />{backupPasswordStrength.level > 0 && <div className={styles.passwordStrength} data-level={backupPasswordStrength.level} aria-live="polite"><div className={styles.passwordStrengthTrack}><span /><span /><span /><span /></div><strong>{backupPasswordStrength.label}</strong><small>{backupPasswordStrength.hint}</small></div>}</label>
           <label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={backupPasswordConfirm} onChange={event => setBackupPasswordConfirm(event.target.value)} placeholder="تکرار رمز" /></label>
         </div>
         <button type="button" disabled={!assets.length && !printers.length} onClick={() => downloadJson(assets, printers, companyName, backupPassword, backupPasswordConfirm)}>ساخت پشتیبان JSON</button>
