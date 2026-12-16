@@ -170,10 +170,3 @@
 .import button{border:1px solid rgba(0,217,232,.3);background:#00d9e8;color:#061316;font-weight:800;border-radius:9px;padding:11px 16px;cursor:pointer}
 @media(max-width:560px){.fields{grid-template-columns:1fr}}
 
-/* Live password-strength feedback for the encrypted ITAM backup password. */
-.passwordField{align-content:start}
-.passwordStrength{display:grid;gap:5px;margin-top:3px;font-size:.76rem}
-.passwordStrengthTrack{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;height:6px}
-.passwordStrengthTrack span{border-radius:999px;background:rgba(145,169,173,.3)}
-.passwordStrength strong{color:#eafbfc;font-weight:700}
-.passwordStrength small{color:#9bb4b8;line-height:1.7}
