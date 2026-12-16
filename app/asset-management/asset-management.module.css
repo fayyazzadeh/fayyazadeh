@@ -169,3 +169,18 @@
 .fileName{color:#91a9ad;font-size:.8rem;max-width:100%;overflow-wrap:anywhere}
 .import button{border:1px solid rgba(0,217,232,.3);background:#00d9e8;color:#061316;font-weight:800;border-radius:9px;padding:11px 16px;cursor:pointer}
 @media(max-width:560px){.fields{grid-template-columns:1fr}}
+
+/* Live password-strength feedback for the encrypted ITAM backup password. */
+.passwordField{align-content:start}
+.passwordStrength{display:grid;gap:5px;margin-top:3px;font-size:.76rem}
+.passwordStrengthTrack{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;height:6px}
+.passwordStrengthTrack span{border-radius:999px;background:rgba(145,169,173,.22);transition:background .18s ease}
+.passwordStrength[data-level="1"] .passwordStrengthTrack span:nth-child(-n+1){background:#ef4444}
+.passwordStrength[data-level="2"] .passwordStrengthTrack span:nth-child(-n+2){background:#f97316}
+.passwordStrength[data-level="3"] .passwordStrengthTrack span:nth-child(-n+3){background:#eab308}
+.passwordStrength[data-level="4"] .passwordStrengthTrack span{background:#22c55e}
+.passwordStrength[data-level="1"] strong{color:#f87171}
+.passwordStrength[data-level="2"] strong{color:#fb923c}
+.passwordStrength[data-level="3"] strong{color:#facc15}
+.passwordStrength[data-level="4"] strong{color:#4ade80}
+.passwordStrength small{color:#9bb4b8;line-height:1.7}
