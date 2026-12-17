@@ -66,3 +66,81 @@
 .checklist-feature>a{flex:0 0 auto;border:1px solid rgba(0,217,232,.35);border-radius:11px;padding:11px 14px;color:#00d9e8;font-weight:800}
 @media(max-width:600px){.checklist-feature{align-items:flex-start;flex-direction:column}}
 @media print{.checklist-feature{display:none!important}}
+\n
+/* A5 print layout for the office workstation checklist. */
+@page { size: A5 portrait; margin: 8mm; }
+@media print {
+  html, body { width: 100%; margin: 0 !important; background: #fff !important; }
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .wiki-shell.checklist-shell {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+    font-family: Vazirmatn, Tahoma, Arial, sans-serif !important;
+    font-size: 8.5pt !important;
+    line-height: 1.55 !important;
+  }
+  .checklist-top, .checklist-actions button, .checklist-actions > p,
+  .checklist-actions > small, .checklist-notice { display: none !important; }
+  .checklist-hero, .checklist-details, .checklist-progress, .checklist-group {
+    box-sizing: border-box;
+    margin: 0 0 4mm !important;
+    padding: 3mm !important;
+    border: .25mm solid #aaa !important;
+    border-radius: 2mm !important;
+    background: #fff !important;
+    color: #111 !important;
+    box-shadow: none !important;
+  }
+  .checklist-hero h1 { margin: 1mm 0 2mm !important; font-size: 15pt !important; line-height: 1.45 !important; }
+  .checklist-hero > p { margin: 0 !important; color: #333 !important; font-size: 8pt !important; }
+  .wiki-kicker { color: #333 !important; font-size: 7pt !important; }
+  .checklist-details h2, .checklist-group h2 { margin: 0 0 2mm !important; font-size: 9.5pt !important; }
+  .checklist-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 2mm !important; }
+  .checklist-fields label { gap: 1mm !important; color: #222 !important; font-size: 7.5pt !important; }
+  .checklist-fields input {
+    min-height: 7mm;
+    padding: 1mm 1.5mm !important;
+    border: .2mm solid #999 !important;
+    border-radius: 1mm !important;
+    background: #fff !important;
+    color: #111 !important;
+    font-size: 7.5pt !important;
+  }
+  .checklist-progress > div:first-child { font-size: 8pt !important; }
+  .checklist-progress b { color: #111 !important; font-size: 11pt !important; }
+  .checklist-progress-track { height: 2mm !important; margin: 1.5mm 0 !important; background: #ddd !important; }
+  .checklist-progress-track span { background: #777 !important; }
+  .checklist-progress small { color: #333 !important; font-size: 7pt !important; }
+  .checklist-group { break-inside: auto !important; page-break-inside: auto !important; }
+  .checklist-group-heading {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 2mm !important;
+    padding: 0 0 2mm !important;
+    border-bottom: .2mm solid #bbb !important;
+    break-after: avoid-page !important;
+  }
+  .checklist-group-heading h2 { color: #111 !important; }
+  .checklist-group-heading p { color: #444 !important; font-size: 7pt !important; }
+  .checklist-group-heading > span { color: #111 !important; font-size: 7pt !important; }
+  .checklist-items { padding: 1mm 0 0 !important; }
+  .checklist-item {
+    gap: 2mm !important;
+    padding: 1.5mm 0 !important;
+    border-bottom: .15mm solid #ddd !important;
+    color: #111 !important;
+    font-size: 7.7pt !important;
+    line-height: 1.5 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .checklist-item input { width: 3.5mm !important; height: 3.5mm !important; margin: .5mm 0 0 !important; accent-color: #222 !important; }
+  .checklist-item.is-checked span { color: #555 !important; text-decoration: line-through !important; }
+  .checklist-actions { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  .checklist-feature { display: none !important; }
+}
