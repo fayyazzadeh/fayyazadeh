@@ -56,6 +56,107 @@ function makeXlsx(sheetList: Sheet[], data: Record<string, RecordItem[]>) {
   files.unshift({ name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheetList.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` });
   return zipStore(files);
 }
+
+async function readServiceAccessXlsx(file: File): Promise<{ sheets: Sheet[]; data: Record<string, RecordItem[]>; companyName?: string }> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const u32 = (offset: number) => view.getUint32(offset, true);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (u32(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("ساختار ZIP فایل Excel معتبر نیست.");
+  const entryCount = view.getUint16(eocd + 10, true);
+  let cursor = u32(eocd + 16);
+  const entries = new Map<string, Uint8Array>();
+  for (let i = 0; i < entryCount; i++) {
+    if (u32(cursor) !== 0x02014b50) throw new Error("فهرست فایل‌های Excel ناقص است.");
+    const method = view.getUint16(cursor + 10, true), compressedSize = u32(cursor + 20);
+    const nameLength = view.getUint16(cursor + 28, true), extraLength = view.getUint16(cursor + 30, true), commentLength = view.getUint16(cursor + 32, true);
+    const localOffset = u32(cursor + 42), name = dec.decode(bytes.slice(cursor + 46, cursor + 46 + nameLength));
+    const localNameLength = view.getUint16(localOffset + 26, true), localExtraLength = view.getUint16(localOffset + 28, true);
+    const start = localOffset + 30 + localNameLength + localExtraLength, compressed = bytes.slice(start, start + compressedSize);
+    let data: Uint8Array;
+    if (method === 0) data = compressed;
+    else if (method === 8 && typeof DecompressionStream !== "undefined") {
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      data = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else throw new Error("روش فشرده‌سازی فایل Excel پشتیبانی نمی‌شود.");
+    entries.set(name, data);
+    cursor += 46 + nameLength + extraLength + commentLength;
+  }
+  const parseXml = (name: string) => {
+    const raw = entries.get(name);
+    if (!raw) throw new Error("بخش موردنیاز فایل Excel پیدا نشد: " + name);
+    const doc = new DOMParser().parseFromString(dec.decode(raw), "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("ساختار XML فایل Excel معتبر نیست.");
+    return doc;
+  };
+  const shared: string[] = [];
+  if (entries.has("xl/sharedStrings.xml")) {
+    for (const si of Array.from(parseXml("xl/sharedStrings.xml").getElementsByTagNameNS("*", "si"))) {
+      shared.push(Array.from(si.getElementsByTagNameNS("*", "t")).map(t => t.textContent || "").join(""));
+    }
+  }
+  const workbook = parseXml("xl/workbook.xml"), relDoc = parseXml("xl/_rels/workbook.xml.rels");
+  const rels = new Map<string, string>();
+  for (const rel of Array.from(relDoc.getElementsByTagNameNS("*", "Relationship"))) rels.set(rel.getAttribute("Id") || "", rel.getAttribute("Target") || "");
+  const sheetDefs: { name: string; path: string }[] = [];
+  for (const node of Array.from(workbook.getElementsByTagNameNS("*", "sheet"))) {
+    const name = node.getAttribute("name") || "";
+    const rid = node.getAttribute("r:id") || node.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || "";
+    const target = rels.get(rid);
+    if (target) {
+      const normalized = target.replace(/^\//, "").replace(/^\.\//, "");
+      sheetDefs.push({ name, path: normalized.startsWith("xl/") ? normalized : "xl/" + normalized.replace(/^\.\//, "") });
+    }
+  }
+  if (!sheetDefs.length || sheetDefs.length > 5) throw new Error("فایل باید حداقل یک و حداکثر پنج شیت داشته باشد.");
+  const readRows = (target: string) => {
+    const doc = parseXml(target), rows: string[][] = [];
+    for (const row of Array.from(doc.getElementsByTagNameNS("*", "row"))) {
+      const values: string[] = [];
+      for (const cell of Array.from(row.getElementsByTagNameNS("*", "c"))) {
+        const ref = cell.getAttribute("r") || "", letters = ref.match(/[A-Z]+/i)?.[0]?.toUpperCase() || "";
+        let col = 0; for (const ch of letters) col = col * 26 + ch.charCodeAt(0) - 64; col--;
+        const type = cell.getAttribute("t"); let value = "";
+        if (type === "inlineStr") value = Array.from(cell.getElementsByTagNameNS("*", "t")).map(t => t.textContent || "").join("");
+        else {
+          const raw = cell.getElementsByTagNameNS("*", "v")[0]?.textContent || "";
+          value = type === "s" ? (shared[Number(raw)] ?? "") : type === "b" ? (raw === "1" ? "بله" : "خیر") : raw;
+        }
+        if (col >= 0) values[col] = value;
+      }
+      rows.push(values);
+    }
+    return rows;
+  };
+  const expectedHeaders = ["ردیف", "نام سرویس / سامانه", "محل استقرار / شرکت", "آدرس لینک مربوطه", "IP", "مسئول / مالک سرویس", "نام کاربری", "رمز عبور", "سطح دسترسی", "توضیحات حساب", "توضیحات سرویس"];
+  const sheets: Sheet[] = [], data: Record<string, RecordItem[]> = {};
+  let companyName: string | undefined;
+  for (const def of sheetDefs) {
+    const rows = readRows(def.path);
+    if (!rows.length) throw new Error("شیت «" + def.name + "» خالی یا نامعتبر است.");
+    if (rows[0].slice(0, expectedHeaders.length).join("|") !== expectedHeaders.join("|")) throw new Error("ساختار ستون‌های شیت «" + def.name + "» با خروجی سرویس‌اکسس مطابقت ندارد.");
+    const sheet: Sheet = { id: uid(), name: def.name.slice(0, 31) || "شیت بدون نام", hint: "" };
+    const records: RecordItem[] = [];
+    const byKey = new Map<string, RecordItem>();
+    for (const row of rows.slice(1)) {
+      if (!row.some(value => String(value ?? "").trim())) continue;
+      const serial = String(row[0] ?? ""), name = String(row[1] ?? "");
+      const key = serial + "|" + name;
+      let item = byKey.get(key);
+      if (!item) {
+        item = { id: uid(), name, address: String(row[2] ?? ""), url: String(row[3] ?? ""), ip: String(row[4] ?? ""), owner: String(row[5] ?? ""), notes: String(row[10] ?? ""), accounts: [] };
+        byKey.set(key, item); records.push(item);
+      }
+      item.accounts.push({ id: uid(), username: String(row[6] ?? ""), password: String(row[7] ?? ""), role: String(row[8] ?? ""), notes: String(row[9] ?? "") });
+    }
+    sheets.push(sheet); data[sheet.id] = records;
+  }
+  return { sheets, data, companyName };
+}
+
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -98,6 +199,7 @@ export default function ServiceAccessClient() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [importPassword, setImportPassword] = useState("");
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [excelImporting, setExcelImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -127,6 +229,29 @@ export default function ServiceAccessClient() {
     if (!window.confirm("هشدار: تمام شیت‌ها، سرویس‌ها، حساب‌ها و نام شرکت از حافظه موقت این صفحه پاک می‌شوند. ادامه می‌دهی؟")) return;
     const fresh = initialSheet(); setSheets([fresh]); setActiveSheetId(fresh.id); setRecords({}); setCompanyName(""); setActiveId(""); setPassword(""); setConfirmPassword(""); setImportPassword(""); setImportFile(null); setMessage("");
   }
+
+  async function importExcelFile(file?: File) {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".xlsx")) { setMessage("لطفاً یک فایل با پسوند .xlsx انتخاب کن."); return; }
+    setExcelImporting(true); setMessage("");
+    try {
+      const incoming = await readServiceAccessXlsx(file);
+      if (!window.confirm("تمام شیت‌ها، سرویس‌ها و حساب‌های فعلی با اطلاعات فایل Excel جایگزین شوند؟ این فایل شامل رمزهای عبور به‌صورت خوانا است.")) return;
+      setSheets(incoming.sheets);
+      setRecords(incoming.data);
+      setActiveSheetId(incoming.sheets[0].id);
+      setActiveId("");
+      if (incoming.companyName !== undefined) setCompanyName(incoming.companyName);
+      setMessage("اطلاعات فایل Excel با موفقیت بازیابی شد.");
+    } catch (error) {
+      setMessage(error instanceof Error ? "بازیابی Excel انجام نشد: " + error.message : "فایل Excel نامعتبر است؛ هیچ اطلاعاتی تغییر نکرد.");
+    } finally {
+      setExcelImporting(false);
+      const input = document.getElementById("service-access-excel-import") as HTMLInputElement | null;
+      if (input) input.value = "";
+    }
+  }
+
   async function exportJson() {
     const choice = window.prompt("نوع فایل JSON را انتخاب کن:\n1 = رمزگذاری‌شده (پیشنهادی)\n2 = بدون رمزگذاری (خوانا برای هر دارنده فایل)");
     if (choice === null) return;
@@ -212,7 +337,7 @@ export default function ServiceAccessClient() {
         </label>
       </section>
 
-      <section className={styles.toolbar} aria-label="عملیات"><button type="button" onClick={addSheet}>＋ ساخت شیت جدید</button><button type="button" className={styles.primary} onClick={addRecord}>＋ افزودن سرویس</button><button type="button" onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) download(makeXlsx(sheets, records), "ITAM-Service-Access.xlsx"); }}>خروجی Excel با شیت‌ها</button><button type="button" onClick={resetAll}>بازنشانی</button><span className={styles.counter}>{total.toLocaleString("fa-IR")} سرویس ثبت‌شده</span></section>
+      <section className={styles.toolbar} aria-label="عملیات"><button type="button" onClick={addSheet}>＋ ساخت شیت جدید</button><button type="button" className={styles.primary} onClick={addRecord}>＋ افزودن سرویس</button><button type="button" onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) download(makeXlsx(sheets, records), "ITAM-Service-Access.xlsx"); }}>خروجی Excel با شیت‌ها</button><button type="button" onClick={() => document.getElementById("service-access-excel-import")?.click()} disabled={excelImporting}>{excelImporting ? "در حال خواندن Excel..." : "بازیابی Excel"}</button><input id="service-access-excel-import" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={event => importExcelFile(event.target.files?.[0])} /><button type="button" onClick={resetAll}>بازنشانی</button><span className={styles.counter}>{total.toLocaleString("fa-IR")} سرویس ثبت‌شده</span></section>
       <div className={styles.sheetTools}><label>نام شیت انتخاب‌شده<input value={activeSheet?.name || ""} onChange={e => renameSheet(e.target.value)} maxLength={31} /></label><button className={styles.danger} disabled={sheets.length === 1} onClick={removeSheet}>حذف شیت انتخاب‌شده</button></div>
       <nav className={styles.tabs}>{sheets.map((sheet, i) => <button key={sheet.id} className={activeSheetId === sheet.id ? styles.selectedTab : ""} onClick={() => { setActiveSheetId(sheet.id); setActiveId(""); }}><span>{String(i + 1).padStart(2, "0")} · </span>{sheet.name || "بدون نام"}</button>)}</nav>
       <div className={styles.workspace} dir="rtl">
