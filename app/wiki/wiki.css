@@ -66,7 +66,7 @@
 .checklist-feature>a{flex:0 0 auto;border:1px solid rgba(0,217,232,.35);border-radius:11px;padding:11px 14px;color:#00d9e8;font-weight:800}
 @media(max-width:600px){.checklist-feature{align-items:flex-start;flex-direction:column}}
 @media print{.checklist-feature{display:none!important}}
-\n
+
 /* A5 print layout for the office workstation checklist. */
 @page { size: A5 portrait; margin: 8mm; }
 @media print {
