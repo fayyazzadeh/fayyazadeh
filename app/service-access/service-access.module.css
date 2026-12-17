@@ -10,7 +10,7 @@
 .companyPanel h2{margin:4px 0;font-size:1.05rem}.companyPanel p{margin:0;color:#91a9ad;font-size:.8rem}
 .companyInput{display:grid;gap:6px;color:#b9ced0;font-size:.8rem}.companyInput input{width:100%;border:1px solid rgba(0,217,232,.3);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;font-size:.9rem;outline:none}.companyInput input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
 .toolbar{max-width:1240px}.toolbar>div{margin-left:auto;margin-right:0}
-.workspace{direction:ltr!important;grid-template-columns:290px minmax(0,1fr)}
+.workspace{direction:rtl!important;grid-template-columns:290px minmax(0,1fr)}
 .sidebar,.editor{direction:rtl;font-family:inherit}
 .sidebar{order:0}
 .editor{order:1}
