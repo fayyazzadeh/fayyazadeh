@@ -400,7 +400,7 @@ export default function ServiceAccessClient() {
             {Array.from({ length: pageCount }, (_, pageIndex) => {
               const globalPage = pageOffset + pageIndex + 1;
               const pageRecords = sheetRecords.slice(pageIndex * 6, pageIndex * 6 + 6);
-              return <div className={globalPage === totalPrintPages ? styles.printGridPageLast : styles.printGridPage} key={pageIndex}>
+              return <div className={globalPage === detailPrintPages ? styles.printGridPageLast : styles.printGridPage} key={pageIndex}>
                 <header className={styles.printHeader}>
                   <div className={styles.printHeaderTop}>
                     <h1>گزارش اطلاعات سرویس‌ها و دسترسی‌ها</h1>
