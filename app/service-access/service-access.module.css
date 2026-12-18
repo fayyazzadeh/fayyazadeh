@@ -57,3 +57,29 @@
 .sidebarSearch{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(0,217,232,.28);border-radius:9px;background:#07171d;color:#eafbfc;font:inherit;font-size:.82rem;outline:none}
 .sidebarSearch:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
 .sidebarSearch::placeholder{color:#668085}
+
+
+/* Dedicated Service Access print report */
+.printRoot{display:none}
+@media print{
+  @page{size:A4 portrait;margin:14mm 12mm 16mm}
+  html,body{background:#fff!important;color:#111!important}
+  body *{visibility:hidden!important}
+  .printRoot,.printRoot *{visibility:visible!important}
+  .printRoot{display:block!important;position:absolute;inset:0;width:100%;color:#111!important;background:#fff!important;font-family:"Vazirmatn","Sahel",Tahoma,sans-serif;font-size:10pt;direction:rtl}
+  .page,.shell{display:none!important}
+  .printHeader{border-bottom:2px solid #222;padding-bottom:10px;margin-bottom:16px;line-height:2}
+  .printHeader h1{font-size:18pt;margin:0 0 8px}
+  .printHeader strong{display:block;margin-top:5px}
+  .printSheet{break-before:page;page-break-before:always}
+  .printSheet:first-of-type{break-before:auto;page-break-before:auto}
+  .printSheet>h2{font-size:15pt;border-bottom:1px solid #777;padding-bottom:7px;margin:0 0 14px}
+  .printService{break-inside:avoid-page;page-break-inside:avoid;margin:0 0 18px}
+  .printService h3{font-size:12pt;background:#eee;padding:7px 9px;margin:0 0 8px}
+  .printService h4{font-size:10pt;margin:10px 0 6px}
+  .printService table{width:100%;border-collapse:collapse;table-layout:fixed;margin:6px 0 10px}
+  .printService th,.printService td{border:1px solid #999;padding:6px 7px;text-align:right;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
+  .printService th{background:#f1f1f1;font-weight:700}
+  .printService td[dir="ltr"]{text-align:left;direction:ltr}
+  .printFooter{position:fixed;bottom:-9mm;left:0;right:0;text-align:center;font-size:8pt;color:#555}
+}
