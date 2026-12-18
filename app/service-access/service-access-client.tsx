@@ -333,6 +333,8 @@ export default function ServiceAccessClient() {
       setImportPassword("");
     }
   }
+  const printSheets = printScope === "all" ? sheets : sheets.filter(sheet => sheet.id === activeSheetId);
+  const totalPrintPages = printSheets.reduce((total, sheet) => total + Math.max(1, Math.ceil((records[sheet.id] || []).length / 6)), 0);
   return <main className={styles.page} dir="rtl">
     <div className={styles.shell}>
       <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از مدیریت سرویس‌ها، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیر. خارج می‌شوی؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
@@ -389,22 +391,29 @@ export default function ServiceAccessClient() {
         <div className={styles.import}><label><span>رمز اصلی (فقط برای فایل رمزگذاری‌شده)</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل پشتیبان JSON<input type="file" accept=".json,application/json" onChange={e => setImportFile(e.target.files?.[0] || null)}/></label><span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span><button type="button" disabled={busy || !importFile} onClick={importJson}>بازیابی اطلاعات از فایل</button></div>{message && <p className={styles.message} role="status">{message}</p>}
       </section>
       <section className={styles.printRoot} aria-hidden="true">
-        <header className={styles.printHeader}>
-          <div className={styles.printHeaderTop}><h1>گزارش اطلاعات سرویس‌ها و دسترسی‌ها</h1><strong>محرمانه ـ ویژه استفاده سازمانی</strong></div>
-          <div className={styles.printMeta}>
-            <span>شرکت / سازمان: <b>{companyName || "—"}</b></span>
-            <span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span>
-            <span>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span>
-          </div>
-        </header>
-        {(printScope === "all" ? sheets : sheets.filter(sheet => sheet.id === activeSheetId)).map((sheet, sheetIndex) => {
+        {printSheets.map((sheet, sheetIndex) => {
           const sheetRecords = records[sheet.id] || [];
           const pageCount = Math.max(1, Math.ceil(sheetRecords.length / 6));
+          const pageOffset = printSheets.slice(0, sheetIndex).reduce((total, prior) => total + Math.max(1, Math.ceil((records[prior.id] || []).length / 6)), 0);
           return <section className={styles.printSheet} key={sheet.id}>
-            <h2>{String(sheetIndex + 1).padStart(2, "0")} · {sheet.name || "بدون نام"}</h2>
-            {sheetRecords.length === 0 ? <p className={styles.printEmpty}>در این شیت سرویسی ثبت نشده است.</p> : Array.from({ length: pageCount }, (_, pageIndex) => (
-              <div className={styles.printGridPage} key={pageIndex}>
-                {sheetRecords.slice(pageIndex * 6, pageIndex * 6 + 6).map((record, recordOffset) => {
+            {Array.from({ length: pageCount }, (_, pageIndex) => {
+              const globalPage = pageOffset + pageIndex + 1;
+              const pageRecords = sheetRecords.slice(pageIndex * 6, pageIndex * 6 + 6);
+              return <div className={globalPage === totalPrintPages ? styles.printGridPageLast : styles.printGridPage} key={pageIndex}>
+                <header className={styles.printHeader}>
+                  <div className={styles.printHeaderTop}>
+                    <h1>گزارش اطلاعات سرویس‌ها و دسترسی‌ها</h1>
+                    <strong>محرمانه ـ ویژه استفاده سازمانی</strong>
+                    <span className={styles.printPageNumber}>صفحه {globalPage} از {totalPrintPages}</span>
+                  </div>
+                  <div className={styles.printMeta}>
+                    <span>شرکت / سازمان: <b>{companyName || "—"}</b></span>
+                    <span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span>
+                    <span className={styles.printDate}>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span>
+                  </div>
+                  <div className={styles.printSheetName}>شیت: <b>{sheet.name || "بدون نام"}</b></div>
+                </header>
+                {pageRecords.length === 0 ? <p className={styles.printEmpty}>در این شیت سرویسی ثبت نشده است.</p> : pageRecords.map((record, recordOffset) => {
                   const recordIndex = pageIndex * 6 + recordOffset;
                   return <article className={styles.printService} key={record.id}>
                     <h3><span>{String(recordIndex + 1).padStart(2, "0")}</span>{record.name || "سرویس بدون نام"}</h3>
@@ -421,8 +430,8 @@ export default function ServiceAccessClient() {
                     </tbody></table> : <p className={styles.printEmpty}>حساب کاربری ثبت نشده است.</p>}
                   </article>;
                 })}
-              </div>
-            ))}
+              </div>;
+            })}
           </section>;
         })}
         <footer className={styles.printFooter}>گزارش محرمانه · {companyName || "بدون نام شرکت"}</footer>
