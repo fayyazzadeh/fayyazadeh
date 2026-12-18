@@ -204,6 +204,7 @@ export default function ServiceAccessClient() {
   const [excelImporting, setExcelImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [printScope, setPrintScope] = useState<"current" | "all" | null>(null);
   useEffect(() => {
     const confirmExit = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", confirmExit);
@@ -214,6 +215,11 @@ export default function ServiceAccessClient() {
     events.forEach(name => window.addEventListener(name, resetIdleTimer, { passive: true })); resetIdleTimer();
     return () => { window.removeEventListener("beforeunload", confirmExit); events.forEach(name => window.removeEventListener(name, resetIdleTimer)); window.clearTimeout(idleTimer); };
   }, []);
+  useEffect(() => {
+    if (!printScope) return;
+    window.print();
+    setPrintScope(null);
+  }, [printScope]);
   const activeSheet = sheets.find(sheet => sheet.id === activeSheetId) || sheets[0];
   const current = activeSheet ? records[activeSheet.id] || [] : [];
   const normalizedSearch = serviceSearch.trim().toLocaleLowerCase();
@@ -351,7 +357,7 @@ export default function ServiceAccessClient() {
         </label>
       </section>
 
-      <section className={styles.toolbar} aria-label="عملیات"><button type="button" onClick={addSheet}>＋ ساخت شیت جدید</button><button type="button" className={styles.primary} onClick={addRecord}>＋ افزودن سرویس</button><button type="button" onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) download(makeXlsx(sheets, records), "ITAM-Service-Access.xlsx"); }}>خروجی Excel با شیت‌ها</button><button type="button" onClick={() => document.getElementById("service-access-excel-import")?.click()} disabled={excelImporting}>{excelImporting ? "در حال خواندن Excel..." : "بازیابی Excel"}</button><input id="service-access-excel-import" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={event => importExcelFile(event.target.files?.[0])} /><button type="button" onClick={resetAll}>بازنشانی</button><span className={styles.counter}>{total.toLocaleString("fa-IR")} سرویس ثبت‌شده</span></section>
+      <section className={styles.toolbar} aria-label="عملیات"><button type="button" onClick={addSheet}>＋ ساخت شیت جدید</button><button type="button" className={styles.primary} onClick={addRecord}>＋ افزودن سرویس</button><button type="button" onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) { const stamp = new Date().toISOString().replace(/[:.]/g, "-").replace("T", "_").replace("Z", ""); const safeCompany = (companyName.trim() || "Company").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_"); download(makeXlsx(sheets, records), safeCompany + "-Service-Access-" + stamp + ".xlsx"); } }}>خروجی Excel با شیت‌ها</button><button type="button" onClick={() => setPrintScope("current")} disabled={!current.length}>چاپ شیت انتخاب‌شده</button><button type="button" onClick={() => setPrintScope("all")} disabled={!total}>چاپ تجمیعی تمام شیت‌ها</button><button type="button" onClick={() => document.getElementById("service-access-excel-import")?.click()} disabled={excelImporting}>{excelImporting ? "در حال خواندن Excel..." : "بازیابی Excel"}</button><input id="service-access-excel-import" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={event => importExcelFile(event.target.files?.[0])} /><button type="button" onClick={resetAll}>بازنشانی</button><span className={styles.counter}>{total.toLocaleString("fa-IR")} سرویس ثبت‌شده</span></section>
       <div className={styles.sheetTools}><label>نام شیت انتخاب‌شده<input value={activeSheet?.name || ""} onChange={e => renameSheet(e.target.value)} maxLength={31} /></label><button className={styles.danger} disabled={sheets.length === 1} onClick={removeSheet}>حذف شیت انتخاب‌شده</button></div>
       <nav className={styles.tabs}>{sheets.map((sheet, i) => <button key={sheet.id} className={activeSheetId === sheet.id ? styles.selectedTab : ""} onClick={() => { setActiveSheetId(sheet.id); setActiveId(""); }}><span>{String(i + 1).padStart(2, "0")} · </span>{sheet.name || "بدون نام"}</button>)}</nav>
       <div className={styles.workspace} dir="rtl">
@@ -381,6 +387,35 @@ export default function ServiceAccessClient() {
         <div className={styles.fields}><label><span>رمز اصلی فایل (برای خروجی رمزگذاری‌شده، حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد"/></label><label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="تکرار رمز"/></label></div>
         <button disabled={busy} onClick={exportJson}>ساخت پشتیبان JSON</button>
         <div className={styles.import}><label><span>رمز اصلی (فقط برای فایل رمزگذاری‌شده)</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل پشتیبان JSON<input type="file" accept=".json,application/json" onChange={e => setImportFile(e.target.files?.[0] || null)}/></label><span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span><button type="button" disabled={busy || !importFile} onClick={importJson}>بازیابی اطلاعات از فایل</button></div>{message && <p className={styles.message} role="status">{message}</p>}
+      </section>
+      <section className={styles.printRoot} aria-hidden="true">
+        <header className={styles.printHeader}>
+          <h1>گزارش اطلاعات سرویس‌ها و دسترسی‌ها</h1>
+          <div>شرکت / سازمان: {companyName || "—"}</div>
+          <div>نوع گزارش: {printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</div>
+          <div>تاریخ و ساعت چاپ: {new Date().toLocaleString("fa-IR")}</div>
+          <strong>محرمانه ـ ویژه استفاده سازمانی</strong>
+        </header>
+        {(printScope === "all" ? sheets : sheets.filter(sheet => sheet.id === activeSheetId)).map((sheet, sheetIndex) => (
+          <section className={styles.printSheet} key={sheet.id}>
+            <h2>{String(sheetIndex + 1).padStart(2, "0")} · {sheet.name || "بدون نام"}</h2>
+            {(records[sheet.id] || []).length === 0 ? <p>در این شیت سرویسی ثبت نشده است.</p> : (records[sheet.id] || []).map((record, recordIndex) => (
+              <article className={styles.printService} key={record.id}>
+                <h3>{String(recordIndex + 1).padStart(2, "0")} · {record.name || "سرویس بدون نام"}</h3>
+                <table><tbody>
+                  <tr><th>محل استقرار / شرکت</th><td>{record.address || "—"}</td><th>آدرس لینک</th><td dir="ltr">{record.url || "—"}</td></tr>
+                  <tr><th>IP</th><td dir="ltr">{record.ip || "—"}</td><th>مسئول / مالک سرویس</th><td>{record.owner || "—"}</td></tr>
+                  <tr><th>توضیحات سرویس</th><td colSpan={3}>{record.notes || "—"}</td></tr>
+                </tbody></table>
+                <h4>حساب‌های کاربری ({record.accounts.length})</h4>
+                {record.accounts.length ? <table><thead><tr><th>ردیف</th><th>نام کاربری</th><th>رمز عبور</th><th>سطح دسترسی</th><th>توضیحات حساب</th></tr></thead><tbody>
+                  {record.accounts.map((account, accountIndex) => <tr key={account.id}><td>{accountIndex + 1}</td><td dir="ltr">{account.username || "—"}</td><td dir="ltr">{account.password || "—"}</td><td>{account.role || "—"}</td><td>{account.notes || "—"}</td></tr>)}
+                </tbody></table> : <p>برای این سرویس حساب کاربری ثبت نشده است.</p>}
+              </article>
+            ))}
+          </section>
+        ))}
+        <footer className={styles.printFooter}>گزارش محرمانه · {companyName || "بدون نام شرکت"}</footer>
       </section>
       <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
     </div>
