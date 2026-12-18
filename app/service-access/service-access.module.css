@@ -98,3 +98,11 @@
   .printEmpty{font-size:6.8pt;margin:1mm 0;color:#555}
   .printFooter{position:fixed;bottom:-6mm;left:0;right:0;text-align:center;font-size:6pt;color:#555}
 }
+
+
+/* Print refinements: compact pages fill the printable height; account cells are fully boxed and centered. */
+@media print{
+  .printGridPageCompact{grid-template-rows:auto minmax(0,1fr)!important}
+  .printService table{width:100%;border:1px solid #777!important;border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed}
+  .printService table th,.printService table td{border:1px solid #777!important;text-align:center!important;vertical-align:middle!important;padding:1mm .8mm}
+}
