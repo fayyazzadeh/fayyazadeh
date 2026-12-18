@@ -390,31 +390,41 @@ export default function ServiceAccessClient() {
       </section>
       <section className={styles.printRoot} aria-hidden="true">
         <header className={styles.printHeader}>
-          <h1>گزارش اطلاعات سرویس‌ها و دسترسی‌ها</h1>
-          <div>شرکت / سازمان: {companyName || "—"}</div>
-          <div>نوع گزارش: {printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</div>
-          <div>تاریخ و ساعت چاپ: {new Date().toLocaleString("fa-IR")}</div>
-          <strong>محرمانه ـ ویژه استفاده سازمانی</strong>
+          <div className={styles.printHeaderTop}><h1>گزارش اطلاعات سرویس‌ها و دسترسی‌ها</h1><strong>محرمانه ـ ویژه استفاده سازمانی</strong></div>
+          <div className={styles.printMeta}>
+            <span>شرکت / سازمان: <b>{companyName || "—"}</b></span>
+            <span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span>
+            <span>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span>
+          </div>
         </header>
-        {(printScope === "all" ? sheets : sheets.filter(sheet => sheet.id === activeSheetId)).map((sheet, sheetIndex) => (
-          <section className={styles.printSheet} key={sheet.id}>
+        {(printScope === "all" ? sheets : sheets.filter(sheet => sheet.id === activeSheetId)).map((sheet, sheetIndex) => {
+          const sheetRecords = records[sheet.id] || [];
+          const pageCount = Math.max(1, Math.ceil(sheetRecords.length / 6));
+          return <section className={styles.printSheet} key={sheet.id}>
             <h2>{String(sheetIndex + 1).padStart(2, "0")} · {sheet.name || "بدون نام"}</h2>
-            {(records[sheet.id] || []).length === 0 ? <p>در این شیت سرویسی ثبت نشده است.</p> : (records[sheet.id] || []).map((record, recordIndex) => (
-              <article className={styles.printService} key={record.id}>
-                <h3>{String(recordIndex + 1).padStart(2, "0")} · {record.name || "سرویس بدون نام"}</h3>
-                <table><tbody>
-                  <tr><th>محل استقرار / شرکت</th><td>{record.address || "—"}</td><th>آدرس لینک</th><td dir="ltr">{record.url || "—"}</td></tr>
-                  <tr><th>IP</th><td dir="ltr">{record.ip || "—"}</td><th>مسئول / مالک سرویس</th><td>{record.owner || "—"}</td></tr>
-                  <tr><th>توضیحات سرویس</th><td colSpan={3}>{record.notes || "—"}</td></tr>
-                </tbody></table>
-                <h4>حساب‌های کاربری ({record.accounts.length})</h4>
-                {record.accounts.length ? <table><thead><tr><th>ردیف</th><th>نام کاربری</th><th>رمز عبور</th><th>سطح دسترسی</th><th>توضیحات حساب</th></tr></thead><tbody>
-                  {record.accounts.map((account, accountIndex) => <tr key={account.id}><td>{accountIndex + 1}</td><td dir="ltr">{account.username || "—"}</td><td dir="ltr">{account.password || "—"}</td><td>{account.role || "—"}</td><td>{account.notes || "—"}</td></tr>)}
-                </tbody></table> : <p>برای این سرویس حساب کاربری ثبت نشده است.</p>}
-              </article>
+            {sheetRecords.length === 0 ? <p className={styles.printEmpty}>در این شیت سرویسی ثبت نشده است.</p> : Array.from({ length: pageCount }, (_, pageIndex) => (
+              <div className={styles.printGridPage} key={pageIndex}>
+                {sheetRecords.slice(pageIndex * 6, pageIndex * 6 + 6).map((record, recordOffset) => {
+                  const recordIndex = pageIndex * 6 + recordOffset;
+                  return <article className={styles.printService} key={record.id}>
+                    <h3><span>{String(recordIndex + 1).padStart(2, "0")}</span>{record.name || "سرویس بدون نام"}</h3>
+                    <div className={styles.printDetails}>
+                      <div><b>محل استقرار / شرکت</b><span>{record.address || "—"}</span></div>
+                      <div><b>آدرس لینک</b><span dir="ltr">{record.url || "—"}</span></div>
+                      <div><b>IP</b><span dir="ltr">{record.ip || "—"}</span></div>
+                      <div><b>مسئول / مالک سرویس</b><span>{record.owner || "—"}</span></div>
+                      <div className={styles.printWide}><b>توضیحات سرویس</b><span>{record.notes || "—"}</span></div>
+                    </div>
+                    <div className={styles.printAccountsTitle}>حساب‌های کاربری ({record.accounts.length})</div>
+                    {record.accounts.length ? <table><thead><tr><th>نام کاربری</th><th>رمز عبور</th><th>سطح دسترسی</th><th>توضیحات حساب</th></tr></thead><tbody>
+                      {record.accounts.map(account => <tr key={account.id}><td dir="ltr">{account.username || "—"}</td><td dir="ltr">{account.password || "—"}</td><td>{account.role || "—"}</td><td>{account.notes || "—"}</td></tr>)}
+                    </tbody></table> : <p className={styles.printEmpty}>حساب کاربری ثبت نشده است.</p>}
+                  </article>;
+                })}
+              </div>
             ))}
-          </section>
-        ))}
+          </section>;
+        })}
         <footer className={styles.printFooter}>گزارش محرمانه · {companyName || "بدون نام شرکت"}</footer>
       </section>
       <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
