@@ -198,3 +198,25 @@
     border-bottom:0;
   }
 }
+
+
+/* Final print cleanup: suppress the centered confidential footer and prevent a trailing blank sheet. */
+@media print{
+  .printFooter,
+  .printRoot .printFooter{
+    display:none!important;
+    content:none!important;
+  }
+  .printGridPageLast{
+    break-after:auto!important;
+    page-break-after:auto!important;
+    margin-bottom:0!important;
+  }
+  .printSheet:last-child,
+  .printRoot>section:last-child{
+    break-after:auto!important;
+    page-break-after:auto!important;
+    margin-bottom:0!important;
+    padding-bottom:0!important;
+  }
+}
