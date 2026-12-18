@@ -355,7 +355,7 @@ export default function ServiceAccessClient() {
           <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>ACCOUNTS / CREDENTIALS</span><h2>حساب‌های کاربری این سرویس ({active.accounts.length})</h2></div><button onClick={addAccount}>＋ افزودن حساب</button></div>
           {active.accounts.map((account, i) => <article className={styles.account} key={account.id}><div className={styles.accountHead}><b>حساب شماره {i + 1}</b>{active.accounts.length > 1 && <button className={styles.danger} onClick={() => removeAccount(account.id)}>حذف حساب</button>}</div><div className={styles.fields}>
             <label><span>Username</span><input dir="ltr" autoComplete="off" value={account.username} onChange={e => patchAccount(account.id, { username: e.target.value })} placeholder="username"/></label>
-            <label><span>Password</span><input dir="ltr" autoComplete="new-password" type="password" value={account.password} onChange={e => patchAccount(account.id, { password: e.target.value })} placeholder="رمز عبور"/></label>
+            <label><span>Password</span><input dir="ltr" autoComplete="off" type="text" value={account.password} onChange={e => patchAccount(account.id, { password: e.target.value })} placeholder="رمز عبور"/></label>
             <label><span>سطح دسترسی</span><input value={account.role} onChange={e => patchAccount(account.id, { role: e.target.value })} placeholder="مدیر، کاربر، فقط مشاهده و..."/></label>
             <label><span>توضیحات حساب</span><input value={account.notes} onChange={e => patchAccount(account.id, { notes: e.target.value })} placeholder="کاربرد این حساب، مالک، محدودیت‌ها و..."/></label>
           </div></article>)}
