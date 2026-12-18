@@ -145,7 +145,8 @@
 /* The first printed sheet was vertically offset; align only page one with the @page top margin. */
 @media print{
   .printSheet:first-child > .printGridPage:first-child{
-    transform:translateY(-28mm)!important;
+    transform:none!important;
+    margin-top:-28mm!important;
   }
 }
 
