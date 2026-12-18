@@ -96,7 +96,6 @@
   .printService th{background:#f0f0f0;font-weight:700}
   .printService td[dir="ltr"]{text-align:left;direction:ltr}
   .printEmpty{font-size:6.8pt;margin:1mm 0;color:#555}
-  .printFooter{position:fixed;bottom:-6mm;left:0;right:0;text-align:center;font-size:6pt;color:#555}
 }
 
 
