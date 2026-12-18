@@ -335,7 +335,7 @@ export default function ServiceAccessClient() {
   }
   const printSheets = printScope === "all" ? sheets : sheets.filter(sheet => sheet.id === activeSheetId);
   const detailPrintPages = printSheets.reduce((total, sheet) => total + Math.max(1, Math.ceil((records[sheet.id] || []).length / 6)), 0);
-  const totalPrintPages = detailPrintPages + 1;
+  const totalPrintPages = detailPrintPages;
   return <main className={styles.page} dir="rtl">
     <div className={styles.shell}>
       <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از مدیریت سرویس‌ها، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیر. خارج می‌شوی؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
@@ -412,7 +412,7 @@ export default function ServiceAccessClient() {
                     <span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span>
                     <span className={styles.printDate}>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span>
                   </div>
-                  <div className={styles.printSheetName}>شیت: <b>{sheet.name || "بدون نام"}</b></div>
+                  <div className={styles.printSheetName}>شیت: <b>{sheet.name || "بدون نام"}</b><span>تعداد سرویس‌ها: <b>{sheetRecords.length.toLocaleString("fa-IR")}</b></span><span>تعداد حساب‌ها: <b>{sheetRecords.reduce((sum, record) => sum + (record.accounts?.length || 0), 0).toLocaleString("fa-IR")}</b></span></div>
                 </header>
                 {pageRecords.length === 0 ? <p className={styles.printEmpty}>در این شیت سرویسی ثبت نشده است.</p> : pageRecords.map((record, recordOffset) => {
                   const recordIndex = pageIndex * 6 + recordOffset;
@@ -435,28 +435,6 @@ export default function ServiceAccessClient() {
             })}
           </section>;
         })}
-        <section className={styles.printSummaryPage}>
-          <div className={styles.printSummaryLetter}>
-            <h2>گزارش خلاصه سرویس‌ها و دسترسی‌ها</h2>
-            <p className={styles.printSummaryRecipient}>مدیریت محترم شرکت {companyName || "........................"}</p>
-            <p>با سلام و احترام</p>
-            <p>گزارش فنی و فهرست دستگاه‌ها، سرویس‌ها و دسترسی‌های ثبت‌شده در این سند، به شرح ذیل تقدیم می‌گردد:</p>
-            <table>
-              <thead><tr><th>ردیف</th><th>عنوان شیت</th><th>تعداد سرویس</th><th>تعداد حساب‌های کاربری / دسترسی</th></tr></thead>
-              <tbody>
-                {printSheets.map((sheet, index) => {
-                  const sheetRecords = records[sheet.id] || [];
-                  const accountCount = sheetRecords.reduce((sum, record) => sum + (record.accounts?.length || 0), 0);
-                  return <tr key={sheet.id}><td>{index + 1}</td><td>{sheet.name || "بدون نام"}</td><td>{sheetRecords.length}</td><td>{accountCount}</td></tr>;
-                })}
-              </tbody>
-              <tfoot><tr><th colSpan={2}>جمع کل</th><th>{printSheets.reduce((sum, sheet) => sum + (records[sheet.id] || []).length, 0)}</th><th>{printSheets.reduce((sum, sheet) => sum + (records[sheet.id] || []).reduce((count, record) => count + (record.accounts?.length || 0), 0), 0)}</th></tr></tfoot>
-            </table>
-            <p>این گزارش بر اساس اطلاعات ثبت‌شده در شیت‌های فوق تهیه شده و جزئیات هر سرویس و حساب کاربری در صفحات پیشین درج گردیده است.</p>
-            <div className={styles.printSummarySign}>با احترام<br/>واحد فناوری اطلاعات</div>
-          </div>
-          <div className={styles.printSummaryPageNumber}>صفحه {totalPrintPages} از {totalPrintPages}</div>
-        </section>
       </section>
       <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
     </div>
