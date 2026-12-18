@@ -220,3 +220,50 @@
     padding-bottom:0!important;
   }
 }
+
+
+/* Formal summary letter occupies the formerly blank final print page. */
+.printSummaryPage{display:none}
+@media print{
+  .printSummaryPage{
+    display:block!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    height:194mm!important;
+    min-height:194mm!important;
+    margin:0!important;
+    padding:13mm 15mm!important;
+    position:relative!important;
+    direction:rtl!important;
+    color:#111!important;
+    background:#fff!important;
+    break-before:page!important;
+    page-break-before:always!important;
+    break-after:auto!important;
+    page-break-after:auto!important;
+    font-family:"Vazirmatn","Sahel",Tahoma,sans-serif!important;
+    font-size:10pt!important;
+    line-height:2!important;
+  }
+  .printSummaryLetter{width:100%;margin:0 auto}
+  .printSummaryLetter h2{
+    text-align:center;font-size:15pt;margin:0 0 12mm;padding-bottom:4mm;
+    border-bottom:1px solid #777;
+  }
+  .printSummaryLetter p{margin:0 0 4mm;text-align:justify}
+  .printSummaryRecipient{font-weight:800;margin-bottom:5mm!important}
+  .printSummaryLetter table{
+    width:100%;border-collapse:collapse;table-layout:fixed;margin:8mm 0;
+    font-size:9pt;
+  }
+  .printSummaryLetter th,.printSummaryLetter td{
+    border:0.3mm solid #555;padding:2.5mm 2mm;text-align:center;vertical-align:middle;
+  }
+  .printSummaryLetter thead th,.printSummaryLetter tfoot th{
+    background:#edf0f1!important;font-weight:800;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .printSummaryLetter th:nth-child(2),.printSummaryLetter td:nth-child(2){width:38%;text-align:right}
+  .printSummarySign{margin-top:13mm;text-align:left;line-height:2.2;font-weight:700}
+  .printSummaryPageNumber{position:absolute;bottom:5mm;left:15mm;font-size:7pt;color:#555}
+}
