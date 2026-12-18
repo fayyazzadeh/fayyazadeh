@@ -571,7 +571,16 @@ export default function AssetManagementClient() {
         </section>
       )}
 
-      <nav className={styles.tabs}><button type="button" className={activeTab==="systems"?styles.activeTab:""} onClick={()=>setActiveTab("systems")}>سیستم‌های کامپیوتری ({assets.length})</button><button type="button" className={activeTab==="printers"?styles.activeTab:""} onClick={()=>setActiveTab("printers")}>پرینتر و اسکنر ({printers.length})</button></nav>
+      <section className={styles.sectionSwitcher} aria-label="انتخاب بخش دارایی‌ها">
+        <div className={styles.sectionTools}>
+          <label>بخش انتخاب‌شده<input value={activeTab==="systems"?"سیستم‌ها و کامپیوترها":"پرینترها و اسکنرها"} readOnly /></label>
+          <button type="button" disabled>بخش‌های ثابت ITAM</button>
+        </div>
+        <nav className={styles.tabs} aria-label="بخش‌های دارایی">
+          <button type="button" className={activeTab==="systems"?styles.activeTab:""} onClick={()=>setActiveTab("systems")}>سیستم‌ها و کامپیوترها · {String(assets.length).padStart(2,"0")}</button>
+          <button type="button" className={activeTab==="printers"?styles.activeTab:""} onClick={()=>setActiveTab("printers")}>پرینترها و اسکنرها · {String(printers.length).padStart(2,"0")}</button>
+        </nav>
+      </section>
       <div className={styles.workspace}>
         <aside className={styles.sidebar}>
           <h2>{activeTab==="systems"?"فهرست سیستم‌ها":"فهرست چاپگرها"}</h2>
