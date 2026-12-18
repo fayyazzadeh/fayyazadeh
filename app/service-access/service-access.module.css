@@ -49,3 +49,5 @@
 .fields input,.fields textarea,.import input,.sheetTools input,.companyInput input{font-family:inherit;font-size:.88rem;line-height:normal}
 .account{font-size:.88rem}
 .counter,.fileName,.footer{font-size:.78rem}
+
+.dragging{opacity:.45;border:1px dashed #00d9e8!important;}
