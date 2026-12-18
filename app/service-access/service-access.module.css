@@ -51,3 +51,9 @@
 .counter,.fileName,.footer{font-size:.78rem}
 
 .dragging{opacity:.45;border:1px dashed #00d9e8!important;}
+
+
+/* Search field: exact visual match with the ITAM sidebar search. */
+.sidebarSearch{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(0,217,232,.28);border-radius:9px;background:#07171d;color:#eafbfc;font:inherit;font-size:.82rem;outline:none}
+.sidebarSearch:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+.sidebarSearch::placeholder{color:#668085}
