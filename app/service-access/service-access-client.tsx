@@ -216,8 +216,17 @@ export default function ServiceAccessClient() {
   }, []);
   const activeSheet = sheets.find(sheet => sheet.id === activeSheetId) || sheets[0];
   const current = activeSheet ? records[activeSheet.id] || [] : [];
-  const normalizedSearch = serviceSearch.trim().toLocaleLowerCase("fa");
-  const visibleServices = normalizedSearch ? current.filter(item => [item.name, item.address, item.url, item.ip, item.owner, item.notes, ...item.accounts.flatMap(account => [account.username, account.role, account.notes])].some(value => String(value || "").toLocaleLowerCase("fa").includes(normalizedSearch))) : current;
+  const normalizedSearch = serviceSearch.trim().toLocaleLowerCase();
+  const matchesServiceSearch = (value: unknown, needle: string): boolean => {
+    if (value === null || value === undefined) return false;
+    if (Array.isArray(value)) return value.some(entry => matchesServiceSearch(entry, needle));
+    if (typeof value === "object") return Object.entries(value as Record<string, unknown>)
+      .some(([key, entry]) => key !== "id" && matchesServiceSearch(entry, needle));
+    return String(value).toLocaleLowerCase().includes(needle);
+  };
+  const visibleServices = normalizedSearch
+    ? current.filter(item => matchesServiceSearch(item, normalizedSearch))
+    : current;
   const active = current.find(x => x.id === activeId) || null;
   const total = useMemo(() => Object.values(records).reduce((n, rows) => n + rows.length, 0), [records]);
   function patchRecord(id: string, patch: Partial<RecordItem>) { if (!activeSheet) return; setRecords(old => ({ ...old, [activeSheet.id]: (old[activeSheet.id] || []).map(x => x.id === id ? { ...x, ...patch } : x) })); }
@@ -346,7 +355,7 @@ export default function ServiceAccessClient() {
       <div className={styles.sheetTools}><label>نام شیت انتخاب‌شده<input value={activeSheet?.name || ""} onChange={e => renameSheet(e.target.value)} maxLength={31} /></label><button className={styles.danger} disabled={sheets.length === 1} onClick={removeSheet}>حذف شیت انتخاب‌شده</button></div>
       <nav className={styles.tabs}>{sheets.map((sheet, i) => <button key={sheet.id} className={activeSheetId === sheet.id ? styles.selectedTab : ""} onClick={() => { setActiveSheetId(sheet.id); setActiveId(""); }}><span>{String(i + 1).padStart(2, "0")} · </span>{sheet.name || "بدون نام"}</button>)}</nav>
       <div className={styles.workspace} dir="rtl">
-        <aside className={styles.sidebar} dir="rtl"><h2>{activeSheet?.name}</h2><p>{activeSheet?.hint}</p><label style={{ display: "block", margin: "12px 0" }}><span style={{ display: "block", marginBottom: "6px", fontWeight: 700 }}>جست‌وجوی سرویس</span><input type="search" value={serviceSearch} onChange={event => setServiceSearch(event.target.value)} placeholder="نام، IP، آدرس، مسئول یا حساب کاربری..." aria-label="جست‌وجو در سرویس‌ها" style={{ width: "100%", boxSizing: "border-box" }} /></label>{current.length === 0 ? <div className={styles.empty}>هنوز سرویسی در این شیت ثبت نشده است.</div> : visibleServices.length === 0 ? <div className={styles.empty}>موردی با این عبارت پیدا نشد.</div> : visibleServices.map((item) => { const i = current.findIndex(record => record.id === item.id); return <button key={item.id} draggable className={`${activeId === item.id ? styles.activeRow : styles.row} ${draggedServiceId === item.id ? styles.dragging : ""}`} onClick={() => setActiveId(item.id)} onDragStart={event => { event.dataTransfer.effectAllowed = "move"; setDraggedServiceId(item.id); }} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); moveService(item.id); }} onDragEnd={() => setDraggedServiceId(null)} title="برای تغییر ترتیب، سرویس را بکش و روی جایگاه موردنظر رها کن"><span>{String(i + 1).padStart(2, "0")}</span>{item.name || "سرویس بدون نام"}<small>{item.accounts.length} حساب</small></button>; })}</aside>
+        <aside className={styles.sidebar} dir="rtl"><h2>{activeSheet?.name}</h2><p>{activeSheet?.hint}</p><input className={styles.sidebarSearch} type="search" aria-label="جست‌وجو در سرویس‌ها" placeholder="جست‌وجو در تمام مشخصات سرویس‌ها و حساب‌ها..." value={serviceSearch} onChange={event => setServiceSearch(event.target.value)} />{current.length === 0 ? <div className={styles.empty}>هنوز سرویسی در این شیت ثبت نشده است.</div> : visibleServices.length === 0 ? <div className={styles.empty}>موردی با این عبارت پیدا نشد.</div> : visibleServices.map((item) => { const i = current.findIndex(record => record.id === item.id); return <button key={item.id} draggable className={`${activeId === item.id ? styles.activeRow : styles.row} ${draggedServiceId === item.id ? styles.dragging : ""}`} onClick={() => setActiveId(item.id)} onDragStart={event => { event.dataTransfer.effectAllowed = "move"; setDraggedServiceId(item.id); }} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); moveService(item.id); }} onDragEnd={() => setDraggedServiceId(null)} title="برای تغییر ترتیب، سرویس را بکش و روی جایگاه موردنظر رها کن"><span>{String(i + 1).padStart(2, "0")}</span>{item.name || "سرویس بدون نام"}<small>{item.accounts.length} حساب</small></button>; })}</aside>
         <section className={styles.editor} dir="rtl">{active ? <>
           <div className={styles.sectionTitle}><div><span className={styles.eyebrow}>SERVICE PROFILE</span><h2>مشخصات سرویس</h2></div><button className={styles.danger} onClick={() => removeRecord(active.id)}>حذف سرویس</button></div>
           <div className={styles.fields}>
