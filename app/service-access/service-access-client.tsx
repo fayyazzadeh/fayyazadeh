@@ -434,7 +434,6 @@ export default function ServiceAccessClient() {
             })}
           </section>;
         })}
-        <footer className={styles.printFooter}>گزارش محرمانه · {companyName || "بدون نام شرکت"}</footer>
       </section>
       <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
     </div>
