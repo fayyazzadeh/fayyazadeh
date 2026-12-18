@@ -334,7 +334,8 @@ export default function ServiceAccessClient() {
     }
   }
   const printSheets = printScope === "all" ? sheets : sheets.filter(sheet => sheet.id === activeSheetId);
-  const totalPrintPages = printSheets.reduce((total, sheet) => total + Math.max(1, Math.ceil((records[sheet.id] || []).length / 6)), 0);
+  const detailPrintPages = printSheets.reduce((total, sheet) => total + Math.max(1, Math.ceil((records[sheet.id] || []).length / 6)), 0);
+  const totalPrintPages = detailPrintPages + 1;
   return <main className={styles.page} dir="rtl">
     <div className={styles.shell}>
       <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از مدیریت سرویس‌ها، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیر. خارج می‌شوی؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
@@ -434,6 +435,28 @@ export default function ServiceAccessClient() {
             })}
           </section>;
         })}
+        <section className={styles.printSummaryPage}>
+          <div className={styles.printSummaryLetter}>
+            <h2>گزارش خلاصه سرویس‌ها و دسترسی‌ها</h2>
+            <p className={styles.printSummaryRecipient}>مدیریت محترم شرکت {companyName || "........................"}</p>
+            <p>با سلام و احترام</p>
+            <p>گزارش فنی و فهرست دستگاه‌ها، سرویس‌ها و دسترسی‌های ثبت‌شده در این سند، به شرح ذیل تقدیم می‌گردد:</p>
+            <table>
+              <thead><tr><th>ردیف</th><th>عنوان شیت</th><th>تعداد سرویس</th><th>تعداد حساب‌های کاربری / دسترسی</th></tr></thead>
+              <tbody>
+                {printSheets.map((sheet, index) => {
+                  const sheetRecords = records[sheet.id] || [];
+                  const accountCount = sheetRecords.reduce((sum, record) => sum + (record.accounts?.length || 0), 0);
+                  return <tr key={sheet.id}><td>{index + 1}</td><td>{sheet.name || "بدون نام"}</td><td>{sheetRecords.length}</td><td>{accountCount}</td></tr>;
+                })}
+              </tbody>
+              <tfoot><tr><th colSpan={2}>جمع کل</th><th>{printSheets.reduce((sum, sheet) => sum + (records[sheet.id] || []).length, 0)}</th><th>{printSheets.reduce((sum, sheet) => sum + (records[sheet.id] || []).reduce((count, record) => count + (record.accounts?.length || 0), 0), 0)}</th></tr></tfoot>
+            </table>
+            <p>این گزارش بر اساس اطلاعات ثبت‌شده در شیت‌های فوق تهیه شده و جزئیات هر سرویس و حساب کاربری در صفحات پیشین درج گردیده است.</p>
+            <div className={styles.printSummarySign}>با احترام<br/>واحد فناوری اطلاعات</div>
+          </div>
+          <div className={styles.printSummaryPageNumber}>صفحه {totalPrintPages} از {totalPrintPages}</div>
+        </section>
       </section>
       <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
     </div>
