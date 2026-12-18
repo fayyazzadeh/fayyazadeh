@@ -100,11 +100,30 @@
 }
 
 
-/* Print refinements: compact pages fill the printable height; account cells are fully boxed and centered. */
+/* Consistent print geometry: identical header and two card rows on every report page. */
 @media print{
-  .printGridPageCompact{grid-template-rows:auto minmax(0,1fr)!important}
-  .printService table{width:100%;border:1px solid #777!important;border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed}
-  .printService table th,.printService table td{border:1px solid #777!important;text-align:center!important;vertical-align:middle!important;padding:1mm .8mm}
+  .printGridPage,.printGridPageLast{
+    grid-template-rows:21mm repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;
+  }
+  .printHeader{
+    box-sizing:border-box!important;height:21mm!important;min-height:21mm!important;max-height:21mm!important;
+    margin:0!important;overflow:hidden!important;
+  }
+  .printService{
+    box-sizing:border-box!important;height:100%!important;min-height:0!important;align-self:stretch!important;
+    border:0.3mm solid #444!important;
+  }
+  .printService table{
+    display:table!important;width:100%!important;border:0.3mm solid #444!important;
+    border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed!important;
+  }
+  .printService table th,.printService table td{
+    border:0.3mm solid #444!important;text-align:center!important;vertical-align:middle!important;
+    padding:1mm .8mm!important;background-clip:padding-box!important;
+  }
+  .printService table tr{break-inside:avoid!important;page-break-inside:avoid!important}
+  .printService table td,.printService table th{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 }
 
 
