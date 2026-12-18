@@ -148,3 +148,53 @@
     transform:translateY(-28mm)!important;
   }
 }
+
+
+/* Screenshot-matched print cards: complete rounded perimeter and clear account row separators. */
+@media print{
+  .printService{
+    border:0.35mm solid #444!important;
+    border-radius:1.8mm!important;
+    overflow:hidden!important;
+    padding:1.8mm!important;
+    background:#fff!important;
+    -webkit-print-color-adjust:exact!important;
+    print-color-adjust:exact!important;
+  }
+  .printService h3{
+    border:1px solid #9aa2a6!important;
+    border-radius:1mm!important;
+  }
+  .printService table{
+    border:0!important;
+    border-collapse:collapse!important;
+    border-radius:0!important;
+  }
+  .printService table thead th{
+    border-top:0.3mm solid #777!important;
+    border-bottom:0.3mm solid #777!important;
+  }
+  .printService table th,
+  .printService table td{
+    border-left:0.3mm solid #777!important;
+    border-right:0.3mm solid #777!important;
+    border-top:0!important;
+    border-bottom:0!important;
+  }
+  .printService table tbody tr+tr td{
+    border-top:0.25mm solid #aaa!important;
+  }
+  .printService table tbody tr:last-child td{
+    border-bottom:0.3mm solid #777!important;
+  }
+  .printService table tr{
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
+  .printService::after{
+    content:"";
+    display:block;
+    flex:0 0 0;
+    border-bottom:0;
+  }
+}
