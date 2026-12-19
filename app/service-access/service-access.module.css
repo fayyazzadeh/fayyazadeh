@@ -1,0 +1,256 @@
+.page{min-height:100vh;padding:30px 18px 55px;background:radial-gradient(circle at 12% 0%,rgba(0,217,232,.13),transparent 30%),#071014;color:#eafbfc;font-family:"Vazirmatn","Sahel",Tahoma,sans-serif}.shell{width:min(1240px,100%);margin:auto}.back{display:inline-block;margin-bottom:24px;color:#8beaf0}.header{padding:10px 0 25px}.eyebrow{display:block;color:#00d9e8;font-size:.73rem;font-weight:800;letter-spacing:.1em}.header h1{font-size:clamp(2rem,4vw,3rem);margin:8px 0}.header p,.sidebar p,.security p{color:#9bb4b8;line-height:2}.notice,.security{padding:20px;border:1px solid rgba(0,217,232,.2);border-radius:16px;background:rgba(12,28,34,.78);margin:18px 0}.notice strong{color:#8beaf0}.notice p{margin:6px 0 0;color:#bdd0d2}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0}.toolbar>div{margin-left:auto;color:#9bb4b8}.toolbar>div b{color:#00d9e8;font-size:1.3rem}.toolbar button,.sectionTitle button,.welcome button,.security>button{border:1px solid rgba(0,217,232,.3);background:rgba(0,217,232,.09);color:#eafbfc;border-radius:10px;padding:10px 15px;cursor:pointer}.toolbar .export,.security>button{background:#00d9e8;color:#061316;font-weight:800}.sheetTools{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:8px 0 12px}.sheetTools label{display:grid;gap:6px;min-width:min(100%,260px);color:#b9ced0;font-size:.82rem}.sheetTools input{width:100%;padding:10px 12px;border:1px solid rgba(139,234,240,.2);border-radius:9px;background:#08151a;color:#eafbfc;outline:none}.sheetTools input:focus{border-color:#00d9e8}.sheetTools button:disabled{opacity:.4;cursor:not-allowed}.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:5px 0 14px}.tabs button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.55;border:1px solid rgba(139,234,240,.15);border-radius:10px;padding:9px 10px;background:#0b1a20;color:#a8bec1;cursor:pointer}.tabs .selectedTab{background:rgba(0,217,232,.15);border-color:#00d9e8;color:#8beaf0}.workspace{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}.sidebar,.editor{border:1px solid rgba(139,234,240,.15);border-radius:16px;background:rgba(12,28,34,.78);padding:18px;min-width:0}.sidebar{position:sticky;top:15px;max-height:75vh;overflow:auto}.sidebar h2{font-size:1rem;margin:0}.sidebar p{font-size:.8rem;margin:5px 0 14px}.row,.activeRow{width:100%;display:flex;align-items:center;gap:9px;text-align:right;padding:10px;margin:5px 0;border-radius:9px;border:1px solid transparent;background:rgba(255,255,255,.025);color:#eafbfc;cursor:pointer}.row span,.activeRow span{color:#00d9e8;font-size:.8rem}.row small,.activeRow small{margin-right:auto;color:#91a9ad;white-space:nowrap}.activeRow{border-color:rgba(0,217,232,.45);background:rgba(0,217,232,.1)}.empty{color:#91a9ad;padding:22px 4px;font-size:.9rem}.sectionTitle{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 18px}.sectionTitle h2{margin:4px 0;font-size:1.25rem}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0 24px}.fields label,.import>label:first-child{display:grid;gap:6px;color:#b9ced0;font-size:.82rem;min-width:0}.fields input,.fields textarea,.import input{width:100%;min-width:0;padding:11px 12px;border:1px solid rgba(139,234,240,.17);border-radius:9px;background:#08151a;color:#eafbfc;outline:none}.fields input:focus,.fields textarea:focus,.import input:focus{border-color:#00d9e8}.fields textarea{resize:vertical}.full{grid-column:1/-1}.account{border:1px solid rgba(139,234,240,.15);border-radius:13px;padding:15px;margin:12px 0;background:rgba(0,0,0,.12)}.accountHead{display:flex;justify-content:space-between;align-items:center;color:#8beaf0}.accountHead button,.danger{border:1px solid rgba(248,113,113,.35);background:rgba(127,29,29,.18);color:#fca5a5;border-radius:8px;padding:7px 10px;cursor:pointer}.welcome{text-align:center;padding:70px 20px}.welcome>span{font-size:3rem;color:#00d9e8}.welcome h2{margin:10px}.welcome p{color:#9bb4b8}.security h2{margin:0}.security>button{margin-top:5px}.import{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-top:18px}.import>label:first-child{flex:1;min-width:220px}.file{display:inline-flex;align-items:center;padding:11px 14px;border:1px solid rgba(0,217,232,.3);border-radius:9px;cursor:pointer;color:#8beaf0}.file input{display:none}.fileName{color:#91a9ad;font-size:.8rem;max-width:100%;overflow-wrap:anywhere}.import button{border:1px solid rgba(0,217,232,.3);background:#00d9e8;color:#061316;font-weight:800;border-radius:9px;padding:11px 16px;cursor:pointer}.import button:disabled{opacity:.4;cursor:not-allowed}.message{color:#8beaf0;margin-bottom:0}.footer{padding:24px 0;color:#648085;font-size:.78rem}@media(max-width:1000px){.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:700px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:850px){.workspace{grid-template-columns:1fr}.sidebar{position:static;max-height:300px}.toolbar>div{width:100%}}@media(max-width:560px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.page{padding:20px 12px}.fields{grid-template-columns:1fr}.full{grid-column:auto}.sectionTitle{align-items:flex-start}.toolbar button{flex:1}.account{padding:11px}}
+/* Align Service Access visual tokens and typography with the ITAM page. */
+.page{padding:34px max(22px,calc((100vw - 1240px)/2)) 48px;font-family:"Vazirmatn","Sahel",Tahoma,sans-serif;font-size:16px;line-height:1.9}
+.shell{width:min(1240px,100%)}
+.header h1{font-size:clamp(1.8rem,4vw,2.7rem)}
+.header p,.sidebar p,.security p{font-size:.84rem}
+.eyebrow{font-size:.72rem;letter-spacing:.12em}
+.notice{max-width:1240px;margin:0 auto 18px}
+.companyPanel{max-width:1240px;margin:0 auto 15px;padding:17px 19px;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:20px;align-items:center;border:1px solid rgba(0,217,232,.28);border-radius:15px;background:linear-gradient(110deg,rgba(0,217,232,.09),rgba(12,28,34,.92))}
+.companyPanel h2{margin:4px 0;font-size:1.05rem}.companyPanel p{margin:0;color:#91a9ad;font-size:.8rem}
+.companyInput{display:grid;gap:6px;color:#b9ced0;font-size:.8rem}.companyInput input{width:100%;border:1px solid rgba(0,217,232,.3);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;font-size:.9rem;outline:none}.companyInput input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+.toolbar{max-width:1240px}.toolbar>div{margin-left:auto;margin-right:0}
+.workspace{direction:rtl!important;grid-template-columns:290px minmax(0,1fr)}
+.sidebar,.editor{direction:rtl;font-family:inherit}
+.sidebar{order:0}
+.editor{order:1}
+.toolbar button,.sheetTools button,.sectionTitle button,.welcome button,.security>button,.import button{font:inherit;font-size:.84rem}
+.tabs button{font:inherit;font-size:.82rem}
+.fields label,.import>label:first-child,.sheetTools label{font-size:.8rem}
+.fields input,.fields textarea,.import input,.sheetTools input{font:inherit;font-size:.88rem}
+.account{font-size:.88rem}
+.footer{max-width:1240px;margin:26px auto 0}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.sidebar{order:0}}
+@media(max-width:700px){.companyPanel{grid-template-columns:1fr;gap:12px}.page{padding:22px 13px 36px}}
+
+/* Match the ITAM page's header, typography and toolbar geometry. */
+.page{font-size:16px;line-height:normal}
+.header{max-width:1240px;margin:0 auto 26px;padding:0}
+.back{display:inline-block;color:#8beaf0;font-size:.86rem;margin-bottom:22px}
+.header h1{font-size:clamp(1.8rem,4vw,2.7rem);margin:7px 0 0}
+.header p{margin:4px 0 0;color:#91a9ad;font-size:1rem;line-height:normal}
+.toolbar{max-width:1240px;margin:0 auto 14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.toolbar button{border:1px solid rgba(139,234,240,.22);border-radius:10px;padding:9px 14px;background:#10242b;color:#eafbfc;font:inherit;font-size:.84rem;cursor:pointer}
+.toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.toolbar .primary{background:#00d9e8;color:#041013;border-color:#00d9e8;font-weight:800}
+.counter{margin-right:auto;color:#8beaf0;font-size:.82rem}
+
+/* Typography parity with ITAM: use the same scale for equivalent UI elements. */
+.page{font-family:"Vazirmatn","Sahel",Tahoma,sans-serif;font-size:16px;line-height:normal}
+.header h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:normal;font-weight:700}
+.header p{font-size:1rem;line-height:normal}
+.eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.12em}
+.toolbar button,.sheetTools button,.sectionTitle button,.welcome button,.security>button,.import button{font-family:inherit;font-size:.84rem;line-height:normal}
+.tabs button{font-family:inherit;font-size:.8rem}
+.sidebar h2{font-size:1rem}
+.sidebar p{font-size:.82rem}
+.sectionTitle h2,.security h2{font-size:1.2rem}
+.fields label,.import>label:first-child,.sheetTools label,.companyInput{font-size:.8rem}
+.fields input,.fields textarea,.import input,.sheetTools input,.companyInput input{font-family:inherit;font-size:.88rem;line-height:normal}
+.account{font-size:.88rem}
+.counter,.fileName,.footer{font-size:.78rem}
+
+.dragging{opacity:.45;border:1px dashed #00d9e8!important;}
+
+
+/* Search field: exact visual match with the ITAM sidebar search. */
+.sidebarSearch{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(0,217,232,.28);border-radius:9px;background:#07171d;color:#eafbfc;font:inherit;font-size:.82rem;outline:none}
+.sidebarSearch:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
+.sidebarSearch::placeholder{color:#668085}
+
+
+/* Landscape A4: repeated report header and six service cards per page */
+.printRoot{display:none}
+@media print{
+  @page{size:A4 landscape;margin:5mm 8mm 8mm}
+  html,body{background:#fff!important;color:#111!important}
+  body *{visibility:hidden!important}
+  .printRoot,.printRoot *{visibility:visible!important}
+  .printRoot{display:block!important;position:absolute;top:0;left:0;width:100%;color:#111!important;background:#fff!important;font-family:"Vazirmatn","Sahel",Tahoma,sans-serif;font-size:7.2pt;line-height:1.3;direction:rtl}
+  .page,.shell{display:block!important;position:static!important;min-height:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
+  .printSheet{display:block!important;margin:0!important;padding:0!important;break-inside:avoid}
+  .printGridPage,.printGridPageLast{display:grid;direction:rtl;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(0,1fr));gap:2.5mm;height:194mm;min-height:194mm;box-sizing:border-box;break-after:page;page-break-after:always}
+  .printGridPageLast{break-after:auto;page-break-after:auto}
+  .printHeader{grid-column:1/-1;align-self:start;border:1.2px solid #222;border-radius:2mm;padding:1.5mm 2.5mm;margin:0 0 0;line-height:1.25}
+  .printHeaderTop{display:flex;align-items:center;justify-content:space-between;gap:3mm;border-bottom:1px solid #aaa;padding:0 0 1mm;margin:0 0 1mm}
+  .printHeader h1{font-size:11pt;line-height:1.2;margin:0}
+  .printHeader strong{font-size:7.5pt;white-space:nowrap}
+  .printPageNumber{display:inline-block;border:1px solid #555;border-radius:1mm;padding:.8mm 2mm;font-size:7.5pt;font-weight:800;white-space:nowrap}
+  .printMeta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:1mm 4mm;font-size:7pt}
+  .printMeta>span{min-width:0;white-space:nowrap}
+  .printMetaItem{display:flex;flex-direction:column;align-items:flex-start;gap:.5mm;white-space:normal!important;line-height:1.25}
+  .printMetaItem small{display:block;font-size:6.5pt;white-space:nowrap}
+  .printDate{justify-self:start;text-align:left}
+  .printSheetName{display:flex;align-items:center;justify-content:space-between;gap:4mm;font-size:7pt;margin-top:1mm;padding-top:1mm;border-top:1px dotted #aaa}
+  .printSheetCounts{display:flex;align-items:center;gap:5mm;white-space:nowrap;font-size:6.5pt}
+  .printService{border:1px solid #555;border-radius:1.8mm;padding:1.8mm;min-width:0;min-height:0;box-sizing:border-box;break-inside:avoid-page;page-break-inside:avoid;display:flex;flex-direction:column;overflow-wrap:anywhere}
+  .printService h3{display:flex;align-items:center;gap:1.5mm;font-size:8pt;line-height:1.25;margin:0 0 1.2mm;padding:1.2mm 1.5mm;background:#e9edef;border:1px solid #9aa2a6;border-radius:1mm}
+  .printService h3 span{flex:none;display:inline-grid;place-items:center;min-width:5.5mm;height:5.5mm;border:1px solid #777;border-radius:1mm;font-size:6.8pt}
+  .printDetails{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8mm 1.5mm}
+  .printDetails>div{display:flex;flex-direction:column;min-width:0;border-bottom:1px dotted #bbb;padding:0 0 .8mm}
+  .printDetails>div b{text-align:right}
+  .printDetails>div span{text-align:left}
+  .printDetails b{font-size:6.2pt;color:#444}
+  .printDetails span{font-size:6.8pt;white-space:pre-wrap;overflow-wrap:anywhere}
+  .printDetails .printWide{grid-column:1/-1}
+  .printAccountsTitle{font-weight:800;font-size:6.8pt;margin:1.2mm 0 .8mm;padding-bottom:.8mm;border-bottom:1px solid #aaa}
+  .printService table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0;font-size:6.2pt}
+  .printService th,.printService td{border:1px solid #aaa;padding:.8mm;text-align:right;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
+  .printService th{background:#f0f0f0;font-weight:700}
+  .printService td[dir="ltr"]{text-align:left;direction:ltr}
+  .printEmpty{font-size:6.8pt;margin:1mm 0;color:#555}
+}
+
+
+/* Consistent print geometry: identical header and two card rows on every report page. */
+@media print{
+  .printGridPage,.printGridPageLast{
+    grid-template-rows:21mm repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;
+  }
+  .printHeader{
+    box-sizing:border-box!important;height:21mm!important;min-height:21mm!important;max-height:21mm!important;
+    margin:0!important;overflow:hidden!important;
+  }
+  .printService{
+    box-sizing:border-box!important;height:100%!important;min-height:0!important;align-self:stretch!important;
+    border:0.3mm solid #444!important;
+  }
+  .printService table{
+    display:table!important;width:100%!important;border:0.3mm solid #444!important;
+    border-collapse:collapse!important;border-spacing:0!important;table-layout:fixed!important;
+  }
+  .printService table th,.printService table td{
+    border:0.3mm solid #444!important;text-align:center!important;vertical-align:middle!important;
+    padding:1mm .8mm!important;background-clip:padding-box!important;
+  }
+  .printService table tr{break-inside:avoid!important;page-break-inside:avoid!important}
+  .printService table td,.printService table th{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}
+
+
+/* Keep the sheet wrapper fragmentable; keep each designed report page intact. */
+@media print{
+  .printRoot{position:absolute!important;top:0!important;left:0!important}
+  .printSheet{
+    display:block!important;
+    break-inside:auto!important;
+    page-break-inside:auto!important;
+  }
+  .printGridPage,.printGridPageLast{
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
+}
+
+
+/* Preserve the original first-page vertical alignment. */
+@media print{
+  .printSheet:first-child > .printGridPage:first-child{
+    transform:none!important;
+    margin-top:-28mm!important;
+  }
+}
+
+
+/* Screenshot-matched print cards: complete rounded perimeter and clear account row separators. */
+@media print{
+  .printService{
+    border:0.35mm solid #444!important;
+    border-radius:1.8mm!important;
+    overflow:hidden!important;
+    padding:1.8mm!important;
+    background:#fff!important;
+    -webkit-print-color-adjust:exact!important;
+    print-color-adjust:exact!important;
+  }
+  .printService h3{
+    border:1px solid #9aa2a6!important;
+    border-radius:1mm!important;
+  }
+  .printService table{
+    border:0!important;
+    border-collapse:collapse!important;
+    border-radius:0!important;
+  }
+  .printService table thead th{
+    border-top:0.3mm solid #777!important;
+    border-bottom:0.3mm solid #777!important;
+  }
+  .printService table th,
+  .printService table td{
+    border-left:0.3mm solid #777!important;
+    border-right:0.3mm solid #777!important;
+    border-top:0!important;
+    border-bottom:0!important;
+  }
+  .printService table tbody tr+tr td{
+    border-top:0.25mm solid #aaa!important;
+  }
+  .printService table tbody tr:last-child td{
+    border-bottom:0.3mm solid #777!important;
+  }
+  .printService table tr{
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
+  .printService::after{
+    content:"";
+    display:block;
+    flex:0 0 0;
+    border-bottom:0;
+  }
+}
+
+
+/* Final print cleanup: suppress the centered confidential footer and prevent a trailing blank sheet. */
+@media print{
+  .printFooter,
+  .printRoot .printFooter{
+    display:none!important;
+    content:none!important;
+  }
+  .printGridPageLast{
+    break-after:auto!important;
+    page-break-after:auto!important;
+    margin-bottom:0!important;
+  }
+  .printSheet:last-child,
+  .printRoot>section:last-child{
+    break-after:auto!important;
+    page-break-after:auto!important;
+    margin-bottom:0!important;
+    padding-bottom:0!important;
+  }
+}
+
+/* Match the complete account-table cell borders shown in the reference on every page. */
+@media print{
+  .printService table{
+    border-collapse:collapse!important;
+    border:0.3mm solid #777!important;
+  }
+  .printService table th,
+  .printService table td{
+    border:0.3mm solid #777!important;
+  }
+  .printService table tbody tr:last-child td{
+    border-bottom:0.5mm solid #555!important;
+    box-shadow:inset 0 -0.5mm #555!important;
+  }
+  .printService table tbody{
+    border-bottom:0.5mm solid #555!important;
+  }
+}
+
+
+/* Prevent hidden application UI from extending the print document after the report. */
+@media print{
+  .shell>*:not(.printRoot){
+    display:none!important;
+  }
+  .printRoot{
+    display:block!important;
+  }
+}
+

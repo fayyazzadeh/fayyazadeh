@@ -132,6 +132,39 @@ export default function OfficeComputerChecklist() {
     setProgress((current) => ({ ...current, checked: { ...current.checked, [key]: checked } }));
   }
 
+  function exportChecklistJson() {
+    const now = new Date();
+    const pad = (value: number) => String(value).padStart(2, "0");
+    const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}-${String(now.getMilliseconds()).padStart(3, "0")}`;
+    const payload = {
+      format: "FAYYAZADEH-CHECKLIST-BACKUP",
+      version: 1,
+      checklistId,
+      title: "چک‌لیست نصب و آماده‌سازی کامپیوتر اداری",
+      exportedAt: now.toISOString(),
+      details: progress.details,
+      checked: progress.checked,
+      groups: groups.map((group) => ({
+        id: group.id,
+        title: group.title,
+        items: group.items.map((label, index) => ({
+          id: group.id + "-" + index,
+          label,
+          completed: !!progress.checked[group.id + "-" + index],
+        })),
+      })),
+      summary: { completed, total, percent },
+    };
+    if (!window.confirm("فایل JSON بدون رمزگذاری ساخته می‌شود؛ هر شخصی که به فایل دسترسی داشته باشد می‌تواند مشخصات سیستم و وضعیت چک‌لیست را بخواند. ادامه می‌دهید؟")) return;
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `چک‌لیست-کامپیوتر_${timestamp}.json`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function resetChecklist() {
     if (!window.confirm("همه تیک‌ها و مشخصات ثبت‌شده برای این چک‌لیست پاک شود؟")) return;
     clearChecklist(window.localStorage, checklistId);
@@ -141,6 +174,7 @@ export default function OfficeComputerChecklist() {
   return (
     <main className="wiki-shell checklist-shell">
       <header className="article-top checklist-top">
+        <a className="wiki-brand" href="/" aria-label="بازگشت به صفحه اصلی سایت">RF<span>.</span></a>
         <a href="/wiki">← بازگشت به دانش‌نامه</a>
         <a href="/wiki/checklists">همه چک‌لیست‌ها</a>
       </header>
@@ -191,8 +225,9 @@ export default function OfficeComputerChecklist() {
       </div>
 
       <footer className="checklist-actions">
-        <p>وضعیت این چک‌لیست به‌صورت محلی در همین مرورگر ذخیره می‌شود و به سرور ارسال نمی‌شود. برای ادامه کار روی دستگاه یا مرورگر دیگر، فعلاً از خروجی چاپی استفاده کنید.</p>
-        <div><button type="button" onClick={() => window.print()}>چاپ / ذخیره PDF</button><button className="secondary" type="button" onClick={resetChecklist}>شروع مجدد</button></div>
+        <p>وضعیت این چک‌لیست به‌صورت محلی در همین مرورگر ذخیره می‌شود و به سرور ارسال نمی‌شود. برای انتقال یا نگهداری اطلاعات، خروجی JSON تهیه کنید.</p>
+        <div><button type="button" onClick={() => window.print()}>چاپ / ذخیره PDF (A5)</button><button type="button" onClick={exportChecklistJson}>خروجی JSON بدون رمز</button><button className="secondary" type="button" onClick={resetChecklist}>شروع مجدد</button></div>
+        <small>فایل JSON بدون رمزگذاری است و اطلاعات ثبت‌شده در آن برای هر دارنده فایل قابل خواندن خواهد بود.</small>
       </footer>
     </main>
   );

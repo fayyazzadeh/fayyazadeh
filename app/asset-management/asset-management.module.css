@@ -49,7 +49,7 @@
 .companyInput{display:grid;gap:6px;color:#b9ced0;font-size:.8rem}.companyInput input{width:100%;border:1px solid rgba(0,217,232,.3);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;font-size:.9rem;outline:none}.companyInput input:focus{border-color:#00d9e8;box-shadow:0 0 0 3px rgba(0,217,232,.08)}
 .toolbar button:disabled,.welcome button:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:700px){.companyPanel{grid-template-columns:1fr;gap:12px}}
-@media print{.companyPanel,.backupPreview{display:none!important}}
+@media print{.companyPanel,.backupPreview,.security{display:none!important}}
 
 .criticalEditor{margin-top:22px;padding:16px;border:1px solid rgba(0,217,232,.24);border-radius:12px;background:rgba(0,217,232,.045)}
 .criticalToggle{display:flex;align-items:center;gap:9px;color:#eafbfc;font-size:.88rem;font-weight:700;cursor:pointer}.criticalToggle input{width:17px;height:17px;accent-color:#00d9e8}.criticalText{display:grid;gap:7px;margin-top:13px;color:#b9ced0;font-size:.82rem}.criticalText textarea{width:100%;border:1px solid rgba(139,234,240,.22);border-radius:9px;background:#07171d;color:#eafbfc;padding:11px 12px;font:inherit;resize:vertical;min-height:100px}.criticalPrintText{position:relative;z-index:1;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:8.5pt;line-height:1.7}
@@ -143,3 +143,42 @@
 .backupPreviewStats strong{color:#00d9e8;font-size:1rem}
 .backupPreviewNotice{padding:10px 12px;border-right:3px solid #d97706;border-radius:7px;background:rgba(120,53,15,.2);color:#ffedd5!important}
 .backupPreview>.primary{border:0;border-radius:9px;padding:10px 15px;background:#00d9e8;color:#041013;font:inherit;font-weight:800;cursor:pointer}
+
+
+/* Backup/export card: visual treatment aligned with Service Access security panel. */
+.security{padding:20px;border:1px solid rgba(0,217,232,.2);border-radius:16px;background:rgba(12,28,34,.78);margin:18px 0;color:#eafbfc}
+.security h2{margin:0;font-size:1.05rem}
+.security p{margin:8px 0 14px;color:#9bb4b8;font-size:.84rem;line-height:2}
+.exportActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.exportActions button{border:1px solid rgba(0,217,232,.3);background:#00d9e8;color:#061316;font:inherit;font-size:.84rem;font-weight:800;border-radius:10px;padding:10px 15px;cursor:pointer}
+.exportActions .exportSecondary{background:rgba(0,217,232,.09);color:#eafbfc}
+.exportActions button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){.exportActions button{flex:1}}
+
+/* Backup and restore controls mirror the Service Access security panel. */
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0 24px}
+.fields label,.import>label:first-child{display:grid;gap:6px;color:#b9ced0;font-size:.82rem;min-width:0}
+.fields input,.import input{width:100%;min-width:0;padding:11px 12px;border:1px solid rgba(139,234,240,.17);border-radius:9px;background:#08151a;color:#eafbfc;outline:none}
+.fields input:focus,.import input:focus{border-color:#00d9e8}
+.security>button{margin-top:5px;border:1px solid rgba(0,217,232,.3);background:#00d9e8;color:#061316;font-weight:800;border-radius:9px;padding:11px 16px;cursor:pointer}
+.security>button:disabled,.import button:disabled{opacity:.4;cursor:not-allowed}
+.import{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-top:18px}
+.import>label:first-child{flex:1;min-width:220px}
+.file{display:inline-flex;align-items:center;padding:11px 14px;border:1px solid rgba(0,217,232,.3);border-radius:9px;cursor:pointer;color:#8beaf0}
+.file input{display:none}
+.fileName{color:#91a9ad;font-size:.8rem;max-width:100%;overflow-wrap:anywhere}
+.import button{border:1px solid rgba(0,217,232,.3);background:#00d9e8;color:#061316;font-weight:800;border-radius:9px;padding:11px 16px;cursor:pointer}
+@media(max-width:560px){.fields{grid-template-columns:1fr}}
+
+
+
+/* ITAM section switcher styled like the Service Access sheet selector. */
+.sectionSwitcher{margin:8px 0 14px;padding:0}
+.sectionTools{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
+.sectionTools label{display:grid;gap:6px;min-width:min(100%,260px);color:#b9ced0;font-size:.82rem}
+.sectionTools input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(139,234,240,.2);border-radius:9px;background:#08151a;color:#eafbfc;outline:none;font:inherit;font-size:.88rem}
+.sectionTools button{border:1px solid rgba(248,113,113,.35);background:rgba(127,29,29,.18);color:#fca5a5;border-radius:9px;padding:10px 12px;font:inherit;font-size:.84rem;cursor:not-allowed;opacity:.72}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:5px 0 14px}
+.tabs button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.55;border:1px solid rgba(139,234,240,.15);border-radius:10px;padding:9px 10px;background:#0b1a20;color:#a8bec1;cursor:pointer;font:inherit;font-size:.82rem}
+.tabs .activeTab{background:rgba(0,217,232,.15);border-color:#00d9e8;color:#8beaf0}
+@media(max-width:600px){.sectionTools{align-items:stretch}.sectionTools label{min-width:100%}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
