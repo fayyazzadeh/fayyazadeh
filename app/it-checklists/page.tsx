@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import ITChecklistsHub from "./checklists-hub";
-import "../wiki/wiki.css";
+import styles from "./it-checklists-hub.module.css";
 
 export const metadata: Metadata = {
   title: "فرم‌های فنی IT | رامین فیاض‌زاده",
@@ -9,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function ITChecklistsPage() {
-  return <ITChecklistsHub />;
+  return <ITChecklistsHub styles={styles} />;
 }
