@@ -412,7 +412,7 @@ export default function ServiceAccessClient() {
                     <span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span>
                     <span className={styles.printDate}>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span>
                   </div>
-                  <div className={styles.printSheetName}><span>شیت: <b>{sheet.name || "بدون نام"}</b></span><span className={styles.printSheetCounts}>تعداد سرویس‌ها: <b>{sheetRecords.length.toLocaleString("fa-IR")}</b> <span>تعداد حساب‌های کاربری: <b>{sheetRecords.reduce((sum, record) => sum + (record.accounts?.length || 0), 0).toLocaleString("fa-IR")}</b></span></span></div>
+                  <div className={styles.printSheetName}><span>شیت: <b>{sheet.name || "بدون نام"}</b></span><span className={styles.printSheetCounts}>تعداد سرویس‌ها: <b>{sheetRecords.length.toLocaleString("fa-IR")}</b> <span>تعداد حساب‌های کاربری: <b>{sheetRecords.reduce((sum, record) => sum + (record.accounts || []).filter(account => account.username?.trim() && account.password?.trim()).length, 0).toLocaleString("fa-IR")}</b></span></span></div>
                 </header>
                 {pageRecords.length === 0 ? <p className={styles.printEmpty}>در این شیت سرویسی ثبت نشده است.</p> : pageRecords.map((record, recordOffset) => {
                   const recordIndex = pageIndex * 6 + recordOffset;
