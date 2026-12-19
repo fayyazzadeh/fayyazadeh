@@ -153,14 +153,6 @@
 }
 
 
-/* Close all four edges of username/password cells on the first printed page only. */
-@media print{
-  .printSheet:first-child > .printGridPage:first-child .printService table th,
-  .printSheet:first-child > .printGridPage:first-child .printService table td{
-    border:0.3mm solid #777!important;
-  }
-}
-
 /* Screenshot-matched print cards: complete rounded perimeter and clear account row separators. */
 @media print{
   .printService{
@@ -229,6 +221,18 @@
     page-break-after:auto!important;
     margin-bottom:0!important;
     padding-bottom:0!important;
+  }
+}
+
+/* Match the complete account-table cell borders shown in the reference on every page. */
+@media print{
+  .printService table{
+    border-collapse:collapse!important;
+    border:0.3mm solid #777!important;
+  }
+  .printService table th,
+  .printService table td{
+    border:0.3mm solid #777!important;
   }
 }
 
