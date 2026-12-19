@@ -409,8 +409,8 @@ export default function ServiceAccessClient() {
                   </div>
                   <div className={styles.printMeta}>
                     <span>شرکت / سازمان: <b>{companyName || "—"}</b></span>
-                    <span className={styles.printMetaItem}>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b><small>تعداد سرویس‌ها: <b>{sheetRecords.length.toLocaleString("fa-IR")}</b></small></span>
-                    <span className={styles.printDate + " " + styles.printMetaItem}>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b><small>تعداد حساب‌های کاربری: <b>{sheetRecords.reduce((sum, record) => sum + (record.accounts?.length || 0), 0).toLocaleString("fa-IR")}</b></small></span>
+                    <span className={styles.printMetaItem}><span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span><small>تعداد سرویس‌ها: <b>{sheetRecords.length.toLocaleString("fa-IR")}</b></small></span>
+                    <span className={styles.printDate + " " + styles.printMetaItem}><span>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span><small>تعداد حساب‌های کاربری: <b>{sheetRecords.reduce((sum, record) => sum + (record.accounts?.length || 0), 0).toLocaleString("fa-IR")}</b></small></span>
                   </div>
                   <div className={styles.printSheetName}>شیت: <b>{sheet.name || "بدون نام"}</b></div>
                 </header>
