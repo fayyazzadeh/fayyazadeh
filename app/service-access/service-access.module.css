@@ -81,7 +81,8 @@
   .printMetaItem{display:flex;flex-direction:column;align-items:flex-start;gap:.5mm;white-space:normal!important;line-height:1.25}
   .printMetaItem small{display:block;font-size:6.5pt;white-space:nowrap}
   .printDate{justify-self:start;text-align:left}
-  .printSheetName{font-size:7pt;margin-top:1mm;padding-top:1mm;border-top:1px dotted #aaa}
+  .printSheetName{display:flex;align-items:center;justify-content:space-between;gap:4mm;font-size:7pt;margin-top:1mm;padding-top:1mm;border-top:1px dotted #aaa}
+  .printSheetCounts{display:flex;align-items:center;gap:5mm;white-space:nowrap;font-size:6.5pt}
   .printService{border:1px solid #555;border-radius:1.8mm;padding:1.8mm;min-width:0;min-height:0;box-sizing:border-box;break-inside:avoid-page;page-break-inside:avoid;display:flex;flex-direction:column;overflow-wrap:anywhere}
   .printService h3{display:flex;align-items:center;gap:1.5mm;font-size:8pt;line-height:1.25;margin:0 0 1.2mm;padding:1.2mm 1.5mm;background:#e9edef;border:1px solid #9aa2a6;border-radius:1mm}
   .printService h3 span{flex:none;display:inline-grid;place-items:center;min-width:5.5mm;height:5.5mm;border:1px solid #777;border-radius:1mm;font-size:6.8pt}
