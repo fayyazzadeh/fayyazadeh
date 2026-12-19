@@ -144,3 +144,41 @@
   .checklist-actions { margin: 0 !important; padding: 0 !important; border: 0 !important; }
   .checklist-feature { display: none !important; }
 }
+
+/* IT checklist hub and independent forms */
+.it-checklists-hub{max-width:1280px;margin:auto}
+.it-checklists-hub .checklist-top{align-items:center}
+.it-hub-eyebrow,.it-form-tag{color:#00d9e8;font-size:.72rem;font-weight:800;letter-spacing:.1em}
+.it-manager-trigger{border:1px solid rgba(0,217,232,.25);background:#0b171c;color:#8da7aa;border-radius:10px;padding:8px 12px;cursor:pointer}
+.it-hub-hero{padding:42px 0 32px}
+.it-hub-hero h1{font-size:clamp(2.4rem,6vw,4.2rem);margin:10px 0;line-height:1.35}
+.it-hub-hero h1 span{color:#00d9e8}
+.it-hub-hero p{color:#9db5b8;max-width:720px;line-height:2;font-size:1.02rem}
+.it-hub-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.it-hub-stats span{padding:9px 14px;border:1px solid rgba(139,234,240,.15);border-radius:999px;color:#a8c0c2;font-size:.82rem}
+.it-hub-stats b{color:#00d9e8;margin-left:5px}
+.it-hub-toolbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:20px 0;color:#829b9e;font-size:.82rem}
+.it-hub-search{display:flex;align-items:center;gap:10px;width:min(560px,100%);border:1px solid rgba(139,234,240,.2);background:#0b171c;border-radius:14px;padding:0 15px}
+.it-hub-search span{font-size:1.4rem;color:#00d9e8}
+.it-hub-search input,.it-manager-create input{width:100%;border:0;outline:0;background:transparent;color:#eafcfd;padding:14px 0;font:inherit}
+.it-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.it-form-card{display:block;padding:25px;border:1px solid rgba(139,234,240,.15);border-radius:20px;background:linear-gradient(145deg,rgba(13,34,40,.95),rgba(8,20,25,.96));color:#eafcfd;transition:.18s}
+.it-form-card:hover{transform:translateY(-3px);border-color:rgba(0,217,232,.5)}
+.it-form-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.it-form-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:rgba(0,217,232,.1);color:#00d9e8;font-size:1.5rem}
+.it-form-number{font-size:1.8rem;font-weight:900;color:rgba(139,234,240,.22)}
+.it-form-card h2{font-size:1.18rem;margin:10px 0}
+.it-form-card p{color:#9db5b8;font-size:.88rem;line-height:2;min-height:54px}
+.it-form-card-foot{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid rgba(139,234,240,.12);font-size:.76rem;color:#81999c}
+.it-form-card-foot b{color:#00d9e8;white-space:nowrap}
+.it-hub-print,.it-manager-panel{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:25px;padding:20px 22px;border:1px solid rgba(0,217,232,.2);border-radius:17px;background:rgba(10,26,31,.8)}
+.it-hub-print p,.it-manager-panel p{margin:5px 0 0;color:#91a9ac;font-size:.82rem;line-height:1.8}
+.it-hub-print button,.it-manager-create button,.it-checklist-form .checklist-top button{border:0;border-radius:11px;padding:11px 17px;background:#00d9e8;color:#041013;font:inherit;font-weight:800;cursor:pointer}
+.it-manager-panel{display:block}
+.it-manager-create{display:flex;gap:12px;margin-top:15px}
+.it-manager-create input{border:1px solid rgba(139,234,240,.2);border-radius:10px;padding:10px 13px}
+.it-checklist-form .checklist-top{align-items:center}
+.it-checklist-form .checklist-top button{padding:9px 14px}
+.it-checklist-notes{box-sizing:border-box;width:100%;min-height:130px;resize:vertical;border:1px solid rgba(139,234,240,.18);background:#071014;color:#eafcfd;border-radius:12px;padding:14px;font:inherit;line-height:1.9}
+@media(max-width:680px){.it-form-grid{grid-template-columns:1fr}.it-hub-toolbar,.it-hub-print{align-items:stretch;flex-direction:column}.it-manager-create{flex-direction:column}.it-form-card p{min-height:0}}
+@media print{.it-checklists-hub .checklist-top,.it-hub-toolbar,.it-manager-panel,.it-hub-print button{display:none!important}.it-checklists-hub{background:#fff!important;color:#111!important}.it-form-card{background:#fff!important;color:#111!important;box-shadow:none!important;border:1px solid #aaa!important;break-inside:avoid}.it-form-card p,.it-form-card-foot{color:#333!important}.it-checklists-hub .it-hub-hero{padding:0 0 12px}}
