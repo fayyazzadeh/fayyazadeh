@@ -391,7 +391,7 @@ export default function ServiceAccessClient() {
         <button disabled={busy} onClick={exportJson}>ساخت پشتیبان JSON</button>
         <div className={styles.import}><label><span>رمز اصلی (فقط برای فایل رمزگذاری‌شده)</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل پشتیبان JSON<input type="file" accept=".json,application/json" onChange={e => setImportFile(e.target.files?.[0] || null)}/></label><span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span><button type="button" disabled={busy || !importFile} onClick={importJson}>بازیابی اطلاعات از فایل</button></div>{message && <p className={styles.message} role="status">{message}</p>}
       </section>
-      <section className={styles.printRoot} aria-hidden="true">
+      <section className={`${styles.printRoot} ${printScope === "current" ? styles.printCurrent : ""}`} aria-hidden="true">
         {printSheets.map((sheet, sheetIndex) => {
           const sheetRecords = records[sheet.id] || [];
           const pageCount = Math.max(1, Math.ceil(sheetRecords.length / 6));
