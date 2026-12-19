@@ -253,3 +253,23 @@
     display:block!important;
   }
 }
+
+/* Print only the report in normal document flow; avoid absolute-position pagination overflow. */
+@media print{
+  .page,.shell{height:auto!important;min-height:0!important;overflow:visible!important}
+  .printRoot{
+    position:static!important;
+    inset:auto!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+  }
+  .printSheet,.printGridPageLast{
+    break-after:auto!important;
+    page-break-after:auto!important;
+  }
+  .printGridPageLast{break-after:auto!important;page-break-after:auto!important}
+}
