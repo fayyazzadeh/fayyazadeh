@@ -254,3 +254,12 @@
   }
 }
 
+
+
+/* The single-sheet report uses printGridPageLast even on its first page.
+   Apply the same 28mm first-page correction as the aggregate report. */
+@media print{
+  .printCurrent .printSheet:first-child > .printGridPageLast:first-child{
+    margin-top:-28mm!important;
+  }
+}
