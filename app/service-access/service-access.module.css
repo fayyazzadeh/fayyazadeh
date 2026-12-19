@@ -243,3 +243,13 @@
   }
 }
 
+
+/* Prevent hidden application UI from extending the print document after the report. */
+@media print{
+  .shell>*:not(.printRoot){
+    display:none!important;
+  }
+  .printRoot{
+    display:block!important;
+  }
+}
