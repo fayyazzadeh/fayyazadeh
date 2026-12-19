@@ -409,10 +409,10 @@ export default function ServiceAccessClient() {
                   </div>
                   <div className={styles.printMeta}>
                     <span>شرکت / سازمان: <b>{companyName || "—"}</b></span>
-                    <span className={styles.printMetaItem}><span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span><small>تعداد سرویس‌ها: <b>{sheetRecords.length.toLocaleString("fa-IR")}</b></small></span>
-                    <span className={styles.printDate + " " + styles.printMetaItem}><span>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span><small>تعداد حساب‌های کاربری: <b>{sheetRecords.reduce((sum, record) => sum + (record.accounts?.length || 0), 0).toLocaleString("fa-IR")}</b></small></span>
+                    <span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span>
+                    <span className={styles.printDate}>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span>
                   </div>
-                  <div className={styles.printSheetName}>شیت: <b>{sheet.name || "بدون نام"}</b></div>
+                  <div className={styles.printSheetName}><span>شیت: <b>{sheet.name || "بدون نام"}</b></span><span className={styles.printSheetCounts}>تعداد سرویس‌ها: <b>{sheetRecords.length.toLocaleString("fa-IR")}</b> <span>تعداد حساب‌های کاربری: <b>{sheetRecords.reduce((sum, record) => sum + (record.accounts?.length || 0), 0).toLocaleString("fa-IR")}</b></span></span></div>
                 </header>
                 {pageRecords.length === 0 ? <p className={styles.printEmpty}>در این شیت سرویسی ثبت نشده است.</p> : pageRecords.map((record, recordOffset) => {
                   const recordIndex = pageIndex * 6 + recordOffset;
