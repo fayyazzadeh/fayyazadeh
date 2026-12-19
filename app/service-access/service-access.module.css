@@ -144,14 +144,22 @@
 }
 
 
-/* Keep the first printed page at the same top position as every following page. */
+/* Preserve the original first-page vertical alignment. */
 @media print{
   .printSheet:first-child > .printGridPage:first-child{
     transform:none!important;
-    margin-top:0!important;
+    margin-top:-28mm!important;
   }
 }
 
+
+/* Close all four edges of username/password cells on the first printed page only. */
+@media print{
+  .printSheet:first-child > .printGridPage:first-child .printService table th,
+  .printSheet:first-child > .printGridPage:first-child .printService table td{
+    border:0.3mm solid #777!important;
+  }
+}
 
 /* Screenshot-matched print cards: complete rounded perimeter and clear account row separators. */
 @media print{
