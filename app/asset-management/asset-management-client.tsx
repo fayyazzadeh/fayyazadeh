@@ -65,6 +65,14 @@ const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
  {key:"printing",label:"قابلیت چاپ",placeholder:"فعال یا غیرفعال"},
  {key:"scanning",label:"قابلیت اسکن",placeholder:"فعال یا غیرفعال"},
 ];
+function isAssetProfileComplete(asset: Asset): boolean {
+  const requiredFields: AssetField[] = [
+    "updatedAt", "deviceType", "owner", "internalUserId", "hostname",
+    "motherboard", "cpu", "ram", "storage", "gpu", "notes", "peripherals",
+  ];
+  return requiredFields.every((key) => String(asset[key] ?? "").trim().length > 0);
+}
+
 function todayJalali() {
   return new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
     year: "numeric",
@@ -600,7 +608,7 @@ export default function AssetManagementClient() {
             {visibleAssets.length === 0 ? <p className={styles.empty}>موردی با این مشخصات پیدا نشد.</p> : visibleAssets.map((asset)=>
               <div className={`${styles.assetRow} ${draggedItem?.id === asset.id && draggedItem.kind === "systems" ? styles.dragging : ""}`} key={asset.id} draggable onDragStart={()=>setDraggedItem({kind:"systems",id:asset.id})} onDragOver={(event)=>event.preventDefault()} onDrop={()=>handleItemDrop("systems",asset.id)} onDragEnd={()=>setDraggedItem(null)}>
                 <button type="button" className={activeId===asset.id?styles.selected:""} onClick={()=>setActiveId(asset.id)}>
-                  <span>{String(assets.findIndex((item)=>item.id===asset.id)+1).padStart(2,"0")}</span>{(asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim())) && <span className={styles.notesBadge} title="این سیستم توضیحات تکمیلی دارد">⚠ توضیحات</span>}<span>{asset.owner||asset.hostname||"سیستم بدون نام"}</span>
+                  <span>{String(assets.findIndex((item)=>item.id===asset.id)+1).padStart(2,"0")}</span>{(asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim())) && <span className={styles.notesBadge} title="این سیستم توضیحات تکمیلی دارد">⚠ توضیحات</span>}<span className={styles.assetName}>{asset.owner||asset.hostname||"سیستم بدون نام"}</span><span className={isAssetProfileComplete(asset)?styles.profileComplete:styles.profileIncomplete} title={isAssetProfileComplete(asset)?"پروفایل کامل است":"پروفایل ناقص است"} aria-label={isAssetProfileComplete(asset)?"پروفایل کامل":"پروفایل ناقص"}>✓</span>
                 </button>
                 <button type="button" className={styles.remove} aria-label="حذف سیستم" onClick={()=>removeAsset(asset.id)}>×</button>
               </div>
