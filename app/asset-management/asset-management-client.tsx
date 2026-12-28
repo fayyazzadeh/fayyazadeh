@@ -97,7 +97,7 @@ function isAssetProfileComplete(asset: Asset): boolean {
     "updatedAt", "deviceType", "owner", "internalUserId", "hostname",
     "motherboard", "cpu", "ram", "storage", "gpu", "notes", "peripherals",
   ];
-  return requiredFields.every((key) => String(asset[key] ?? "").trim().length > 0);
+  return requiredFields.every((key) => key === "peripherals" ? Boolean(remoteToolsLabel(asset.peripherals)) : String(asset[key] ?? "").trim().length > 0);
 }
 
 function todayJalali() {
