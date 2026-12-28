@@ -186,3 +186,8 @@
 .tabs button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.55;border:1px solid rgba(139,234,240,.15);border-radius:10px;padding:9px 10px;background:#0b1a20;color:#a8bec1;cursor:pointer;font:inherit;font-size:.82rem}
 .tabs .activeTab{background:rgba(0,217,232,.15);border-color:#00d9e8;color:#8beaf0}
 @media(max-width:600px){.sectionTools{align-items:stretch}.sectionTools label{min-width:100%}.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.remoteField{display:grid;gap:5px;color:#b9ced0;font-size:.8rem;min-width:0}
+.remoteOptions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-height:39px;padding:7px 10px;border:1px solid rgba(139,234,240,.18);border-radius:9px;background:#07171d}
+.remoteOptions label{display:inline-flex!important;grid-auto-flow:column;grid-template-columns:none!important;align-items:center;gap:7px!important;color:#eafbfc!important;font-size:.84rem!important;cursor:pointer}
+.remoteOptions input{width:15px!important;height:15px;margin:0;accent-color:#00c7d4;cursor:pointer}
