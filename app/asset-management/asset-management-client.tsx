@@ -65,16 +65,31 @@ const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
  {key:"printing",label:"قابلیت چاپ",placeholder:"فعال یا غیرفعال"},
  {key:"scanning",label:"قابلیت اسکن",placeholder:"فعال یا غیرفعال"},
 ];
-function isRemoteToolSelected(value: string, tool: "RustDesk" | "AnyDesk"): boolean {
+type RemoteTools = { rustDesk: { installed: boolean; code: string }; anyDesk: { installed: boolean; code: string } };
+
+function readRemoteTools(value: string): RemoteTools {
+  const empty: RemoteTools = { rustDesk: { installed: false, code: "" }, anyDesk: { installed: false, code: "" } };
+  if (!value) return empty;
+  if (value.startsWith("REMOTE:")) {
+    try { return { ...empty, ...JSON.parse(value.slice(7)) }; } catch { return empty; }
+  }
   const normalized = value.toLowerCase();
-  return tool === "RustDesk"
-    ? normalized.includes("rustdesk") || normalized.includes("درسان دسک")
-    : normalized.includes("anydesk") || normalized.includes("انی دسک") || normalized.includes("انی‌دسک");
+  return {
+    rustDesk: { installed: normalized.includes("rustdesk") || normalized.includes("درسان دسک"), code: "" },
+    anyDesk: { installed: normalized.includes("anydesk") || normalized.includes("انی دسک") || normalized.includes("انی‌دسک"), code: "" },
+  };
 }
 
-function toggleRemoteTool(value: string, tool: "RustDesk" | "AnyDesk", checked: boolean): string {
-  const selected = (["RustDesk", "AnyDesk"] as const).filter((item) => isRemoteToolSelected(value, item) && item !== tool || item === tool && checked);
-  return selected.join("، ");
+function writeRemoteTools(value: RemoteTools): string {
+  return "REMOTE:" + JSON.stringify(value);
+}
+
+function remoteToolsLabel(value: string): string {
+  const tools = readRemoteTools(value);
+  return [
+    tools.rustDesk.installed ? `درسان دسک${tools.rustDesk.code ? `: ${tools.rustDesk.code}` : ""}` : "",
+    tools.anyDesk.installed ? `انی‌دسک${tools.anyDesk.code ? `: ${tools.anyDesk.code}` : ""}` : "",
+  ].filter(Boolean).join("، ");
 }
 
 function isAssetProfileComplete(asset: Asset): boolean {
@@ -698,8 +713,20 @@ export default function AssetManagementClient() {
                       <div className={styles.remoteField} key={field.key}>
                         <span>{field.label}</span>
                         <div className={styles.remoteOptions} role="group" aria-label="نرم‌افزارهای ریموت نصب‌شده">
-                          <label><input type="checkbox" checked={isRemoteToolSelected(active.peripherals, "RustDesk")} onChange={(event) => updateField("peripherals", toggleRemoteTool(active.peripherals, "RustDesk", event.target.checked))} /><span>درسان دسک</span></label>
-                          <label><input type="checkbox" checked={isRemoteToolSelected(active.peripherals, "AnyDesk")} onChange={(event) => updateField("peripherals", toggleRemoteTool(active.peripherals, "AnyDesk", event.target.checked))} /><span>انی‌دسک</span></label>
+                          {(() => {
+                            const remote = readRemoteTools(active.peripherals);
+                            const updateRemote = (next: RemoteTools) => updateField("peripherals", writeRemoteTools(next));
+                            return <>
+                              <div className={styles.remoteOption}>
+                                <label><input type="checkbox" checked={remote.rustDesk.installed} onChange={(event) => updateRemote({ ...remote, rustDesk: { ...remote.rustDesk, installed: event.target.checked, code: event.target.checked ? remote.rustDesk.code : "" } })} /><span>درسان دسک</span></label>
+                                {remote.rustDesk.installed && <input aria-label="کد درسان دسک" placeholder="کد درسان دسک" value={remote.rustDesk.code} onChange={(event) => updateRemote({ ...remote, rustDesk: { ...remote.rustDesk, code: event.target.value } })} />}
+                              </div>
+                              <div className={styles.remoteOption}>
+                                <label><input type="checkbox" checked={remote.anyDesk.installed} onChange={(event) => updateRemote({ ...remote, anyDesk: { ...remote.anyDesk, installed: event.target.checked, code: event.target.checked ? remote.anyDesk.code : "" } })} /><span>انی‌دسک</span></label>
+                                {remote.anyDesk.installed && <input aria-label="کد انی‌دسک" placeholder="کد انی‌دسک" value={remote.anyDesk.code} onChange={(event) => updateRemote({ ...remote, anyDesk: { ...remote.anyDesk, code: event.target.value } })} />}
+                              </div>
+                            </>;
+                          })()}
                         </div>
                       </div>
                     ) : (
@@ -801,7 +828,7 @@ export default function AssetManagementClient() {
                       <div className={styles.printSpecItem} key={field.key}>
                         <div className={styles.printField}>
                           <b>{field.label}:</b>
-                          <span>{asset[field.key] || "—"}</span>
+                          <span>{field.key === "peripherals" ? (remoteToolsLabel(asset.peripherals) || "—") : (asset[field.key] || "—")}</span>
                         </div>
 
                       </div>
