@@ -65,6 +65,18 @@ const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
  {key:"printing",label:"قابلیت چاپ",placeholder:"فعال یا غیرفعال"},
  {key:"scanning",label:"قابلیت اسکن",placeholder:"فعال یا غیرفعال"},
 ];
+function isRemoteToolSelected(value: string, tool: "RustDesk" | "AnyDesk"): boolean {
+  const normalized = value.toLowerCase();
+  return tool === "RustDesk"
+    ? normalized.includes("rustdesk") || normalized.includes("درسان دسک")
+    : normalized.includes("anydesk") || normalized.includes("انی دسک") || normalized.includes("انی‌دسک");
+}
+
+function toggleRemoteTool(value: string, tool: "RustDesk" | "AnyDesk", checked: boolean): string {
+  const selected = (["RustDesk", "AnyDesk"] as const).filter((item) => isRemoteToolSelected(value, item) && item !== tool || item === tool && checked);
+  return selected.join("، ");
+}
+
 function isAssetProfileComplete(asset: Asset): boolean {
   const requiredFields: AssetField[] = [
     "updatedAt", "deviceType", "owner", "internalUserId", "hostname",
@@ -682,6 +694,15 @@ export default function AssetManagementClient() {
                       )}
                     </div>
                   ) : (
+                    field.key === "peripherals" ? (
+                      <div className={styles.remoteField} key={field.key}>
+                        <span>{field.label}</span>
+                        <div className={styles.remoteOptions} role="group" aria-label="نرم‌افزارهای ریموت نصب‌شده">
+                          <label><input type="checkbox" checked={isRemoteToolSelected(active.peripherals, "RustDesk")} onChange={(event) => updateField("peripherals", toggleRemoteTool(active.peripherals, "RustDesk", event.target.checked))} /><span>درسان دسک</span></label>
+                          <label><input type="checkbox" checked={isRemoteToolSelected(active.peripherals, "AnyDesk")} onChange={(event) => updateField("peripherals", toggleRemoteTool(active.peripherals, "AnyDesk", event.target.checked))} /><span>انی‌دسک</span></label>
+                        </div>
+                      </div>
+                    ) : (
                     <label key={field.key}>
                       <span>{field.label}</span>
                       {field.key === "deviceType" ? (
@@ -705,6 +726,7 @@ export default function AssetManagementClient() {
                         />
                       )}
                     </label>
+                    )
                   )
                 ))}
               </div>
