@@ -66,6 +66,24 @@ const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
  {key:"scanning",label:"قابلیت اسکن",placeholder:"فعال یا غیرفعال"},
 ];
 type RemoteTools = { rustDesk: { installed: boolean; code: string }; anyDesk: { installed: boolean; code: string } };
+type GraphicsInfo = { type: "onboard" | "dedicated" | ""; model: string };
+
+function readGraphics(value: string): GraphicsInfo {
+  if (value.startsWith("GRAPHICS:")) {
+    try { return { type: "", model: "", ...JSON.parse(value.slice(9)) }; } catch { return { type: "", model: value }; }
+  }
+  return value.trim().toLowerCase() === "onboard" ? { type: "onboard", model: "" } : value.trim() ? { type: "dedicated", model: value } : { type: "", model: "" };
+}
+
+function writeGraphics(value: GraphicsInfo): string {
+  return "GRAPHICS:" + JSON.stringify(value);
+}
+
+function graphicsPrintValue(value: string): string {
+  const info = readGraphics(value);
+  return info.type === "onboard" ? "Onboard" : info.type === "dedicated" ? info.model : "";
+}
+
 
 function readRemoteTools(value: string): RemoteTools {
   const empty: RemoteTools = { rustDesk: { installed: false, code: "" }, anyDesk: { installed: false, code: "" } };
@@ -691,22 +709,23 @@ export default function AssetManagementClient() {
                   field.key === "gpu" ? (
                     <div className={styles.gpuField} key={field.key}>
                       <span>{field.label}</span>
-                      <label className={styles.gpuToggle}>
-                        <input
-                          type="checkbox"
-                          checked={active.gpu.trim().toLowerCase() === "onboard"}
-                          onChange={(event) => updateField("gpu", event.target.checked ? "Onboard" : "")}
-                        />
-                        <span>Onboard (گرافیک مجتمع)</span>
-                      </label>
-                      {active.gpu.trim().toLowerCase() !== "onboard" && (
-                        <input
-                          aria-label="مدل کارت گرافیک"
-                          value={active.gpu}
-                          placeholder="مدل کارت گرافیک را وارد کن"
-                          onChange={(event) => updateField("gpu", event.target.value)}
-                        />
-                      )}
+                      {(() => {
+                        const graphics = readGraphics(active.gpu);
+                        const updateGraphics = (next: GraphicsInfo) => updateField("gpu", writeGraphics(next));
+                        return <>
+                          <div className={styles.gpuOptions}>
+                            <label className={styles.gpuToggle}>
+                              <input type="checkbox" checked={graphics.type === "onboard"} onChange={(event) => updateGraphics({ type: event.target.checked ? "onboard" : "", model: "" })} />
+                              <span>OnBoard</span>
+                            </label>
+                            <label className={styles.gpuToggle}>
+                              <input type="checkbox" checked={graphics.type === "dedicated"} onChange={(event) => updateGraphics({ type: event.target.checked ? "dedicated" : "", model: event.target.checked ? graphics.model : "" })} />
+                              <span>Dedicated</span>
+                            </label>
+                          </div>
+                          {graphics.type === "dedicated" && <input aria-label="مدل کارت گرافیک Dedicated" value={graphics.model} placeholder="مدل کارت گرافیک را وارد کن" onChange={(event) => updateGraphics({ ...graphics, model: event.target.value })} />}
+                        </>;
+                      })()}
                     </div>
                   ) : (
                     field.key === "peripherals" ? (
@@ -828,7 +847,7 @@ export default function AssetManagementClient() {
                       <div className={styles.printSpecItem} key={field.key}>
                         <div className={styles.printField}>
                           <b>{field.label}:</b>
-                          <span>{field.key === "peripherals" ? (remoteToolsLabel(asset.peripherals) || "—") : (asset[field.key] || "—")}</span>
+                          <span>{field.key === "peripherals" ? (remoteToolsLabel(asset.peripherals) || "—") : field.key === "gpu" ? (graphicsPrintValue(asset.gpu) || "—") : (asset[field.key] || "—")}</span>
                         </div>
 
                       </div>
