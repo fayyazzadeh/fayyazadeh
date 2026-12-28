@@ -707,25 +707,23 @@ export default function AssetManagementClient() {
               <div className={styles.formGrid}>
                 {fields.map((field) => (
                   field.key === "gpu" ? (
-                    <div className={styles.gpuField} key={field.key}>
+                    <div className={styles.remoteField} key={field.key}>
                       <span>{field.label}</span>
-                      {(() => {
-                        const graphics = readGraphics(active.gpu);
-                        const updateGraphics = (next: GraphicsInfo) => updateField("gpu", writeGraphics(next));
-                        return <>
-                          <div className={styles.gpuOptions}>
-                            <label className={styles.gpuToggle}>
-                              <input type="checkbox" checked={graphics.type === "onboard"} onChange={(event) => updateGraphics({ type: event.target.checked ? "onboard" : "", model: "" })} />
-                              <span>OnBoard</span>
-                            </label>
-                            <label className={styles.gpuToggle}>
-                              <input type="checkbox" checked={graphics.type === "dedicated"} onChange={(event) => updateGraphics({ type: event.target.checked ? "dedicated" : "", model: event.target.checked ? graphics.model : "" })} />
-                              <span>Dedicated</span>
-                            </label>
-                          </div>
-                          {graphics.type === "dedicated" && <input aria-label="مدل کارت گرافیک Dedicated" value={graphics.model} placeholder="مدل کارت گرافیک را وارد کن" onChange={(event) => updateGraphics({ ...graphics, model: event.target.value })} />}
-                        </>;
-                      })()}
+                      <div className={styles.remoteOptions} role="group" aria-label="نوع کارت گرافیک">
+                        {(() => {
+                          const graphics = readGraphics(active.gpu);
+                          const updateGraphics = (next: GraphicsInfo) => updateField("gpu", writeGraphics(next));
+                          return <>
+                            <div className={styles.remoteOption}>
+                              <label><input type="checkbox" checked={graphics.type === "onboard"} onChange={(event) => updateGraphics({ type: event.target.checked ? "onboard" : "", model: "" })} /><span>OnBoard</span></label>
+                            </div>
+                            <div className={styles.remoteOption}>
+                              <label><input type="checkbox" checked={graphics.type === "dedicated"} onChange={(event) => updateGraphics({ type: event.target.checked ? "dedicated" : "", model: event.target.checked ? graphics.model : "" })} /><span>Dedicated</span></label>
+                              {graphics.type === "dedicated" && <input aria-label="مدل کارت گرافیک" placeholder="مدل کارت گرافیک را وارد کن" value={graphics.model} onChange={(event) => updateGraphics({ ...graphics, model: event.target.value })} />}
+                            </div>
+                          </>;
+                        })()}
+                      </div>
                     </div>
                   ) : (
                     field.key === "peripherals" ? (
