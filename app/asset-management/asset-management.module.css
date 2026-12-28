@@ -198,3 +198,6 @@
 
 .gpuOptions{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .gpuOptions .gpuToggle{margin:0}
+
+/* Hide only the non-print section selector; keep print page geometry untouched. */
+@media print{.sectionTools{display:none!important}}
