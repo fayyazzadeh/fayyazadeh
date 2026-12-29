@@ -269,12 +269,14 @@ Deno.serve(async req => {
     if(!isSuperAdmin(s.admin))return json({error:"forbidden"},403);
     const secret=req.headers.get("x-management-ip-security-secret")??"";
     if(!(await trustedSecret(req)))return json({error:"security_service_unavailable"},503);
+    const {count:activeCount,error:countError}=await db.from("login_ip_blocks").select("id",{count:"exact",head:true}).is("unblocked_at",null).gt("blocked_until",new Date().toISOString());
+    if(countError)return json({error:"service_unavailable"},503);
     const {data:blocks,error}=await db.from("login_ip_blocks").select("id,ip_encrypted,blocked_at,blocked_until,failed_attempts,unblocked_at,unblocked_by_username").order("blocked_at",{ascending:false}).limit(200);
     if(error)return json({error:"service_unavailable"},503);
     const items=[];
     for(const block of blocks??[]){let ip="IP نامشخص";try{ip=await decryptIp(block.ip_encrypted,secret);}catch{ip="خطا در رمزگشایی";}items.push({...block,ip,is_active:!block.unblocked_at&&new Date(block.blocked_until).getTime()>Date.now()});}
     await audit("security_blocks_list",true,s.admin.username,s.admin.id,req);
-    return json({blocks:items,activeCount:items.filter(x=>x.is_active).length});
+    return json({blocks:items,activeCount:activeCount??0});
   }
   if (action === "security-block-unblock") {
     if(!isSuperAdmin(s.admin))return json({error:"forbidden"},403);
