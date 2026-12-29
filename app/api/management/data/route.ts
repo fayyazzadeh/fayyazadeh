@@ -5,13 +5,14 @@ export const dynamic = "force-dynamic";
 const COOKIE = "__Secure-management_session";
 
 async function callData(request: NextRequest, body: Record<string, unknown>) {
-  await requireManagementAdmin();
+  await requireManagementAdmin("organizations");
   const sessionToken = request.cookies.get(COOKIE)?.value;
   if (!sessionToken) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const baseUrl = process.env.SUPABASE_URL;
   const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!baseUrl || !apiKey) return NextResponse.json({ error: "data_service_not_configured" }, { status: 503 });
-  const response = await fetch(`${baseUrl}/functions/v1/management-data`, {
+  const functionName = process.env.MANAGEMENT_DATA_FUNCTION || "management-data";
+  const response = await fetch(`${baseUrl}/functions/v1/${functionName}`, {
     method: "POST",
     headers: { "content-type": "application/json", apikey: apiKey },
     body: JSON.stringify({ ...body, sessionToken }),
