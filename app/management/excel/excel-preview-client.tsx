@@ -135,8 +135,9 @@ export default function ExcelPreviewClient() {
   const sheet = workbook?.sheets[activeSheet] ?? null;
   const filteredRows = useMemo(() => {
     if (!sheet) return [];
+    const dataRows = sheet.rows.slice(1);
     const query = search.trim().toLocaleLowerCase();
-    return query ? sheet.rows.filter((row) => row.some((value) => value.toLocaleLowerCase().includes(query))) : sheet.rows;
+    return query ? dataRows.filter((row) => row.some((value) => value.toLocaleLowerCase().includes(query))) : dataRows;
   }, [sheet, search]);
   const maxColumns = sheet ? Math.max(0, ...sheet.rows.map((row) => row.length - 1)) : 0;
 
@@ -199,7 +200,7 @@ export default function ExcelPreviewClient() {
               <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="عبارت موردنظر را وارد کنید..." style={field} />
             </label>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", color: "#789398", fontSize: ".7rem" }}>
-              <span>تعداد ردیف‌ها: {sheet?.rows.length.toLocaleString("fa-IR")}</span><span>نتیجه جست‌وجو: {filteredRows.length.toLocaleString("fa-IR")}</span>
+              <span>تعداد ردیف‌ها: {Math.max(0, (sheet?.rows.length ?? 0) - 1).toLocaleString("fa-IR")}</span><span>نتیجه جست‌وجو: {filteredRows.length.toLocaleString("fa-IR")}</span>
             </div>
             {sheet && sheet.rows.length > 0 ? (
               <div style={{ overflow: "auto", maxHeight: "65vh", border: "1px solid rgba(139,234,240,.13)", borderRadius: 10 }}>
@@ -211,11 +212,11 @@ export default function ExcelPreviewClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredRows.slice(1).map((row, index) => <tr key={row[0] + "-" + index}>
+                    {filteredRows.map((row, index) => <tr key={row[0] + "-" + index}>
                       <td style={{ padding: "9px 10px", color: "#729095", borderBottom: "1px solid rgba(139,234,240,.07)", textAlign: "center" }}>{row[0]}</td>
                       {Array.from({ length: maxColumns }, (_, col) => <td key={col} style={{ padding: "9px 10px", color: "#d8e8e9", borderBottom: "1px solid rgba(139,234,240,.07)", whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxWidth: 320 }}>{row[col + 1] ?? ""}</td>)}
                     </tr>)}
-                    {filteredRows.length <= 1 && <tr><td colSpan={maxColumns + 1} style={{ padding: 20, textAlign: "center", color: "#91a9ad" }}>{search ? "موردی مطابق جست‌وجو پیدا نشد." : "این شیت فقط ردیف عنوان دارد."}</td></tr>}
+                    {filteredRows.length === 0 && <tr><td colSpan={maxColumns + 1} style={{ padding: 20, textAlign: "center", color: "#91a9ad" }}>{search ? "موردی مطابق جست‌وجو پیدا نشد." : "این شیت فقط ردیف عنوان دارد."}</td></tr>}
                   </tbody>
                 </table>
               </div>
