@@ -91,12 +91,12 @@ function readRemoteTools(value: string): RemoteTools {
   if (value.startsWith("REMOTE:")) {
     try { return { ...empty, ...JSON.parse(value.slice(7)) }; } catch { return empty; }
   }
-  const parts = value.split(/[،,;؛\\n]+/).map(part => part.trim()).filter(Boolean);
+  const parts = value.split(/[،,;؛\n]+/).map(part => part.trim()).filter(Boolean);
   const findTool = (names: string[]) => {
     const part = parts.find(entry => names.some(name => entry.toLowerCase().includes(name)));
     return {
       installed: Boolean(part),
-      code: part?.match(/[:：]\\s*(.+)$/)?.[1]?.trim() ?? "",
+      code: part?.match(/[:：]\s*(.+)$/)?.[1]?.trim() ?? "",
     };
   };
   return {
