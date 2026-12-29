@@ -47,7 +47,7 @@ Run the same focused test command; expect all lifecycle contract assertions to p
 
 - [ ] **Step 5: Run the affected integration check**
 
-Run: `npm test`; expect the complete existing Node test suite to pass.
+Run: `node --test tests/management-user-lifecycle.test.mjs`; expect all lifecycle contract tests to pass. The full repository suite currently has three unrelated failures in asset filename and /itam route tests, observed before implementation.
 
 - [ ] **Step 6: Commit the passing deliverable**
 
