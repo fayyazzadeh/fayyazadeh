@@ -206,10 +206,11 @@ export default function Home() {
               <a href="#contact">تماس</a>
               <a href="/asset-management">خدمات و مستندات IT</a>
               <a href="/wiki">ویکی</a>
+              <a href="/management">مدیریت مرکزی</a>
             </div>
 
-            <a className="btn btn-secondary nav-cta" href="#contact">
-              در تماس باشیم
+            <a className="btn btn-secondary nav-cta" href="/portal">
+              پرتال مشتریان
             </a>
 
             <button
@@ -237,6 +238,8 @@ export default function Home() {
               <a href="#contact" onClick={closeMobileMenu}>تماس</a>
               <a href="/asset-management" onClick={closeMobileMenu}>خدمات و مستندات IT</a>
               <a href="/wiki" onClick={closeMobileMenu}>ویکی</a>
+              <a href="/portal" onClick={closeMobileMenu}>پرتال مشتریان</a>
+              <a href="/management" onClick={closeMobileMenu}>مدیریت مرکزی</a>
             </div>
           </nav>
         </header>
