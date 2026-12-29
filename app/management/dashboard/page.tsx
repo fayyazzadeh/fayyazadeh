@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireManagementAdmin } from "@/lib/management-session";
-import ManagementLogoutButton from "../logout-button";
+import ManagementAccountMenu from "../account-menu";\nimport ManagementLogoutButton from "../logout-button";
 import styles from "./dashboard.module.css";
 
 export const dynamic = "force-dynamic";
@@ -76,10 +76,7 @@ export default async function ManagementDashboardPage() {
             <span><b>مدیریت مرکزی</b><small>CENTRAL MANAGEMENT</small></span>
           </Link>
           <div className={styles.account}>
-            <div className={styles.accountInfo}>
-              <span className={styles.onlineDot} />
-              <span><b>{admin.username}</b><small>مدیر ارشد سامانه</small></span>
-            </div>
+            <ManagementAccountMenu username={admin.username} />
             <ManagementLogoutButton />
           </div>
         </header>
