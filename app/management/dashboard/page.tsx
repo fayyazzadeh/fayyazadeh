@@ -94,7 +94,7 @@ export default async function ManagementDashboardPage() {
         <section className={styles.panelSection} aria-labelledby="panels-title">
           <div className={styles.sectionHeading}>
             <div><span className={styles.sectionEyebrow}>MANAGEMENT MODULES</span><h2 id="panels-title">پنل‌های مدیریتی</h2></div>
-            <span className={styles.panelCount}>۰۷ پنل اصلی</span>
+            <span className={styles.panelCount}>۰۸ پنل اصلی</span>
           </div>
           <div className={styles.grid}>
             {panels.map((panel) => (
