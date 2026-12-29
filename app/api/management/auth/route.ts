@@ -65,7 +65,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const ipSecret = process.env.MANAGEMENT_IP_SECURITY_SECRET;\n    if ((action === "login" || action === "security-blocks-list" || action === "security-block-unblock") && !ipSecret) return NextResponse.json({error:"security_service_unavailable"},{status:503});\n    const trustedIp = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? null;\n    const { response, data } = await callAuth(payload, ipSecret ? { "x-management-ip-security-secret": ipSecret, ...(action === "login" && trustedIp ? {"x-management-client-ip":trustedIp} : {}) } : {});
+    const ipSecret = process.env.MANAGEMENT_IP_SECURITY_SECRET;
+    if ((action === "login" || action === "security-blocks-list" || action === "security-block-unblock") && !ipSecret) return NextResponse.json({error:"security_service_unavailable"},{status:503});
+    const trustedIp = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    const { response, data } = await callAuth(payload, ipSecret ? { "x-management-ip-security-secret": ipSecret, ...(action === "login" && trustedIp ? {"x-management-client-ip":trustedIp} : {}) } : {});
     if (action === "login" && response.ok && typeof data.sessionToken === "string") {
       const { sessionToken, ...safeData } = data;
       const result = NextResponse.json(safeData, { status: response.status, headers: { "cache-control": "no-store" } });
