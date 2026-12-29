@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Row = Record<string, unknown> & { id: string };
 type Field = { key: string; label: string; type?: "text" | "textarea" | "number" | "password" | "checkbox" };
@@ -44,6 +44,14 @@ async function requestData(body: Record<string, unknown>) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || "خطا در ارتباط با پایگاه داده");
   return result;
+}
+
+
+function encodeBase64(bytes: Uint8Array) { let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte); return btoa(binary); }
+function decodeBase64(value: string) { return Uint8Array.from(atob(value), (char) => char.charCodeAt(0)); }
+async function deriveBackupKey(passphrase: string, salt: Uint8Array) {
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 
 function RecordEditor({ title, entity, organizationId, rows, fields, labelField, extra, onReload }: {
@@ -143,6 +151,7 @@ export default function OrganizationsClient() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const restoreInputRef = useRef<HTMLInputElement>(null);
 
   const loadOrganizations = useCallback(async () => {
     const result = await requestData({ action: "list", entity: "organizations" }); setOrganizations(result.data ?? []);
@@ -190,6 +199,53 @@ export default function OrganizationsClient() {
     if (selected) await loadCompanyData(selected.id);
     if (selected && selectedServiceId) await loadAccounts(selected.id, selectedServiceId);
   }
+  async function exportEncryptedBackup() {
+    if (!selected) return;
+    if (!window.confirm("این فایل شامل اطلاعات ITAM و رمزهای Service Access شرکت است و فقط با رمز پشتیبان قابل بازگشایی خواهد بود. ادامه می‌دهید؟")) return;
+    const passphrase = window.prompt("برای رمزنگاری فایل پشتیبان، یک رمز حداقل ۱۲ کاراکتری وارد کنید:");
+    if (!passphrase || passphrase.length < 12) { setError("رمز پشتیبان باید حداقل ۱۲ کاراکتر باشد."); return; }
+    setError("");
+    try {
+      const accountGroups = await Promise.all(services.map(async (service) => {
+        const result = await requestData({ action: "list", entity: "accounts", organizationId: selected.id, serviceId: service.id });
+        return result.data ?? [];
+      }));
+      const backup = { format: "fayyazadeh-management-backup", version: 1, exportedAt: new Date().toISOString(), organization: selected, assets, printers, sheets, services, accounts: accountGroups.flat() };
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveBackupKey(passphrase, salt);
+      const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(backup)));
+      const file = { format: "fayyazadeh-encrypted-backup", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: encodeBase64(salt), iv: encodeBase64(iv), ciphertext: encodeBase64(new Uint8Array(encrypted)) };
+      const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
+      const href = URL.createObjectURL(blob); const link = document.createElement("a");
+      link.href = href; link.download = selected.name.replace(/[^\\w\\u0600-\\u06FF-]+/g, "_") + "_management_backup_" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(href);
+    } catch (e) { setError(e instanceof Error ? e.message : "تهیه فایل پشتیبان انجام نشد"); }
+  }
+
+  async function restoreEncryptedBackup(file: File) {
+    if (!selected) return;
+    const passphrase = window.prompt("رمز فایل پشتیبان را وارد کنید:");
+    if (!passphrase) return;
+    setBusy(true); setError("");
+    try {
+      const envelope = JSON.parse(await file.text());
+      if (envelope.format !== "fayyazadeh-encrypted-backup" || envelope.version !== 1) throw new Error("ساختار فایل پشتیبان معتبر نیست.");
+      const key = await deriveBackupKey(passphrase, decodeBase64(envelope.salt));
+      const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decodeBase64(envelope.iv) }, key, decodeBase64(envelope.ciphertext));
+      const backup = JSON.parse(new TextDecoder().decode(clear));
+      if (backup.format !== "fayyazadeh-management-backup" || backup.organization?.id !== selected.id) throw new Error("این فایل متعلق به شرکت انتخاب‌شده نیست.");
+      for (const entity of ["assets", "printers", "sheets"] as const) {
+        for (const row of backup[entity] ?? []) await requestData({ action: "save", entity, organizationId: selected.id, payload: row });
+      }
+      for (const row of backup.services ?? []) await requestData({ action: "save", entity: "services", organizationId: selected.id, payload: row });
+      for (const row of backup.accounts ?? []) await requestData({ action: "save", entity: "accounts", organizationId: selected.id, payload: row });
+      await loadCompanyData(selected.id);
+      if (selectedServiceId) await loadAccounts(selected.id, selectedServiceId);
+    } catch (e) { setError(e instanceof Error ? e.message : "بازیابی فایل انجام نشد؛ رمز یا محتوای فایل را بررسی کنید."); }
+    finally { setBusy(false); if (restoreInputRef.current) restoreInputRef.current.value = ""; }
+  }
+
   const tabButton = (value: "itam" | "access", label: string) => (
     <button type="button" onClick={() => setTab(value)} style={{ ...buttonStyle, background: tab === value ? "rgba(0,217,232,.17)" : "rgba(255,255,255,.025)", borderColor: tab === value ? "rgba(0,217,232,.5)" : "rgba(139,234,240,.14)" }}>{label}</button>
   );
@@ -223,7 +279,7 @@ export default function OrganizationsClient() {
         <section style={{ display: "grid", gap: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <div><small style={{ color: "#00cbd8" }}>ORGANIZATION WORKSPACE</small><h2 style={{ margin: "4px 0", fontSize: "1.25rem" }}>{selected.name}</h2></div>
-            <div style={{ display: "flex", gap: 8 }}>{tabButton("itam", "ITAM و تجهیزات")}{tabButton("access", "Service Access")}</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button type="button" disabled={busy} onClick={exportEncryptedBackup} style={buttonStyle}>خروجی پشتیبان رمزنگاری‌شده</button><button type="button" disabled={busy} onClick={() => restoreInputRef.current?.click()} style={buttonStyle}>بازیابی JSON</button>{tabButton("itam", "ITAM و تجهیزات")}{tabButton("access", "Service Access")}<input ref={restoreInputRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void restoreEncryptedBackup(file); }} /></div>
           </div>
           {tab === "itam" ? (
             <div style={{ display: "grid", gap: 14 }}>
