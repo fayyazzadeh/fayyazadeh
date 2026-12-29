@@ -46,8 +46,33 @@ export default function ManagementPage() {
           <div className={styles.grid}>
             {modules.map(item=><article className={styles.card} key={item.id}>
               <span className={styles.number}>{item.id}</span><h3>{item.title}</h3><p>{item.text}</p>
-              <span className={styles.status}>در انتظار پیاده‌سازی</span>
+              {item.id === "05" ? <Link className={styles.status} href="/portal">ورود به پرتال مشتریان ←</Link> : item.id === "06" ? <Link className={styles.status} href="#monitoring">مشاهده داشبورد مانیتورینگ ↓</Link> : <span className={styles.status}>در انتظار پیاده‌سازی</span>}
             </article>)}
+          </div>
+        </section>
+
+        <section id="monitoring" className={styles.section}>
+          <div className={styles.sectionHead}><div><span className={styles.kicker}>INFRASTRUCTURE MONITORING</span><h2>مرکز مانیتورینگ</h2></div><span className={styles.count}>بخش داخلی مدیریت مرکزی</span></div>
+          <div className={styles.overview}>
+            <div className={styles.overviewHead}><div><span className={styles.kicker}>MONITORING OVERVIEW</span><h2>وضعیت کلی زیرساخت</h2></div><span className={styles.setup}>در انتظار اتصال</span></div>
+            <p style={{color:"#a8bec1",fontSize:".84rem",lineHeight:1.9}}>این داشبورد داخل مدیریت مرکزی قرار دارد. تا زمان اتصال سرویس پایش و دریافت داده واقعی، هیچ عدد یا وضعیت زنده‌ای نمایش داده نمی‌شود.</p>
+            <div className={styles.stats}>
+              {["سازمان‌های تحت پایش","تجهیزات ثبت‌شده","هشدارهای فعال","رخدادهای امروز"].map(label=><div className={styles.stat} key={label}><span>{label}</span><strong>—</strong><small>پس از اتصال منبع داده</small></div>)}
+            </div>
+          </div>
+          <div className={styles.grid} style={{marginTop:16}}>
+            {[
+              ["01","ارتباط اینترنت","پایش دسترس‌پذیری لینک‌ها و قطعی اینترنت"],
+              ["02","روتر و تجهیزات شبکه","کنترل دسترسی، وضعیت لینک‌ها و تغییرات IP"],
+              ["03","سرورها و ماشین‌های مجازی","بررسی دسترس‌پذیری سرورها و سرویس‌های زیرساختی"],
+              ["04","منابع و سلامت تجهیزات","پایش پردازنده، حافظه و فضای ذخیره‌سازی"]
+            ].map(([id,title,description])=><article className={styles.card} key={id}>
+              <span className={styles.number}>{id}</span><h3>{title}</h3><p>{description}</p><span className={styles.status}>در انتظار اتصال سرویس</span>
+            </article>)}
+          </div>
+          <div className={styles.warning} style={{marginTop:16}}>
+            <span className={styles.warningIcon}>i</span>
+            <div><strong>آخرین رخدادها</strong><p>پس از اتصال سامانه مانیتورینگ، قطعی‌ها، تغییر وضعیت تجهیزات و هشدارها در همین بخش نمایش داده می‌شوند.</p></div>
           </div>
         </section>
 
