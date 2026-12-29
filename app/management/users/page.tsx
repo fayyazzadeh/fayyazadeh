@@ -8,7 +8,7 @@ import styles from "../dashboard/dashboard.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function ManagementUsersPage() {
-  const admin = await requireManagementAdmin();
+  const admin = await requireManagementAdmin("users");
   return (
     <main className={styles.page} dir="rtl">
       <div className={styles.shell}>
@@ -23,7 +23,7 @@ export default async function ManagementUsersPage() {
           </div>
         </header>
         <section className={styles.welcome}>
-          <div><span className={styles.eyebrow}>MANAGEMENT MODULE / 02</span><h1>مدیریت اعضا و کاربران</h1><p>مشاهده حساب‌ها، ایجاد عضو جدید و بازنشانی رمز عبور کاربران.</p></div>
+          <div><span className={styles.eyebrow}>MANAGEMENT MODULE / 02</span><h1>مدیریت اعضا و کاربران</h1><p>مشاهده اعضا و مدیریت دسترسی‌ها؛ عملیات مدیریتی حساب‌ها مختص مدیر کل است.</p></div>
           <div className={styles.secureBadge}><span>✓</span> نشست امن و احراز هویت‌شده</div>
         </section>
         <UsersClient />
