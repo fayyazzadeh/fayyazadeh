@@ -30,6 +30,13 @@ export default async function ManagementSectionPage({ params }: { params: Promis
             <span><b>مدیریت مرکزی</b><small>CENTRAL MANAGEMENT</small></span>
           </Link>
           <div className={styles.account}>
+            <Link
+              href="/management/dashboard"
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 14px", border: "1px solid rgba(0,217,232,.32)", borderRadius: 9, background: "rgba(0,217,232,.08)", color: "#8cecf0", textDecoration: "none", fontSize: ".76rem", whiteSpace: "nowrap" }}
+            >
+              <span aria-hidden="true">→</span>
+              بازگشت به صفحه اصلی پنل
+            </Link>
             <div className={styles.accountInfo}><span className={styles.onlineDot} /><span><b>{admin.username}</b><small>مدیر ارشد سامانه</small></span></div>
             <ManagementLogoutButton />
           </div>
