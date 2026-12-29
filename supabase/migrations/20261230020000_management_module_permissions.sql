@@ -53,3 +53,5 @@ REVOKE ALL ON FUNCTION management_private.create_member_with_permissions(text,te
 REVOKE ALL ON FUNCTION management_private.set_admin_module_permissions(uuid,text[]) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION management_private.create_member_with_permissions(text,text,text[]) TO service_role;
 GRANT EXECUTE ON FUNCTION management_private.set_admin_module_permissions(uuid,text[]) TO service_role;
+
+ALTER TABLE management_private.admin_module_permissions ENABLE ROW LEVEL SECURITY;
