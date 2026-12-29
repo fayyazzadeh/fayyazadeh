@@ -82,7 +82,21 @@ Deno.serve(async req => {
       : json({ authenticated: false });
   }
 
+
   if (action === "login") {
+    const secret = req.headers.get("x-management-ip-security-secret") ?? "";
+    if (!(await trustedSecret(req))) return json({ error: "security_service_unavailable" }, 503);
+    const ip = normalizeIp(req.headers.get("x-management-client-ip"));
+    const ipHash = ip ? await sha(ip) : null;
+    if (ipHash) {
+      const { data: status, error: statusError } = await db.rpc("login_ip_status", { p_ip_hash: ipHash });
+      if (statusError) return json({ error: "security_service_unavailable" }, 503);
+      const row = Array.isArray(status) ? status[0] : status;
+      if (row?.is_blocked && row.blocked_until) {
+        const seconds = Math.max(1, Math.ceil((new Date(row.blocked_until).getTime()-Date.now())/1000));
+        return json({ error:"ip_blocked", retryAfter:seconds }, 429);
+      }
+    }
     const username = typeof body.username === "string" ? body.username.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
     const { data: admin } = username
@@ -93,6 +107,13 @@ Deno.serve(async req => {
         const failed = (admin.failed_attempts ?? 0) + 1;
         await db.from("admins").update({ failed_attempts: failed, locked_until: failed >= 5 ? new Date(Date.now() + 900000).toISOString() : null }).eq("id", admin.id);
       }
+      if (ip && ipHash) {
+        const encrypted = await encryptIp(ip,secret);
+        const { data: failure, error: failureError } = await db.rpc("record_login_ip_failure",{p_ip_hash:ipHash,p_ip_encrypted:encrypted});
+        if (failureError) return json({error:"security_service_unavailable"},503);
+        const row = Array.isArray(failure) ? failure[0] : failure;
+        if (row?.is_blocked) await audit("login_ip_blocked",true,username||undefined,admin?.id,req,{failed_attempts:row.failed_attempts,blocked_until:row.blocked_until});
+      }
       await audit("login", false, username || undefined, admin?.id, req);
       return json({ error: "invalid_credentials" }, 401);
     }
@@ -102,147 +123,4 @@ Deno.serve(async req => {
     await audit("login", true, username, admin.id, req);
     return json({ success: true, sessionToken: token, username, role: admin.role, mustChangePassword: admin.must_change_password });
   }
-
-  const s = await getSession(sessionToken);
-  if (!s) return json({ error: "unauthorized" }, 401);
-
-  if (action === "users-list") {
-    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
-    const { data: users, error } = await db.from("admins")
-      .select("id,username,role,is_active,must_change_password,created_at")
-      .order("created_at", { ascending: true });
-    if (error) return json({ error: "service_unavailable" }, 503);
-    await audit("users_list", true, s.admin.username, s.admin.id, req);
-    return json({ users: users ?? [] });
-  }
-
-  if (action === "users-create") {
-    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
-    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
-    const password = typeof body.password === "string" ? body.password : "";
-    if (!(username === "hd" || /^[a-z0-9._-]{3,32}$/.test(username)) || ["hd", "pwmgmt"].includes(username)) return json({ error: "username_invalid" }, 400);
-    if (password.length < 12) return json({ error: "password_too_short" }, 400);
-    const { data: existing } = await db.from("admins").select("id").ilike("username", username).maybeSingle();
-    if (existing) return json({ error: "username_exists" }, 409);
-    const { error } = await db.from("admins").insert({
-      username, password_hash: await hashPassword(password), role: "member",
-      must_change_password: true, is_active: true, failed_attempts: 0,
-    });
-    if (error) return json({ error: error.code === "23505" ? "username_exists" : "service_unavailable" }, error.code === "23505" ? 409 : 503);
-    await audit("user_created", true, username, s.admin.id, req);
-    return json({ success: true });
-  }
-
-  if (action === "users-reset-password") {
-    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
-    const userId = typeof body.userId === "string" ? body.userId : "";
-    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
-    if (newPassword.length < 12) return json({ error: "password_too_short" }, 400);
-    const { data: target } = await db.from("admins").select("id,username,role").eq("id", userId).maybeSingle();
-    if (!target) return json({ error: "user_not_found" }, 404);
-    if (target.role === "super_admin" || ["hd", "pwmgmt"].includes(target.username)) return json({ error: "reserved_account" }, 403);
-    const { error } = await db.from("admins").update({
-      password_hash: await hashPassword(newPassword), must_change_password: true,
-      failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString(),
-    }).eq("id", userId);
-    if (error) return json({ error: "service_unavailable" }, 503);
-    await db.from("sessions").update({ revoked_at: new Date().toISOString() }).eq("admin_id", userId).is("revoked_at", null);
-    await audit("user_password_reset", true, target.username, s.admin.id, req);
-    return json({ success: true });
-  }
-
-  if (action === "users-deactivate") {
-    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
-    const userId = typeof body.userId === "string" ? body.userId : "";
-    if (!userId) return json({ error: "invalid_request" }, 400);
-    const { data: target, error: targetError } = await db.from("admins")
-      .select("id,username,role,is_active").eq("id", userId).maybeSingle();
-    if (targetError) return json({ error: "service_unavailable" }, 503);
-    if (!target) return json({ error: "user_not_found" }, 404);
-    if (isProtectedAccount(target)) return json({ error: "reserved_account" }, 403);
-    const now = new Date().toISOString();
-    const { error: updateError } = await db.from("admins")
-      .update({ is_active: false, updated_at: now }).eq("id", userId);
-    if (updateError) return json({ error: "service_unavailable" }, 503);
-    const { error: revokeError } = await db.from("sessions")
-      .update({ revoked_at: now }).eq("admin_id", userId).is("revoked_at", null);
-    if (revokeError) {
-      await audit("user_deactivated", false, s.admin.username, s.admin.id, req, {
-        target_user_id: userId, target_username: target.username, reason: "session_revocation_failed",
-      });
-      return json({ error: "service_unavailable" }, 503);
-    }
-    await audit("user_deactivated", true, s.admin.username, s.admin.id, req, {
-      target_user_id: userId, target_username: target.username,
-    });
-    return json({ success: true });
-  }
-
-  if (action === "users-activate") {
-    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
-    const userId = typeof body.userId === "string" ? body.userId : "";
-    if (!userId) return json({ error: "invalid_request" }, 400);
-    const { data: target, error: targetError } = await db.from("admins")
-      .select("id,username,role,is_active").eq("id", userId).maybeSingle();
-    if (targetError) return json({ error: "service_unavailable" }, 503);
-    if (!target) return json({ error: "user_not_found" }, 404);
-    if (isProtectedAccount(target)) return json({ error: "reserved_account" }, 403);
-    const now = new Date().toISOString();
-    // Invalidate any stale session before restoring login access.
-    const { error: revokeError } = await db.from("sessions")
-      .update({ revoked_at: now }).eq("admin_id", userId).is("revoked_at", null);
-    if (revokeError) return json({ error: "service_unavailable" }, 503);
-    const { error: updateError } = await db.from("admins")
-      .update({ is_active: true, updated_at: now }).eq("id", userId);
-    if (updateError) return json({ error: "service_unavailable" }, 503);
-    await audit("user_activated", true, s.admin.username, s.admin.id, req, {
-      target_user_id: userId, target_username: target.username,
-    });
-    return json({ success: true });
-  }
-
-  if (action === "users-delete") {
-    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
-    const userId = typeof body.userId === "string" ? body.userId : "";
-    if (!userId) return json({ error: "invalid_request" }, 400);
-    const { data: target, error: targetError } = await db.from("admins")
-      .select("id,username,role").eq("id", userId).maybeSingle();
-    if (targetError) return json({ error: "service_unavailable" }, 503);
-    if (!target) return json({ error: "user_not_found" }, 404);
-    if (isProtectedAccount(target)) return json({ error: "reserved_account" }, 403);
-    // sessions cascade and audit_logs.admin_id becomes NULL by verified FK rules.
-    // The historical audit rows and their recorded usernames remain intact.
-    const { data: deleted, error: deleteError } = await db.from("admins")
-      .delete().eq("id", userId).select("id").maybeSingle();
-    if (deleteError) return json({ error: "service_unavailable" }, 503);
-    if (!deleted) return json({ error: "user_not_found" }, 404);
-    await audit("user_deleted", true, s.admin.username, s.admin.id, req, {
-      target_user_id: userId, target_username: target.username,
-    });
-    return json({ success: true });
-  }
-
-  if (action === "change-password") {
-    const { currentPassword, newPassword } = body;
-    if (typeof currentPassword !== "string" || typeof newPassword !== "string" || newPassword.length < 12) return json({ error: "password_too_short" }, 400);
-    const { data: admin } = await db.from("admins").select("password_hash").eq("id", s.admin.id).single();
-    if (!admin || !(await verifyPassword(currentPassword, admin.password_hash))) {
-      await audit("password_change", false, s.admin.username, s.admin.id, req);
-      return json({ error: "current_password_incorrect" }, 400);
-    }
-    const { error } = await db.from("admins").update({
-      password_hash: await hashPassword(newPassword), must_change_password: false, updated_at: new Date().toISOString(),
-    }).eq("id", s.admin.id);
-    if (error) return json({ error: "password_update_failed" }, 503);
-    await audit("password_change", true, s.admin.username, s.admin.id, req);
-    return json({ success: true });
-  }
-
-  if (action === "logout") {
-    await db.from("sessions").update({ revoked_at: new Date().toISOString() }).eq("id", s.id);
-    await audit("logout", true, s.admin.username, s.admin.id, req);
-    return json({ success: true });
-  }
-
-  return json({ error: "unknown_action" }, 400);
-});
+;
