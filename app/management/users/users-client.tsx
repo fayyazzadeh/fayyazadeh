@@ -40,6 +40,7 @@ const errors: Record<string, string> = {
   password_too_short: "رمز عبور باید حداقل ۱۲ کاراکتر داشته باشد.",
   user_not_found: "کاربر موردنظر پیدا نشد.",
   reserved_account: "حساب‌های اصلی hd و pwmgmt قابل غیرفعال‌سازی یا حذف نیستند.",
+  invalid_module_permission: "یکی از مجوزهای انتخاب‌شده معتبر نیست.",
 
 };
 
