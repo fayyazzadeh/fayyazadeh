@@ -61,6 +61,8 @@ export async function POST(request: NextRequest) {
       payload.newPassword = body.newPassword;
     } else if (["users-deactivate", "users-activate", "users-delete"].includes(String(action))) {
       payload.userId = body.userId;
+    } else if (action === "security-block-unblock") {
+      payload.blockId = body.blockId;
     }
   }
 
