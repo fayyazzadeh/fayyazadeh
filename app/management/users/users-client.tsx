@@ -1,0 +1,128 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import styles from "./users.module.css";
+
+type Member = { id: string; username: string; role: string; is_active: boolean; must_change_password: boolean; created_at: string };
+type ApiResult = { error?: string; users?: Member[]; success?: boolean };
+
+async function request(payload: Record<string, string>) {
+  const response = await fetch("/api/management/auth", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  const data = await response.json() as ApiResult;
+  if (!response.ok) throw new Error(data.error || "operation_failed");
+  return data;
+}
+
+const errors: Record<string, string> = {
+  unauthorized: "نشست معتبر نیست؛ دوباره وارد شوید.",
+  forbidden: "این حساب اجازه مدیریت اعضا را ندارد.",
+  username_invalid: "نام کاربری باید ۳ تا ۳۲ کاراکتر و شامل حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط باشد.",
+  username_exists: "این نام کاربری قبلاً ثبت شده است.",
+  password_too_short: "رمز عبور باید حداقل ۱۲ کاراکتر داشته باشد.",
+  user_not_found: "کاربر موردنظر پیدا نشد.",
+  reserved_account: "رمز حساب‌های اصلی hd و pwmgmt از این بخش قابل بازنشانی نیست.",
+};
+
+export default function UsersClient() {
+  const [users, setUsers] = useState<Member[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [resetTarget, setResetTarget] = useState<Member | null>(null);
+  const [resetPassword, setResetPassword] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await request({ action: "users-list" });
+      setUsers(result.users ?? []);
+    } catch (e) {
+      setError(errors[(e as Error).message] ?? "دریافت فهرست کاربران انجام نشد.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function createUser(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request({ action: "users-create", username, password });
+      setUsername(""); setPassword("");
+      setNotice("حساب کاربری ایجاد شد. کاربر باید در اولین ورود رمز موقت خود را تغییر دهد.");
+      await load();
+    } catch (e) { setError(errors[(e as Error).message] ?? "ایجاد کاربر انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  async function resetUserPassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!resetTarget) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request({ action: "users-reset-password", userId: resetTarget.id, newPassword: resetPassword });
+      setNotice("رمز موقت جدید ثبت شد و نشست‌های قبلی این کاربر باطل شدند. کاربر باید در ورود بعدی رمز را تغییر دهد.");
+      setResetTarget(null); setResetPassword("");
+      await load();
+    } catch (e) { setError(errors[(e as Error).message] ?? "بازنشانی رمز انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <section className={styles.layout}>
+      <div className={styles.card}>
+        <div className={styles.cardHead}><div><span className={styles.kicker}>CREATE MEMBER</span><h2>افزودن کاربر جدید</h2></div><span className={styles.count}>حساب عادی</span></div>
+        <form className={styles.form} onSubmit={createUser}>
+          <label htmlFor="new-member-username">نام کاربری</label>
+          <input id="new-member-username" value={username} onChange={e => setUsername(e.target.value)} minLength={3} maxLength={32} pattern="[A-Za-z0-9._-]+" autoComplete="off" placeholder="مثلاً: ali.rezaei" required />
+          <label htmlFor="new-member-password">رمز عبور موقت</label>
+          <input id="new-member-password" type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={12} autoComplete="new-password" placeholder="حداقل ۱۲ کاراکتر" required />
+          <p className={styles.hint}>رمز را به‌صورت امن در اختیار کاربر قرار دهید؛ پس از اولین ورود باید آن را تغییر دهد.</p>
+          <button type="submit" disabled={busy || !username || password.length < 12}>{busy ? "در حال ثبت…" : "ایجاد حساب کاربری"}</button>
+        </form>
+      </div>
+
+      <div className={styles.card}>
+        <div className={styles.cardHead}><div><span className={styles.kicker}>REGISTERED ACCOUNTS</span><h2>اعضای سامانه</h2></div><span className={styles.count}>{users.length} حساب</span></div>
+        {loading ? <p className={styles.state}>در حال دریافت فهرست کاربران…</p> : users.length === 0 ? <p className={styles.state}>کاربری ثبت نشده است.</p> : (
+          <div className={styles.tableWrap}><table className={styles.table}>
+            <thead><tr><th>نام کاربری</th><th>نوع حساب</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <tbody>{users.map(user => <tr key={user.id}>
+              <td><b>{user.username}</b></td>
+              <td>{user.role === "super_admin" ? "مدیر کل" : "عضو"}</td>
+              <td><span className={user.is_active ? styles.active : styles.inactive}>{user.is_active ? "فعال" : "غیرفعال"}</span>{user.must_change_password && <small className={styles.mustChange}>نیازمند تغییر رمز</small>}</td>
+              <td>{user.role === "super_admin" ? <span className={styles.protected}>حساب محافظت‌شده</span> : <button className={styles.secondary} type="button" onClick={() => { setResetTarget(user); setResetPassword(""); setError(""); }}>بازنشانی رمز</button>}</td>
+            </tr>)}</tbody>
+          </table></div>
+        )}
+        <button className={styles.refresh} type="button" onClick={() => void load()} disabled={loading}>به‌روزرسانی فهرست</button>
+      </div>
+
+      {error && <div className={styles.alert} role="alert">{errors[error] ?? error}</div>}
+      {notice && <div className={styles.notice} role="status">{notice}</div>}
+
+      {resetTarget && <div className={styles.modalBackdrop} role="presentation">
+        <form className={styles.modal} onSubmit={resetUserPassword}>
+          <h3>بازنشانی رمز عبور</h3>
+          <p>برای حساب <b>{resetTarget.username}</b> یک رمز موقت جدید تعیین کنید.</p>
+          <label htmlFor="reset-member-password">رمز موقت جدید</label>
+          <input id="reset-member-password" type="password" value={resetPassword} onChange={e => setResetPassword(e.target.value)} minLength={12} autoComplete="new-password" required autoFocus />
+          <p className={styles.hint}>رمز فعلی کاربر قابل مشاهده نیست. نشست‌های فعال او پس از بازنشانی باطل می‌شوند.</p>
+          <div className={styles.modalActions}>
+            <button type="button" className={styles.cancel} onClick={() => setResetTarget(null)} disabled={busy}>انصراف</button>
+            <button type="submit" disabled={busy || resetPassword.length < 12}>{busy ? "در حال ثبت…" : "ثبت رمز جدید"}</button>
+          </div>
+        </form>
+      </div>}
+    </section>
+  );
+}
