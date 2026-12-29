@@ -166,7 +166,12 @@ Deno.serve(async req => {
     if (updateError) return json({ error: "service_unavailable" }, 503);
     const { error: revokeError } = await db.from("sessions")
       .update({ revoked_at: now }).eq("admin_id", userId).is("revoked_at", null);
-    if (revokeError) return json({ error: "service_unavailable" }, 503);
+    if (revokeError) {
+      await audit("user_deactivated", false, s.admin.username, s.admin.id, req, {
+        target_user_id: userId, target_username: target.username, reason: "session_revocation_failed",
+      });
+      return json({ error: "service_unavailable" }, 503);
+    }
     await audit("user_deactivated", true, s.admin.username, s.admin.id, req, {
       target_user_id: userId, target_username: target.username,
     });
@@ -182,8 +187,13 @@ Deno.serve(async req => {
     if (targetError) return json({ error: "service_unavailable" }, 503);
     if (!target) return json({ error: "user_not_found" }, 404);
     if (isProtectedAccount(target)) return json({ error: "reserved_account" }, 403);
+    const now = new Date().toISOString();
+    // Invalidate any stale session before restoring login access.
+    const { error: revokeError } = await db.from("sessions")
+      .update({ revoked_at: now }).eq("admin_id", userId).is("revoked_at", null);
+    if (revokeError) return json({ error: "service_unavailable" }, 503);
     const { error: updateError } = await db.from("admins")
-      .update({ is_active: true, updated_at: new Date().toISOString() }).eq("id", userId);
+      .update({ is_active: true, updated_at: now }).eq("id", userId);
     if (updateError) return json({ error: "service_unavailable" }, 503);
     await audit("user_activated", true, s.admin.username, s.admin.id, req, {
       target_user_id: userId, target_username: target.username,
