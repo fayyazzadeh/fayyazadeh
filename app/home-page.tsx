@@ -290,6 +290,10 @@ export default function Home() {
                 <a className="btn btn-secondary" href="#experience">
                   سوابق کاری <Arrow />
                 </a>
+
+                <button className="btn btn-secondary resume-print-trigger" type="button" onClick={() => window.print()}>
+                  چاپ رزومه <span aria-hidden="true">▤</span>
+                </button>
               </div>
             </div>
 
@@ -649,6 +653,70 @@ export default function Home() {
                 {status && <p className="form-status" role="status">{status}</p>}
               </form>
             </div>
+          </div>
+        </section>
+
+        <section id="resume-print" className="resume-print" aria-label="نسخه قابل چاپ رزومه" dir="rtl">
+          <div className="resume-paper">
+            <header className="resume-header">
+              <div className="resume-name-block">
+                <div className="resume-eyebrow">CURRICULUM VITAE</div>
+                <h1>رامین فیاض‌زاده</h1>
+                <p>متخصص فناوری اطلاعات | شبکه و زیرساخت</p>
+              </div>
+              <div className="resume-contact">
+                <span>ramin@fayyazadeh.ir</span>
+                <span>github.com/fayyazzadeh</span>
+                <span>t.me/fayyazzadeh</span>
+                <span>linkedin.com/in/ramin_fayyazzadeh</span>
+              </div>
+            </header>
+            <div className="resume-rule" />
+            <div className="resume-columns">
+              <aside className="resume-sidebar">
+                <section className="resume-block">
+                  <h2>مهارت‌های تخصصی</h2>
+                  {skillGroups.map(([group, skills]) => (
+                    <div className="resume-skill-group" key={group}>
+                      <h3>{group}</h3>
+                      <p>{skills.join(" • ")}</p>
+                    </div>
+                  ))}
+                </section>
+                <section className="resume-block">
+                  <h2>دوره‌ها و آموزش‌ها</h2>
+                  <ul>{courses.map(([code, description]) => <li key={code}><b>{code}</b> — {description}</li>)}</ul>
+                </section>
+                <section className="resume-block">
+                  <h2>فعالیت‌های داوطلبانه</h2>
+                  <ul>{volunteerActivities.map((activity, index) => <li key={index}><b>{activity.title}</b><br />{activity.date}</li>)}</ul>
+                </section>
+              </aside>
+              <main className="resume-main">
+                <section className="resume-block resume-summary">
+                  <h2>درباره من</h2>
+                  <p>متخصص فناوری اطلاعات با بیش از ۱۵ سال تجربه در حوزه‌های شبکه، زیرساخت، پشتیبانی، سخت‌افزار و سیستم‌های سازمانی. دارای تجربه عملی در مدیریت و پشتیبانی شبکه، سرورها، مجازی‌سازی، سیستم‌های سازمانی و زیرساخت‌های IT؛ همراه با تجربه طراحی و مدیریت وب‌سایت.</p>
+                </section>
+                <section className="resume-block">
+                  <h2>سوابق کاری</h2>
+                  <div className="resume-experiences">
+                    {experiences.map(([title, company, date, description], index) => (
+                      <article className="resume-job" key={`${company}-${date}-${index}`}>
+                        <div className="resume-job-heading">
+                          <div><h3>{company}</h3><span>{title}</span></div>
+                          <time>{date}</time>
+                        </div>
+                        <p>{description}</p>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              </main>
+            </div>
+            <footer className="resume-footer">
+              <span>رامین فیاض‌زاده</span>
+              <span>IT Specialist | Network &amp; Infrastructure</span>
+            </footer>
           </div>
         </section>
 
