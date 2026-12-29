@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { requireManagementAdmin } from "@/lib/management-session";
+import { requireManagementAdmin, type ManagementModuleKey } from "@/lib/management-session";
 import ManagementAccountMenu from "../account-menu";
 import ManagementLogoutButton from "../logout-button";
 import styles from "./dashboard.module.css";
 
 export const dynamic = "force-dynamic";
 
-const panels = [
+const panels: Array<{ href: string; permission: ManagementModuleKey; number: string; title: string; description: string; icon: string; tag: string }> = [
   {
     href: "/management/organizations",
+    permission: "organizations",
     number: "01",
     title: "سازمان‌ها و شرکت‌ها",
     description: "تعریف و مدیریت شرکت‌ها، شعب، اطلاعات پایه و محدوده خدمات هر سازمان.",
@@ -17,6 +18,7 @@ const panels = [
   },
   {
     href: "/management/users",
+    permission: "users",
     number: "02",
     title: "کاربران و دسترسی‌ها",
     description: "مدیریت حساب‌ها، نقش‌ها، سطح دسترسی و مجوزهای کاربران سامانه.",
@@ -25,6 +27,7 @@ const panels = [
   },
   {
     href: "/management/monitoring",
+    permission: "monitoring",
     number: "03",
     title: "سرویس مانیتورینگ",
     description: "مدیریت زیرساخت پایش، تجهیزات، وضعیت سرویس‌ها و اعلان‌های رخداد.",
@@ -33,6 +36,7 @@ const panels = [
   },
   {
     href: "/management/portal",
+    permission: "portal",
     number: "04",
     title: "پرتال مشتریان",
     description: "مدیریت دسترسی مشتریان، درخواست‌های پشتیبانی و اطلاعات قابل مشاهده.",
@@ -41,6 +45,7 @@ const panels = [
   },
   {
     href: "/management/settings",
+    permission: "settings",
     number: "05",
     title: "تنظیمات مرکزی",
     description: "تنظیمات عمومی سامانه، سیاست‌های امنیتی و پیکربندی ماژول‌ها.",
@@ -49,6 +54,7 @@ const panels = [
   },
   {
     href: "/management/excel",
+    permission: "excel",
     number: "07",
     title: "مدیریت فایل‌های Excel",
     description: "بارگذاری، مشاهده شیت‌ها و جست‌وجو در فایل‌های ITAM و Service Access.",
@@ -57,6 +63,7 @@ const panels = [
   },
   {
     href: "/management/audit",
+    permission: "audit",
     number: "06",
     title: "گزارش فعالیت‌ها",
     description: "مشاهده سوابق ورود، تغییر رمز عبور و رویدادهای ثبت‌شده مدیریتی.",
@@ -67,6 +74,7 @@ const panels = [
 
 export default async function ManagementDashboardPage() {
   const admin = await requireManagementAdmin();
+  const visiblePanels = panels.filter(panel => admin.isSuperAdmin || admin.permissions.includes(panel.permission));
 
   return (
     <main className={styles.page} dir="rtl">
@@ -94,10 +102,10 @@ export default async function ManagementDashboardPage() {
         <section className={styles.panelSection} aria-labelledby="panels-title">
           <div className={styles.sectionHeading}>
             <div><span className={styles.sectionEyebrow}>MANAGEMENT MODULES</span><h2 id="panels-title">پنل‌های مدیریتی</h2></div>
-            <span className={styles.panelCount}>{panels.filter(panel => admin.isSuperAdmin || admin.permissions.includes(({organizations:"organizations",users:"users",monitoring:"monitoring",portal:"portal",settings:"settings",excel:"excel",audit:"audit"} as Record<string,string>)[panel.href.split("/").pop() ?? ""])).length.toLocaleString("fa-IR")} پنل قابل دسترس</span>
+            <span className={styles.panelCount}>{visiblePanels.length.toLocaleString("fa-IR")} پنل قابل دسترس</span>
           </div>
           <div className={styles.grid}>
-            {panels.filter(panel => admin.isSuperAdmin || admin.permissions.includes(panel.href.split("/").pop() === "organizations" ? "organizations" : panel.href.split("/").pop() === "users" ? "users" : panel.href.split("/").pop() === "monitoring" ? "monitoring" : panel.href.split("/").pop() === "portal" ? "portal" : panel.href.split("/").pop() === "settings" ? "settings" : panel.href.split("/").pop() === "excel" ? "excel" : "audit")).map((panel) => (
+            {visiblePanels.map((panel) => (
               <Link className={styles.panel} href={panel.href} key={panel.href}>
                 <div className={styles.panelTop}>
                   <span className={styles.panelIcon}>{panel.icon}</span>
