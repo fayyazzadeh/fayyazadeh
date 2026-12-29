@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_request" }, { status: 400 }); }
   const action = body.action;
-  if (!["login", "bootstrap", "change-password", "logout", "users-list", "users-create", "users-reset-password", "users-deactivate", "users-activate", "users-delete", "security-blocks-list", "security-block-unblock"].includes(String(action))) return NextResponse.json({ error: "invalid_action" }, { status: 400 });
+  if (!["login", "bootstrap", "change-password", "logout", "users-list", "users-create", "users-update-permissions", "users-reset-password", "users-deactivate", "users-activate", "users-delete", "security-blocks-list", "security-block-unblock"].includes(String(action))) return NextResponse.json({ error: "invalid_action" }, { status: 400 });
 
   const payload: Record<string, unknown> = { action };
   if (action === "login") {
@@ -57,6 +57,10 @@ export async function POST(request: NextRequest) {
     } else if (action === "users-create") {
       payload.username = body.username;
       payload.password = body.password;
+      payload.modulePermissions = body.modulePermissions;
+    } else if (action === "users-update-permissions") {
+      payload.userId = body.userId;
+      payload.modulePermissions = body.modulePermissions;
     } else if (action === "users-reset-password") {
       payload.userId = body.userId;
       payload.newPassword = body.newPassword;
