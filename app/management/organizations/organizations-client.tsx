@@ -97,7 +97,7 @@ function RecordEditor({ title, entity, organizationId, rows, fields, labelField,
             ) : field.type === "textarea" ? (
               <>{field.label}<textarea rows={2} style={inputStyle} value={String(values[field.key] ?? "")} onChange={(e) => setField(field.key, e.target.value)} /></>
             ) : (
-              <>{field.label}<input required={["hostname", "name", "title"].includes(field.key) && entity !== "assets"} type={field.type === "number" ? "number" : field.type === "password" ? "password" : "text"} style={inputStyle} value={String(values[field.key] ?? "")} onChange={(e) => setField(field.key, field.type === "number" ? Number(e.target.value) : e.target.value)} /></>
+              <>{field.label}<input required={["name", "title"].includes(field.key) || (entity === "assets" && ["hostname", "device_type"].includes(field.key))} type={field.type === "number" ? "number" : field.type === "password" ? "password" : "text"} style={inputStyle} value={String(values[field.key] ?? "")} onChange={(e) => setField(field.key, field.type === "number" ? Number(e.target.value) : e.target.value)} /></>
             )}
           </label>
         ))}
