@@ -17,10 +17,10 @@ const sections: Record<string, { title: string; description: string; number: str
 };
 
 export default async function ManagementSectionPage({ params }: { params: Promise<{ section: string }> }) {
-  const admin = await requireManagementAdmin();
   const { section } = await params;
   const item = sections[section];
   if (!item) notFound();
+  const admin = await requireManagementAdmin(section as "organizations" | "users" | "monitoring" | "portal" | "settings" | "audit");
 
   return (
     <main className={styles.page} dir="rtl">
