@@ -5,9 +5,9 @@ const SESSION_SECONDS = 8 * 60 * 60;
 
 async function callAuth(payload: Record<string, unknown>, extraHeaders: Record<string,string> = {}) {
   const baseUrl = process.env.SUPABASE_URL;
-  const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY;\n  const functionName = process.env.MANAGEMENT_AUTH_FUNCTION || "management-auth";
   if (!baseUrl || !apiKey) throw new Error("AUTH_SERVICE_NOT_CONFIGURED");
-  const response = await fetch(`${baseUrl}/functions/v1/management-auth`, {
+  const response = await fetch(`${baseUrl}/functions/v1/${functionName}`, {
     method: "POST",
     headers: { "content-type": "application/json", apikey: apiKey, ...extraHeaders },
     body: JSON.stringify(payload),
