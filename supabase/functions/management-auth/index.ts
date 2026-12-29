@@ -1,69 +1,56 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } }).schema("management_private");
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } }).schema("management_private");
 const encoder = new TextEncoder();
-const ITERATIONS = 310_000;
-const SESSION_HOURS = 8;
+const ITERATIONS = 310000;
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
-function toHex(bytes: Uint8Array) {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-function fromHex(value: string) {
-  return new Uint8Array(value.match(/.{1,2}/g)?.map((part) => parseInt(part, 16)) ?? []);
-}
-function toBase64(bytes: Uint8Array) {
-  return btoa(String.fromCharCode(...bytes));
-}
-function fromBase64(value: string) {
-  return Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
-}
-async function sha256(value: string) {
-  return toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value))));
-}
-async function passwordHash(password: string) {
+function hex(bytes: Uint8Array) { return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join(""); }
+function b64(bytes: Uint8Array) { return btoa(String.fromCharCode(...bytes)); }
+function unb64(s: string) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+async function sha(s: string) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(s)))); }
+async function hashPassword(password: string) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: ITERATIONS, hash: "SHA-256" }, key, 256);
-  return `pbkdf2$${ITERATIONS}$${toBase64(salt)}$${toBase64(new Uint8Array(bits))}`;
+  return `pbkdf2$${ITERATIONS}$${b64(salt)}$${b64(new Uint8Array(bits))}`;
 }
 async function verifyPassword(password: string, stored: string) {
-  const [scheme, count, saltText, hashText] = stored.split("$");
-  if (scheme !== "pbkdf2" || !count || !saltText || !hashText) return false;
+  const [scheme, count, salt, digest] = stored.split("$");
+  if (scheme !== "pbkdf2" || !count || !salt || !digest) return false;
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromBase64(saltText), iterations: Number(count), hash: "SHA-256" }, key, 256);
-  const actual = new Uint8Array(bits);
-  const expected = fromBase64(hashText);
-  return actual.length === expected.length && actual.every((value, index) => value === expected[index]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: unb64(salt), iterations: Number(count), hash: "SHA-256" }, key, 256);
+  const a = new Uint8Array(bits), b = unb64(digest);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
 }
-function randomToken() {
-  return toHex(crypto.getRandomValues(new Uint8Array(32)));
+function randomToken() { return hex(crypto.getRandomValues(new Uint8Array(32))); }
+function meta(req: Request) {
+  return { user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null, ip_address: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null };
 }
-function requestMeta(req: Request) {
-  return {
-    user_agent: req.headers.get("user-agent")?.slice(0, 500) ?? null,
-    ip_address: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
-  };
+async function audit(event_type: string, success: boolean, username?: string, admin_id?: string, req?: Request, metadata: Record<string, unknown> = {}) {
+  const m = req ? meta(req) : { user_agent: null, ip_address: null };
+  await db.from("audit_logs").insert({ event_type, success, username: username ?? null, admin_id: admin_id ?? null, metadata, ...m });
 }
-async function audit(event_type: string, success: boolean, username?: string, admin_id?: string, req?: Request) {
-  const meta = req ? requestMeta(req) : { user_agent: null, ip_address: null };
-  await db.from("audit_logs").insert({ event_type, success, username: username ?? null, admin_id: admin_id ?? null, user_agent: meta.user_agent, ip_address: meta.ip_address });
-}
-async function sessionFor(token: string) {
+async function getSession(token: string) {
   if (!token) return null;
-  const tokenHash = await sha256(token);
   const { data } = await db.from("sessions")
-    .select("id,admin_id,expires_at,revoked_at,admins!inner(id,username,role,must_change_password,is_active)")
-    .eq("token_hash", tokenHash).is("revoked_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
+    .select("id,admins!inner(id,username,role,must_change_password,is_active)")
+    .eq("token_hash", await sha(token)).is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString()).maybeSingle();
   if (!data || !data.admins || !(data.admins as any).is_active) return null;
-  return { sessionId: data.id, admin: data.admins as any };
+  return { id: data.id, admin: data.admins as any };
+}
+function isProtectedAccount(admin: any) {
+  const username = String(admin?.username ?? "").toLowerCase();
+  return admin?.role === "super_admin" || ["hd", "pwmgmt"].includes(username);
+}
+function isSuperAdmin(admin: any) {
+  return isProtectedAccount(admin);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(async req => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
@@ -71,17 +58,15 @@ Deno.serve(async (req: Request) => {
 
   if (action === "status") {
     const { count, error } = await db.from("admins").select("id", { count: "exact", head: true });
-    if (error) return json({ error: "service_unavailable" }, 503);
-    return json({ setupRequired: count === 0 });
+    return error ? json({ error: "service_unavailable" }, 503) : json({ setupRequired: count === 0 });
   }
 
   if (action === "bootstrap") {
     const { token, hdPassword, pwmgmtPassword } = body;
     if (typeof token !== "string" || typeof hdPassword !== "string" || typeof pwmgmtPassword !== "string") return json({ error: "invalid_request" }, 400);
     if (hdPassword.length < 12 || pwmgmtPassword.length < 12) return json({ error: "password_too_short" }, 400);
-    const tokenHash = await sha256(token);
-    const [hdHash, pwHash] = await Promise.all([passwordHash(hdPassword), passwordHash(pwmgmtPassword)]);
-    const { data, error } = await db.rpc("bootstrap_admins", { p_token_hash: tokenHash, p_hd_hash: hdHash, p_pwmgmt_hash: pwHash });
+    const [hdHash, pwHash] = await Promise.all([hashPassword(hdPassword), hashPassword(pwmgmtPassword)]);
+    const { data, error } = await db.rpc("bootstrap_admins", { p_token_hash: await sha(token), p_hd_hash: hdHash, p_pwmgmt_hash: pwHash });
     if (error || data !== true) return json({ error: "setup_unavailable" }, 409);
     await db.from("admins").update({ role: "super_admin" }).in("username", ["hd", "pwmgmt"]);
     await audit("bootstrap_completed", true, "hd", undefined, req);
@@ -89,74 +74,67 @@ Deno.serve(async (req: Request) => {
     return json({ success: true });
   }
 
-  const token = typeof body?.sessionToken === "string" ? body.sessionToken : "";
+  const sessionToken = typeof body?.sessionToken === "string" ? body.sessionToken : "";
   if (action === "session") {
-    const session = await sessionFor(token);
-    if (!session) return json({ authenticated: false });
-    return json({ authenticated: true, username: session.admin.username, mustChangePassword: session.admin.must_change_password });
+    const s = await getSession(sessionToken);
+    return s
+      ? json({ authenticated: true, username: s.admin.username, role: s.admin.role, mustChangePassword: s.admin.must_change_password })
+      : json({ authenticated: false });
   }
 
   if (action === "login") {
-    const username = typeof body.username === "string" ? body.username : "";
+    const username = typeof body.username === "string" ? body.username.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!username || !password) {
-      await audit("login", false, username || undefined, undefined, req);
-      return json({ error: "invalid_credentials" }, 401);
-    }
-    const { data: admin } = await db.from("admins").select("*").eq("username", username).maybeSingle();
+    const { data: admin } = username
+      ? await db.from("admins").select("*").eq("username", username).maybeSingle()
+      : { data: null };
     if (!admin || !admin.is_active || (admin.locked_until && new Date(admin.locked_until).getTime() > Date.now()) || !(await verifyPassword(password, admin.password_hash))) {
       if (admin) {
         const failed = (admin.failed_attempts ?? 0) + 1;
-        await db.from("admins").update({ failed_attempts: failed, locked_until: failed >= 5 ? new Date(Date.now() + 15 * 60_000).toISOString() : null }).eq("id", admin.id);
+        await db.from("admins").update({ failed_attempts: failed, locked_until: failed >= 5 ? new Date(Date.now() + 900000).toISOString() : null }).eq("id", admin.id);
       }
-      await audit("login", false, username, admin?.id, req);
+      await audit("login", false, username || undefined, admin?.id, req);
       return json({ error: "invalid_credentials" }, 401);
     }
     await db.from("admins").update({ failed_attempts: 0, locked_until: null }).eq("id", admin.id);
-    const sessionToken = randomToken();
-    await db.from("sessions").insert({
-      admin_id: admin.id, token_hash: await sha256(sessionToken),
-      expires_at: new Date(Date.now() + SESSION_HOURS * 60 * 60_000).toISOString(),
-      ...requestMeta(req),
-    });
+    const token = randomToken();
+    await db.from("sessions").insert({ admin_id: admin.id, token_hash: await sha(token), expires_at: new Date(Date.now() + 8 * 3600000).toISOString(), ...meta(req) });
     await audit("login", true, username, admin.id, req);
-    return json({ success: true, sessionToken, username, role: admin.role ?? (["hd", "pwmgmt"].includes(username) ? "super_admin" : "member"), mustChangePassword: admin.must_change_password });
+    return json({ success: true, sessionToken: token, username, role: admin.role, mustChangePassword: admin.must_change_password });
   }
 
-  const session = await sessionFor(token);
-  if (!session) return json({ error: "unauthorized" }, 401);
-
-  const isSuperAdmin = session.admin.role === "super_admin" || ["hd", "pwmgmt"].includes(session.admin.username);
+  const s = await getSession(sessionToken);
+  if (!s) return json({ error: "unauthorized" }, 401);
 
   if (action === "users-list") {
-    if (!isSuperAdmin) return json({ error: "forbidden" }, 403);
+    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
     const { data: users, error } = await db.from("admins")
       .select("id,username,role,is_active,must_change_password,created_at")
       .order("created_at", { ascending: true });
     if (error) return json({ error: "service_unavailable" }, 503);
-    await audit("users_list", true, session.admin.username, session.admin.id, req);
+    await audit("users_list", true, s.admin.username, s.admin.id, req);
     return json({ users: users ?? [] });
   }
 
   if (action === "users-create") {
-    if (!isSuperAdmin) return json({ error: "forbidden" }, 403);
-    const username = typeof body.username === "string" ? body.username.trim() : "";
+    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
+    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!/^[A-Za-z0-9._-]{3,32}$/.test(username) || ["hd", "pwmgmt"].includes(username.toLowerCase())) return json({ error: "username_invalid" }, 400);
+    if (!(username === "hd" || /^[a-z0-9._-]{3,32}$/.test(username)) || ["hd", "pwmgmt"].includes(username)) return json({ error: "username_invalid" }, 400);
     if (password.length < 12) return json({ error: "password_too_short" }, 400);
     const { data: existing } = await db.from("admins").select("id").ilike("username", username).maybeSingle();
     if (existing) return json({ error: "username_exists" }, 409);
     const { error } = await db.from("admins").insert({
-      username, password_hash: await passwordHash(password), role: "member",
+      username, password_hash: await hashPassword(password), role: "member",
       must_change_password: true, is_active: true, failed_attempts: 0,
     });
     if (error) return json({ error: error.code === "23505" ? "username_exists" : "service_unavailable" }, error.code === "23505" ? 409 : 503);
-    await audit("user_created", true, username, session.admin.id, req);
+    await audit("user_created", true, username, s.admin.id, req);
     return json({ success: true });
   }
 
   if (action === "users-reset-password") {
-    if (!isSuperAdmin) return json({ error: "forbidden" }, 403);
+    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
     const userId = typeof body.userId === "string" ? body.userId : "";
     const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
     if (newPassword.length < 12) return json({ error: "password_too_short" }, 400);
@@ -164,31 +142,95 @@ Deno.serve(async (req: Request) => {
     if (!target) return json({ error: "user_not_found" }, 404);
     if (target.role === "super_admin" || ["hd", "pwmgmt"].includes(target.username)) return json({ error: "reserved_account" }, 403);
     const { error } = await db.from("admins").update({
-      password_hash: await passwordHash(newPassword), must_change_password: true,
+      password_hash: await hashPassword(newPassword), must_change_password: true,
       failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString(),
     }).eq("id", userId);
     if (error) return json({ error: "service_unavailable" }, 503);
     await db.from("sessions").update({ revoked_at: new Date().toISOString() }).eq("admin_id", userId).is("revoked_at", null);
-    await audit("user_password_reset", true, target.username, session.admin.id, req);
+    await audit("user_password_reset", true, target.username, s.admin.id, req);
+    return json({ success: true });
+  }
+
+  if (action === "users-deactivate") {
+    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
+    const userId = typeof body.userId === "string" ? body.userId : "";
+    if (!userId) return json({ error: "invalid_request" }, 400);
+    const { data: target, error: targetError } = await db.from("admins")
+      .select("id,username,role,is_active").eq("id", userId).maybeSingle();
+    if (targetError) return json({ error: "service_unavailable" }, 503);
+    if (!target) return json({ error: "user_not_found" }, 404);
+    if (isProtectedAccount(target)) return json({ error: "reserved_account" }, 403);
+    const now = new Date().toISOString();
+    const { error: updateError } = await db.from("admins")
+      .update({ is_active: false, updated_at: now }).eq("id", userId);
+    if (updateError) return json({ error: "service_unavailable" }, 503);
+    const { error: revokeError } = await db.from("sessions")
+      .update({ revoked_at: now }).eq("admin_id", userId).is("revoked_at", null);
+    if (revokeError) return json({ error: "service_unavailable" }, 503);
+    await audit("user_deactivated", true, s.admin.username, s.admin.id, req, {
+      target_user_id: userId, target_username: target.username,
+    });
+    return json({ success: true });
+  }
+
+  if (action === "users-activate") {
+    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
+    const userId = typeof body.userId === "string" ? body.userId : "";
+    if (!userId) return json({ error: "invalid_request" }, 400);
+    const { data: target, error: targetError } = await db.from("admins")
+      .select("id,username,role,is_active").eq("id", userId).maybeSingle();
+    if (targetError) return json({ error: "service_unavailable" }, 503);
+    if (!target) return json({ error: "user_not_found" }, 404);
+    if (isProtectedAccount(target)) return json({ error: "reserved_account" }, 403);
+    const { error: updateError } = await db.from("admins")
+      .update({ is_active: true, updated_at: new Date().toISOString() }).eq("id", userId);
+    if (updateError) return json({ error: "service_unavailable" }, 503);
+    await audit("user_activated", true, s.admin.username, s.admin.id, req, {
+      target_user_id: userId, target_username: target.username,
+    });
+    return json({ success: true });
+  }
+
+  if (action === "users-delete") {
+    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
+    const userId = typeof body.userId === "string" ? body.userId : "";
+    if (!userId) return json({ error: "invalid_request" }, 400);
+    const { data: target, error: targetError } = await db.from("admins")
+      .select("id,username,role").eq("id", userId).maybeSingle();
+    if (targetError) return json({ error: "service_unavailable" }, 503);
+    if (!target) return json({ error: "user_not_found" }, 404);
+    if (isProtectedAccount(target)) return json({ error: "reserved_account" }, 403);
+    // sessions cascade and audit_logs.admin_id becomes NULL by verified FK rules.
+    // The historical audit rows and their recorded usernames remain intact.
+    const { data: deleted, error: deleteError } = await db.from("admins")
+      .delete().eq("id", userId).select("id").maybeSingle();
+    if (deleteError) return json({ error: "service_unavailable" }, 503);
+    if (!deleted) return json({ error: "user_not_found" }, 404);
+    await audit("user_deleted", true, s.admin.username, s.admin.id, req, {
+      target_user_id: userId, target_username: target.username,
+    });
     return json({ success: true });
   }
 
   if (action === "change-password") {
     const { currentPassword, newPassword } = body;
     if (typeof currentPassword !== "string" || typeof newPassword !== "string" || newPassword.length < 12) return json({ error: "password_too_short" }, 400);
-    const { data: admin } = await db.from("admins").select("password_hash").eq("id", session.admin.id).single();
+    const { data: admin } = await db.from("admins").select("password_hash").eq("id", s.admin.id).single();
     if (!admin || !(await verifyPassword(currentPassword, admin.password_hash))) {
-      await audit("password_change", false, session.admin.username, session.admin.id, req);
+      await audit("password_change", false, s.admin.username, s.admin.id, req);
       return json({ error: "current_password_incorrect" }, 400);
     }
-    await db.from("admins").update({ password_hash: await passwordHash(newPassword), must_change_password: false, updated_at: new Date().toISOString() }).eq("id", session.admin.id);
-    await audit("password_change", true, session.admin.username, session.admin.id, req);
+    const { error } = await db.from("admins").update({
+      password_hash: await hashPassword(newPassword), must_change_password: false, updated_at: new Date().toISOString(),
+    }).eq("id", s.admin.id);
+    if (error) return json({ error: "password_update_failed" }, 503);
+    await audit("password_change", true, s.admin.username, s.admin.id, req);
     return json({ success: true });
   }
 
   if (action === "logout") {
-    await db.from("sessions").update({ revoked_at: new Date().toISOString() }).eq("id", session.sessionId);
-    await audit("logout", true, session.admin.username, session.admin.id, req);
+    await db.from("sessions").update({ revoked_at: new Date().toISOString() }).eq("id", s.id);
+    await audit("logout", true, s.admin.username, s.admin.id, req);
     return json({ success: true });
   }
 
