@@ -2,6 +2,7 @@
 
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import styles from "./management.module.css";
 
@@ -18,6 +19,7 @@ const messages: Record<string, string> = {
 };
 
 export default function ManagementPage() {
+  const router = useRouter();
   const [state, setState] = useState<AuthState>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -39,6 +41,7 @@ export default function ManagementPage() {
       const response = await fetch("/api/management/auth", { cache: "no-store" });
       const data = await response.json();
       setState(data);
+      if (data.authenticated && !data.mustChangePassword) router.replace("/management/dashboard");
     } catch {
       setError("ارتباط با سرویس احراز هویت برقرار نشد.");
     } finally {
@@ -70,10 +73,12 @@ export default function ManagementPage() {
       } else if (action === "login") {
         setState({ authenticated: true, username: data.username, mustChangePassword: data.mustChangePassword });
         setPassword("");
+        if (!data.mustChangePassword) router.replace("/management/dashboard");
       } else if (action === "change-password") {
         setState((old) => ({ ...old, mustChangePassword: false }));
         setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
         setNotice("رمز عبور با موفقیت تغییر کرد.");
+        router.replace("/management/dashboard");
       } else if (action === "logout") {
         setState({ authenticated: false, setupRequired: false });
         setUsername(""); setPassword("");
