@@ -47,6 +47,14 @@ const panels = [
     tag: "پیکربندی سامانه",
   },
   {
+    href: "/management/excel",
+    number: "07",
+    title: "مدیریت فایل‌های Excel",
+    description: "بارگذاری، مشاهده شیت‌ها و جست‌وجو در فایل‌های ITAM و Service Access.",
+    icon: "▤",
+    tag: "مشاهده و جست‌وجوی فایل",
+  },
+  {
     href: "/management/audit",
     number: "06",
     title: "گزارش فعالیت‌ها",
