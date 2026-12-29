@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireManagementAdmin } from "@/lib/management-session";
-import ManagementAccountMenu from "../account-menu";\nimport ManagementLogoutButton from "../logout-button";
+import ManagementAccountMenu from "../account-menu";
+import ManagementLogoutButton from "../logout-button";
 import styles from "./dashboard.module.css";
 
 export const dynamic = "force-dynamic";
