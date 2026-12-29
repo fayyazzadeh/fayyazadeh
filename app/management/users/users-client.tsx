@@ -3,15 +3,24 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./users.module.css";
 
-type Member = { id: string; username: string; role: string; is_active: boolean; must_change_password: boolean; created_at: string };
-type ApiResult = { error?: string; users?: Member[]; success?: boolean };
+type Member = { id: string; username: string; role: string; is_active: boolean; must_change_password: boolean; created_at: string; module_permissions: string[] };
+type ApiResult = { error?: string; users?: Member[]; success?: boolean; canManageUsers?: boolean };
+const MODULES = [
+  ["organizations", "سازمان‌ها و شرکت‌ها"],
+  ["users", "مشاهده اعضا"],
+  ["monitoring", "مانیتورینگ"],
+  ["portal", "پرتال مشتریان"],
+  ["settings", "تنظیمات مرکزی"],
+  ["excel", "مدیریت فایل‌های Excel"],
+  ["audit", "گزارش فعالیت‌ها"],
+] as const;
 type LifecycleAction = "users-deactivate" | "users-activate" | "users-delete";
 
 function isProtectedAccount(user: Member) {
   return user.role === "super_admin" || ["hd", "pwmgmt"].includes(user.username.toLowerCase());
 }
 
-async function request(payload: Record<string, string>) {
+async function request(payload: Record<string, unknown>) {
   const response = await fetch("/api/management/auth", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -46,6 +55,10 @@ export default function UsersClient() {
   const [resetPassword, setResetPassword] = useState("");
   const [lifecycleTarget, setLifecycleTarget] = useState<Member | null>(null);
   const [lifecycleAction, setLifecycleAction] = useState<LifecycleAction | null>(null);
+  const [modulePermissions, setModulePermissions] = useState<string[]>([]);
+  const [editTarget, setEditTarget] = useState<Member | null>(null);
+  const [editPermissions, setEditPermissions] = useState<string[]>([]);
+  const [canManageUsers, setCanManageUsers] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,6 +66,7 @@ export default function UsersClient() {
     try {
       const result = await request({ action: "users-list" });
       setUsers(result.users ?? []);
+      setCanManageUsers(Boolean(result.canManageUsers));
     } catch (e) {
       setError(errors[(e as Error).message] ?? "دریافت فهرست کاربران انجام نشد.");
     } finally { setLoading(false); }
@@ -64,8 +78,8 @@ export default function UsersClient() {
     event.preventDefault();
     setBusy(true); setError(""); setNotice("");
     try {
-      await request({ action: "users-create", username, password });
-      setUsername(""); setPassword("");
+      await request({ action: "users-create", username, password, modulePermissions });
+      setUsername(""); setPassword(""); setModulePermissions([]);
       setNotice("حساب کاربری ایجاد شد. کاربر باید در اولین ورود رمز موقت خود را تغییر دهد.");
       await load();
     } catch (e) { setError(errors[(e as Error).message] ?? "ایجاد کاربر انجام نشد."); }
@@ -82,6 +96,19 @@ export default function UsersClient() {
       setResetTarget(null); setResetPassword("");
       await load();
     } catch (e) { setError(errors[(e as Error).message] ?? "بازنشانی رمز انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  async function savePermissions(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editTarget) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request({ action: "users-update-permissions", userId: editTarget.id, modulePermissions: editPermissions });
+      setNotice(`دسترسی‌های کاربر ${editTarget.username} به‌روزرسانی شد.`);
+      setEditTarget(null); setEditPermissions([]);
+      await load();
+    } catch (e) { setError(errors[(e as Error).message] ?? "ذخیره دسترسی‌ها انجام نشد."); }
     finally { setBusy(false); }
   }
 
@@ -114,7 +141,7 @@ export default function UsersClient() {
 
   return (
     <section className={styles.layout}>
-      <div className={styles.card}>
+      {canManageUsers && <div className={styles.card}>
         <div className={styles.cardHead}><div><span className={styles.kicker}>CREATE MEMBER</span><h2>افزودن کاربر جدید</h2></div><span className={styles.count}>حساب عادی</span></div>
         <form className={styles.form} onSubmit={createUser}>
           <label htmlFor="new-member-username">نام کاربری</label>
@@ -122,27 +149,37 @@ export default function UsersClient() {
           <label htmlFor="new-member-password">رمز عبور موقت</label>
           <input id="new-member-password" type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={12} autoComplete="new-password" placeholder="حداقل ۱۲ کاراکتر" required />
           <p className={styles.hint}>رمز را به‌صورت امن در اختیار کاربر قرار دهید؛ پس از اولین ورود باید آن را تغییر دهد.</p>
+          <fieldset className={styles.permissionFieldset}>
+            <legend>دسترسی به بخش‌ها</legend>
+            <div className={styles.permissionGrid}>{MODULES.map(([key, title]) => <label className={styles.permissionOption} key={key}>
+              <input type="checkbox" checked={modulePermissions.includes(key)} onChange={event => setModulePermissions(current => event.target.checked ? [...current, key] : current.filter(item => item !== key))} />
+              <span>{title}</span>
+            </label>)}</div>
+            <p className={styles.hint}>هیچ بخشی به‌صورت پیش‌فرض فعال نیست. دسترسی مدیریت اعضا فقط مشاهده است؛ عملیات مدیریتی همچنان مختص مدیر کل است.</p>
+          </fieldset>
           <button type="submit" disabled={busy || !username || password.length < 12}>{busy ? "در حال ثبت…" : "ایجاد حساب کاربری"}</button>
         </form>
-      </div>
+      </div>}
 
       <div className={styles.card}>
         <div className={styles.cardHead}><div><span className={styles.kicker}>REGISTERED ACCOUNTS</span><h2>اعضای سامانه</h2></div><span className={styles.count}>{users.length} حساب</span></div>
         {loading ? <p className={styles.state}>در حال دریافت فهرست کاربران…</p> : users.length === 0 ? <p className={styles.state}>کاربری ثبت نشده است.</p> : (
           <div className={styles.tableWrap}><table className={styles.table}>
-            <thead><tr><th>نام کاربری</th><th>نوع حساب</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+            <thead><tr><th>نام کاربری</th><th>نوع حساب</th><th>وضعیت</th><th>دسترسی‌ها</th><th>عملیات</th></tr></thead>
             <tbody>{users.map(user => <tr key={user.id}>
               <td><b>{user.username}</b></td>
               <td>{user.role === "super_admin" ? "مدیر کل" : "عضو"}</td>
               <td><span className={user.is_active ? styles.active : styles.inactive}>{user.is_active ? "فعال" : "غیرفعال"}</span>{user.must_change_password && <small className={styles.mustChange}>نیازمند تغییر رمز</small>}</td>
+              <td><div className={styles.permissionSummary}>{user.module_permissions?.length ? user.module_permissions.map(key => MODULES.find(item => item[0] === key)?.[1]).filter(Boolean).join("، ") : "بدون دسترسی"}</div></td>
               <td><div className={styles.rowActions}>
-                {isProtectedAccount(user) ? <span className={styles.protected}>حساب محافظت‌شده</span> : <>
+                {isProtectedAccount(user) ? <span className={styles.protected}>حساب محافظت‌شده</span> : canManageUsers ? <>
+                  <button className={styles.secondary} type="button" onClick={() => { setEditTarget(user); setEditPermissions(user.module_permissions ?? []); setError(""); }}>ویرایش دسترسی</button>
                   <button className={styles.secondary} type="button" onClick={() => { setResetTarget(user); setResetPassword(""); setError(""); }}>بازنشانی رمز</button>
                   {user.is_active
                     ? <button className={styles.warning} type="button" onClick={() => askLifecycleAction(user, "users-deactivate")} disabled={busy}>غیرفعال‌سازی</button>
                     : <button className={styles.secondary} type="button" onClick={() => askLifecycleAction(user, "users-activate")} disabled={busy}>فعال‌سازی</button>}
                   <button className={styles.danger} type="button" onClick={() => askLifecycleAction(user, "users-delete")} disabled={busy}>حذف دائمی</button>
-                </>}
+                </> : <span className={styles.protected}>فقط مشاهده</span>}
               </div></td>
             </tr>)}</tbody>
           </table></div>
@@ -153,7 +190,22 @@ export default function UsersClient() {
       {error && <div className={styles.alert} role="alert">{errors[error] ?? error}</div>}
       {notice && <div className={styles.notice} role="status">{notice}</div>}
 
-      {resetTarget && <div className={styles.modalBackdrop} role="presentation">
+      {editTarget && canManageUsers && <div className={styles.modalBackdrop} role="presentation">
+        <form className={styles.modal} onSubmit={savePermissions} role="dialog" aria-modal="true" aria-labelledby="member-permissions-title">
+          <h3 id="member-permissions-title">ویرایش دسترسی‌های کاربر</h3>
+          <p>مجوزهای حساب <b>{editTarget.username}</b> را انتخاب کنید. بخش‌های انتخاب‌نشده بلافاصله از دسترس خارج می‌شوند.</p>
+          <div className={styles.permissionGrid}>{MODULES.map(([key, title]) => <label className={styles.permissionOption} key={key}>
+            <input type="checkbox" checked={editPermissions.includes(key)} onChange={event => setEditPermissions(current => event.target.checked ? [...current, key] : current.filter(item => item !== key))} />
+            <span>{title}</span>
+          </label>)}</div>
+          <div className={styles.modalActions}>
+            <button type="button" className={styles.cancel} onClick={() => setEditTarget(null)} disabled={busy}>انصراف</button>
+            <button type="submit" className={styles.confirm} disabled={busy}>{busy ? "در حال ذخیره…" : "ذخیره دسترسی‌ها"}</button>
+          </div>
+        </form>
+      </div>}
+
+      {resetTarget && canManageUsers && <div className={styles.modalBackdrop} role="presentation">
         <form className={styles.modal} onSubmit={resetUserPassword}>
           <h3>بازنشانی رمز عبور</h3>
           <p>برای حساب <b>{resetTarget.username}</b> یک رمز موقت جدید تعیین کنید.</p>
