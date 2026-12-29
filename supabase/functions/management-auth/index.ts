@@ -114,9 +114,12 @@ Deno.serve(async req => {
   const sessionToken = typeof body?.sessionToken === "string" ? body.sessionToken : "";
   if (action === "session") {
     const s = await getSession(sessionToken);
-    return s
-      ? json({ authenticated: true, username: s.admin.username, role: s.admin.role, mustChangePassword: s.admin.must_change_password, permissions: await getModulePermissions(s.admin) })
-      : json({ authenticated: false });
+    if (!s) return json({ authenticated: false });
+    try {
+      return json({ authenticated: true, username: s.admin.username, role: s.admin.role, mustChangePassword: s.admin.must_change_password, permissions: await getModulePermissions(s.admin) });
+    } catch {
+      return json({ error: "permissions_unavailable" }, 503);
+    }
   }
 
 
