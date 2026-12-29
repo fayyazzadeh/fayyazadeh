@@ -20,11 +20,7 @@ async function callAuth(payload: Record<string, unknown>) {
 export async function GET(request: NextRequest) {
   try {
     const token = request.cookies.get(COOKIE)?.value;
-    if (token) {
-      const { response, data } = await callAuth({ action: "session", sessionToken: token });
-      return NextResponse.json(data, { status: response.status, headers: { "cache-control": "no-store" } });
-    }
-    const { response, data } = await callAuth({ action: "status" });
+    const { response, data } = await callAuth(token ? { action: "session", sessionToken: token } : { action: "status" });
     return NextResponse.json(data, { status: response.status, headers: { "cache-control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "auth_service_unavailable" }, { status: 503, headers: { "cache-control": "no-store" } });
@@ -33,16 +29,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) {
-    return NextResponse.json({ error: "origin_not_allowed" }, { status: 403 });
-  }
+  if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ error: "origin_not_allowed" }, { status: 403 });
 
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_request" }, { status: 400 }); }
   const action = body.action;
-  if (!["login", "bootstrap", "change-password", "logout"].includes(String(action))) {
-    return NextResponse.json({ error: "invalid_action" }, { status: 400 });
-  }
+  if (!["login", "bootstrap", "change-password", "logout"].includes(String(action))) return NextResponse.json({ error: "invalid_action" }, { status: 400 });
 
   const payload: Record<string, unknown> = { action };
   if (action === "login") {
@@ -66,17 +58,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const { response, data } = await callAuth(payload);
-    const result = NextResponse.json(data, { status: response.status, headers: { "cache-control": "no-store" } });
     if (action === "login" && response.ok && typeof data.sessionToken === "string") {
-      result.cookies.set(COOKIE, data.sessionToken, {
-        httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: SESSION_SECONDS,
-      });
-      const { sessionToken: _secret, ...safeData } = data;
-      return NextResponse.json(safeData, {
-        status: response.status,
-        headers: { "cache-control": "no-store", "set-cookie": result.cookies.toString() },
-      });
+      const { sessionToken, ...safeData } = data;
+      const result = NextResponse.json(safeData, { status: response.status, headers: { "cache-control": "no-store" } });
+      result.cookies.set(COOKIE, sessionToken, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: SESSION_SECONDS });
+      return result;
     }
+    const result = NextResponse.json(data, { status: response.status, headers: { "cache-control": "no-store" } });
     if (action === "logout" && response.ok) {
       result.cookies.set(COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
     }
