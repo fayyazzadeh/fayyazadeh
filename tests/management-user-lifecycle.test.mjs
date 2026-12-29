@@ -25,6 +25,15 @@ test("management member lifecycle: deactivation revokes all active sessions", ()
   assert.match(block, /revoked_at/);
 });
 
+test("management member lifecycle: reactivation revokes stale sessions before enabling login", () => {
+  const start = edge.indexOf('action === "users-activate"');
+  assert.notEqual(start, -1);
+  const block = edge.slice(start, start + 1800);
+  assert.match(block, /sessions/);
+  assert.match(block, /revoked_at/);
+  assert.ok(block.indexOf('from("sessions")') < block.indexOf("is_active: true"));
+});
+
 test("management member lifecycle: deletion records target metadata and preserves audit history", () => {
   const start = edge.indexOf('action === "users-delete"');
   assert.notEqual(start, -1);
