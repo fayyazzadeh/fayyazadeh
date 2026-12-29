@@ -147,7 +147,7 @@ footer { padding: 30px 0 45px; border-top: 1px solid var(--line); color: var(--m
   .resume-skills-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1mm 3mm; }
   .resume-list { margin: 0; padding: 0 5mm 0 0; columns: 2; column-gap: 8mm; font-size: 8pt; }
   .resume-list li { margin: 0 0 1.2mm; break-inside: avoid; line-height: 1.4; }
-  .resume-print .resume-block { padding: 0; margin: 0 0 6mm; break-inside: auto; page-break-inside: auto; }
+  .resume-print .resume-block { padding: 0; margin: 0 0 10mm; break-inside: auto; page-break-inside: auto; }
   .resume-block h2 { margin: 0 0 .5mm; padding: .5mm 2mm; border-right: 3px solid #167783; background: #edf4f4; color: #164b53; font-size: 11pt; }
   .resume-summary p, .resume-skill-group p { margin: 0; line-height: 1.4; }
   .resume-skill-group { margin: 0 0 .6mm; }
