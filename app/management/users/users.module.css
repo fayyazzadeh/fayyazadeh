@@ -13,3 +13,5 @@
 .modalActions .confirm{border-color:rgba(0,217,232,.35);background:rgba(0,217,232,.13);color:#b7f7f7}
 .modalActions .dangerConfirm{border-color:rgba(255,130,113,.4);background:rgba(255,130,113,.12);color:#ffb7a9}
 .modal strong{color:#ffb7a9;font-weight:700}
+
+.permissionFieldset{margin:8px 0 2px;padding:13px;border:1px solid rgba(139,234,240,.16);border-radius:10px;min-width:0}.permissionFieldset legend{padding:0 6px;color:#b5c9cc;font-size:.74rem}.permissionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.permissionOption{display:flex;align-items:center;gap:8px;color:#c4d5d7;font-size:.72rem;line-height:1.6;cursor:pointer}.permissionOption input{width:16px;height:16px;accent-color:#00cbd8;flex:0 0 auto}.permissionSummary{max-width:230px;white-space:normal;color:#9eb8bc;font-size:.66rem;line-height:1.7}
