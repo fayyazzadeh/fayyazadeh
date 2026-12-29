@@ -21,4 +21,3 @@ jobs:
       - run: node --test tests/management-user-lifecycle.test.mjs tests/management-login-ip-protection.test.mjs
       - run: npm run typecheck
       - run: npm run build
-\n      # Verify IP block lifecycle after the final security migration.\n
