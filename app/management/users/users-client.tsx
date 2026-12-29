@@ -5,6 +5,11 @@ import styles from "./users.module.css";
 
 type Member = { id: string; username: string; role: string; is_active: boolean; must_change_password: boolean; created_at: string };
 type ApiResult = { error?: string; users?: Member[]; success?: boolean };
+type LifecycleAction = "users-deactivate" | "users-activate" | "users-delete";
+
+function isProtectedAccount(user: Member) {
+  return user.role === "super_admin" || ["hd", "pwmgmt"].includes(user.username.toLowerCase());
+}
 
 async function request(payload: Record<string, string>) {
   const response = await fetch("/api/management/auth", {
@@ -25,7 +30,8 @@ const errors: Record<string, string> = {
   username_exists: "این نام کاربری قبلاً ثبت شده است.",
   password_too_short: "رمز عبور باید حداقل ۱۲ کاراکتر داشته باشد.",
   user_not_found: "کاربر موردنظر پیدا نشد.",
-  reserved_account: "رمز حساب‌های اصلی hd و pwmgmt از این بخش قابل بازنشانی نیست.",
+  reserved_account: "حساب‌های اصلی hd و pwmgmt قابل غیرفعال‌سازی یا حذف نیستند.",
+
 };
 
 export default function UsersClient() {
@@ -38,6 +44,8 @@ export default function UsersClient() {
   const [password, setPassword] = useState("");
   const [resetTarget, setResetTarget] = useState<Member | null>(null);
   const [resetPassword, setResetPassword] = useState("");
+  const [lifecycleTarget, setLifecycleTarget] = useState<Member | null>(null);
+  const [lifecycleAction, setLifecycleAction] = useState<LifecycleAction | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -77,6 +85,33 @@ export default function UsersClient() {
     finally { setBusy(false); }
   }
 
+  function askLifecycleAction(user: Member, action: LifecycleAction) {
+    setLifecycleTarget(user);
+    setLifecycleAction(action);
+    setError("");
+    setNotice("");
+  }
+
+  async function confirmLifecycleAction(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!lifecycleTarget || !lifecycleAction) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await request({ action: lifecycleAction, userId: lifecycleTarget.id });
+      const messages: Record<LifecycleAction, string> = {
+        "users-deactivate": "حساب کاربر غیرفعال شد و نشست‌های فعال او باطل شدند.",
+        "users-activate": "حساب کاربر دوباره فعال شد. مجوزهای قبلی او حفظ شده‌اند.",
+        "users-delete": "حساب کاربر به‌صورت دائمی حذف شد. سوابق فعالیت او حفظ شده‌اند.",
+      };
+      setNotice(messages[lifecycleAction]);
+      setLifecycleTarget(null);
+      setLifecycleAction(null);
+      await load();
+    } catch (e) {
+      setError(errors[(e as Error).message] ?? "عملیات روی حساب کاربر انجام نشد.");
+    } finally { setBusy(false); }
+  }
+
   return (
     <section className={styles.layout}>
       <div className={styles.card}>
@@ -100,7 +135,15 @@ export default function UsersClient() {
               <td><b>{user.username}</b></td>
               <td>{user.role === "super_admin" ? "مدیر کل" : "عضو"}</td>
               <td><span className={user.is_active ? styles.active : styles.inactive}>{user.is_active ? "فعال" : "غیرفعال"}</span>{user.must_change_password && <small className={styles.mustChange}>نیازمند تغییر رمز</small>}</td>
-              <td>{user.role === "super_admin" ? <span className={styles.protected}>حساب محافظت‌شده</span> : <button className={styles.secondary} type="button" onClick={() => { setResetTarget(user); setResetPassword(""); setError(""); }}>بازنشانی رمز</button>}</td>
+              <td><div className={styles.rowActions}>
+                {isProtectedAccount(user) ? <span className={styles.protected}>حساب محافظت‌شده</span> : <>
+                  <button className={styles.secondary} type="button" onClick={() => { setResetTarget(user); setResetPassword(""); setError(""); }}>بازنشانی رمز</button>
+                  {user.is_active
+                    ? <button className={styles.warning} type="button" onClick={() => askLifecycleAction(user, "users-deactivate")} disabled={busy}>غیرفعال‌سازی</button>
+                    : <button className={styles.secondary} type="button" onClick={() => askLifecycleAction(user, "users-activate")} disabled={busy}>فعال‌سازی</button>}
+                  <button className={styles.danger} type="button" onClick={() => askLifecycleAction(user, "users-delete")} disabled={busy}>حذف دائمی</button>
+                </>}
+              </div></td>
             </tr>)}</tbody>
           </table></div>
         )}
@@ -120,6 +163,27 @@ export default function UsersClient() {
           <div className={styles.modalActions}>
             <button type="button" className={styles.cancel} onClick={() => setResetTarget(null)} disabled={busy}>انصراف</button>
             <button type="submit" disabled={busy || resetPassword.length < 12}>{busy ? "در حال ثبت…" : "ثبت رمز جدید"}</button>
+          </div>
+        </form>
+      </div>}
+
+      {lifecycleTarget && lifecycleAction && <div className={styles.modalBackdrop} role="presentation">
+        <form className={styles.modal} onSubmit={confirmLifecycleAction} role="dialog" aria-modal="true" aria-labelledby="member-lifecycle-title">
+          <h3 id="member-lifecycle-title">
+            {lifecycleAction === "users-delete" ? "حذف دائمی حساب کاربری" : lifecycleAction === "users-deactivate" ? "غیرفعال‌سازی حساب کاربری" : "فعال‌سازی حساب کاربری"}
+          </h3>
+          {lifecycleAction === "users-delete" ? (
+            <p>حساب <b>{lifecycleTarget.username}</b> برای همیشه حذف می‌شود. نشست‌ها و مجوزهای حساب حذف خواهند شد، اما سوابق فعالیت قبلی در گزارش‌ها باقی می‌مانند. <strong>این عملیات قابل بازگشت نیست.</strong></p>
+          ) : lifecycleAction === "users-deactivate" ? (
+            <p>حساب <b>{lifecycleTarget.username}</b> غیرفعال می‌شود و دیگر نمی‌تواند وارد سامانه شود. تمام نشست‌های فعال او باطل می‌شوند؛ اطلاعات حساب و سوابق فعالیت باقی می‌مانند.</p>
+          ) : (
+            <p>حساب <b>{lifecycleTarget.username}</b> دوباره فعال می‌شود و می‌تواند با رمز فعلی خود وارد شود. مجوزهای قبلی او حفظ می‌شوند.</p>
+          )}
+          <div className={styles.modalActions}>
+            <button type="button" className={styles.cancel} onClick={() => { setLifecycleTarget(null); setLifecycleAction(null); }} disabled={busy}>انصراف</button>
+            <button type="submit" className={lifecycleAction === "users-delete" ? styles.dangerConfirm : styles.confirm} disabled={busy}>
+              {busy ? "در حال انجام…" : lifecycleAction === "users-delete" ? "تأیید حذف دائمی" : lifecycleAction === "users-deactivate" ? "تأیید غیرفعال‌سازی" : "تأیید فعال‌سازی"}
+            </button>
           </div>
         </form>
       </div>}
