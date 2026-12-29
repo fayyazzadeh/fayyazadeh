@@ -157,7 +157,6 @@ Deno.serve(async req => {
   if (!s) return json({ error: "unauthorized" }, 401);
 
   if (action === "users-list") {
-    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
     const permissions = await getModulePermissions(s.admin);
     if (!isSuperAdmin(s.admin) && !permissions.includes("users")) return json({ error: "forbidden" }, 403);
     const { data: users, error } = await db.from("admins")
