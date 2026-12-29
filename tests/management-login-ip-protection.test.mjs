@@ -50,3 +50,7 @@ test("manual unblock resets the IP rolling failure counter to prevent immediate 
 test("manual unblock forwards the selected block id to the Edge Function",()=>{
  assert.match(route,/payload\.blockId\s*=\s*body\.blockId/);
 });
+
+test("Preview selects its isolated IP-protected function while production defaults to the stable function",()=>{
+ assert.match(route,/MANAGEMENT_AUTH_FUNCTION\s*\|\|\s*["']management-auth["']/);
+});
