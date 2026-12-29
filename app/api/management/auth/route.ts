@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_request" }, { status: 400 }); }
   const action = body.action;
-  if (!["login", "bootstrap", "change-password", "logout"].includes(String(action))) return NextResponse.json({ error: "invalid_action" }, { status: 400 });
+  if (!["login", "bootstrap", "change-password", "logout", "users-list", "users-create", "users-reset-password"].includes(String(action))) return NextResponse.json({ error: "invalid_action" }, { status: 400 });
 
   const payload: Record<string, unknown> = { action };
   if (action === "login") {
@@ -52,6 +52,12 @@ export async function POST(request: NextRequest) {
     payload.sessionToken = token;
     if (action === "change-password") {
       payload.currentPassword = body.currentPassword;
+      payload.newPassword = body.newPassword;
+    } else if (action === "users-create") {
+      payload.username = body.username;
+      payload.password = body.password;
+    } else if (action === "users-reset-password") {
+      payload.userId = body.userId;
       payload.newPassword = body.newPassword;
     }
   }
