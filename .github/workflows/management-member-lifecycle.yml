@@ -18,6 +18,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: node --test tests/management-user-lifecycle.test.mjs tests/management-login-ip-protection.test.mjs
+      - run: node --test tests/management-user-lifecycle.test.mjs tests/management-login-ip-protection.test.mjs tests/management-module-permissions.test.mjs
       - run: npm run typecheck
       - run: npm run build
