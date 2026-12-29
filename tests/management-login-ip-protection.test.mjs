@@ -42,3 +42,11 @@ test("login UI explains temporary IP blocking",()=>{
  assert.match(login,/ip_blocked/);
  assert.match(login,/security_service_unavailable/);
 });
+
+test("manual unblock resets the IP rolling failure counter to prevent immediate re-block",()=>{
+ const migration=readFileSync("supabase/migrations/20261230000100_reset_login_attempts_on_manual_unblock.sql","utf8");
+ assert.match(migration,/DELETE FROM login_attempts WHERE ip_hash=v_ip_hash/);
+});
+test("manual unblock forwards the selected block id to the Edge Function",()=>{
+ assert.match(route,/payload\.blockId\s*=\s*body\.blockId/);
+});
