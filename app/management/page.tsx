@@ -134,7 +134,7 @@ export default function ManagementPage() {
             {loading ? <><h2>در حال بررسی وضعیت دسترسی…</h2><p className={styles.loginDescription}>لطفاً منتظر بمانید.</p></> : state.setupRequired ? (
               <>
                 <h2>راه‌اندازی اولیه مدیران</h2>
-                <p className={styles.loginDescription}>برای هر حساب، رمز عبور مستقل تعیین کنید. هر دو حساب دسترسی کامل مدیر ارشد خواهند داشت.</p>
+                <p className={styles.loginDescription}>برای هر حساب یک رمز عبور اولیه موقت و مستقل تعیین کنید. پس از اولین ورود، هر مدیر باید رمز خود را تغییر دهد. هر دو حساب دسترسی کامل مدیر ارشد خواهند داشت.</p>
                 <form className={styles.form} onSubmit={handleBootstrap}>
                   <label htmlFor="hd-password">رمز عبور حساب hd</label>
                   <input id="hd-password" type="password" autoComplete="new-password" value={hdPassword} onChange={e => setHdPassword(e.target.value)} minLength={12} required />
