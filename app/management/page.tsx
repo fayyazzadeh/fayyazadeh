@@ -10,6 +10,7 @@ type AuthState = { authenticated?: boolean; username?: string; mustChangePasswor
 
 const messages: Record<string, string> = {
   invalid_credentials: "نام کاربری یا رمز عبور صحیح نیست.",
+  security_service_unavailable: "سرویس امنیت ورود موقتاً در دسترس نیست. لطفاً کمی بعد تلاش کنید.",
   unauthorized: "نشست ورود معتبر نیست؛ دوباره وارد شوید.",
   password_too_short: "رمز عبور باید حداقل ۱۲ کاراکتر داشته باشد.",
   current_password_incorrect: "رمز عبور فعلی صحیح نیست.",
@@ -63,7 +64,7 @@ export default function ManagementPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        setError(messages[data.error] ?? "عملیات انجام نشد. دوباره تلاش کنید.");
+        setError(data.error === "ip_blocked" ? `این IP به‌دلیل تلاش‌های ناموفق مسدود شده است. ${Math.max(1, Math.ceil((data.retryAfter ?? 60) / 60))} دقیقه دیگر تلاش کنید.` : messages[data.error] ?? "عملیات انجام نشد. دوباره تلاش کنید.");
         return;
       }
       if (action === "bootstrap") {
