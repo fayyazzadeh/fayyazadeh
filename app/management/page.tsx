@@ -126,11 +126,6 @@ export default function ManagementPage() {
             <div className={styles.brandMark} aria-hidden="true"><span className={styles.brandCore}>IT</span><i /><i /><i /><i /></div>
             <h1>مدیریت <span>مرکزی</span></h1>
             <p>دسترسی متمرکز و کنترل‌شده به اطلاعات سازمان‌ها، دارایی‌های فناوری اطلاعات، سرویس‌ها و سامانه مانیتورینگ.</p>
-            <div className={styles.securityPoints}>
-              <div><b>01</b><span>دسترسی فقط برای کاربران مجاز</span></div>
-              <div><b>02</b><span>دسترسی یکسان برای دو مدیر اصلی</span></div>
-              <div><b>03</b><span>ثبت رویدادهای ورود و تغییر رمز</span></div>
-            </div>
           </div>
 
           <div className={styles.loginCard}>
