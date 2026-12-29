@@ -3,13 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 const COOKIE = "__Secure-management_session";
 const SESSION_SECONDS = 8 * 60 * 60;
 
-async function callAuth(payload: Record<string, unknown>) {
+async function callAuth(payload: Record<string, unknown>, extraHeaders: Record<string,string> = {}) {
   const baseUrl = process.env.SUPABASE_URL;
   const apiKey = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!baseUrl || !apiKey) throw new Error("AUTH_SERVICE_NOT_CONFIGURED");
   const response = await fetch(`${baseUrl}/functions/v1/management-auth`, {
     method: "POST",
-    headers: { "content-type": "application/json", apikey: apiKey },
+    headers: { "content-type": "application/json", apikey: apiKey, ...extraHeaders },
     body: JSON.stringify(payload),
     cache: "no-store",
   });
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_request" }, { status: 400 }); }
   const action = body.action;
-  if (!["login", "bootstrap", "change-password", "logout", "users-list", "users-create", "users-reset-password", "users-deactivate", "users-activate", "users-delete"].includes(String(action))) return NextResponse.json({ error: "invalid_action" }, { status: 400 });
+  if (!["login", "bootstrap", "change-password", "logout", "users-list", "users-create", "users-reset-password", "users-deactivate", "users-activate", "users-delete", "security-blocks-list", "security-block-unblock"].includes(String(action))) return NextResponse.json({ error: "invalid_action" }, { status: 400 });
 
   const payload: Record<string, unknown> = { action };
   if (action === "login") {
@@ -65,14 +65,14 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { response, data } = await callAuth(payload);
+    const ipSecret = process.env.MANAGEMENT_IP_SECURITY_SECRET;\n    if ((action === "login" || action === "security-blocks-list" || action === "security-block-unblock") && !ipSecret) return NextResponse.json({error:"security_service_unavailable"},{status:503});\n    const trustedIp = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? null;\n    const { response, data } = await callAuth(payload, ipSecret ? { "x-management-ip-security-secret": ipSecret, ...(action === "login" && trustedIp ? {"x-management-client-ip":trustedIp} : {}) } : {});
     if (action === "login" && response.ok && typeof data.sessionToken === "string") {
       const { sessionToken, ...safeData } = data;
       const result = NextResponse.json(safeData, { status: response.status, headers: { "cache-control": "no-store" } });
       result.cookies.set(COOKIE, sessionToken, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: SESSION_SECONDS });
       return result;
     }
-    const result = NextResponse.json(data, { status: response.status, headers: { "cache-control": "no-store" } });
+    const result = NextResponse.json(data, { status: response.status, headers: { "cache-control": "no-store", ...(response.status===429 && typeof data.retryAfter==="number" ? {"retry-after":String(data.retryAfter)} : {}) } });
     if (action === "logout" && response.ok) {
       result.cookies.set(COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 0 });
     }
