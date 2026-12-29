@@ -218,7 +218,7 @@ export default function OrganizationsClient() {
       const file = { format: "fayyazadeh-encrypted-backup", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: encodeBase64(salt), iv: encodeBase64(iv), ciphertext: encodeBase64(new Uint8Array(encrypted)) };
       const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
       const href = URL.createObjectURL(blob); const link = document.createElement("a");
-      link.href = href; link.download = selected.name.replace(/[^\\w\\u0600-\\u06FF-]+/g, "_") + "_management_backup_" + new Date().toISOString().slice(0, 10) + ".json";
+      link.href = href; link.download = selected.name.replace(/[^\w\u0600-\u06FF-]+/g, "_") + "_management_backup_" + new Date().toISOString().slice(0, 10) + ".json";
       document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(href);
     } catch (e) { setError(e instanceof Error ? e.message : "تهیه فایل پشتیبان انجام نشد"); }
   }
