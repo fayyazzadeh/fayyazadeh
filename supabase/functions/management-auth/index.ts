@@ -169,7 +169,7 @@ Deno.serve(async req => {
     const ids = (users ?? []).map((user: any) => user.id);
     const { data: grants, error: grantsError } = ids.length ? await db.from("admin_module_permissions").select("admin_id,module_key").in("admin_id", ids) : { data: [], error: null };
     if (grantsError) return json({ error: "service_unavailable" }, 503);
-    const usersWithPermissions = (users ?? []).map((user: any) => ({ ...user, module_permissions: (grants ?? []).filter((grant: any) => grant.admin_id === user.id).map((grant: any) => grant.module_key) }));
+    const usersWithPermissions = (users ?? []).map((user: any) => ({ ...user, module_permissions: isSuperAdmin(user) ? [...MODULE_KEYS] : (grants ?? []).filter((grant: any) => grant.admin_id === user.id).map((grant: any) => grant.module_key) }));
     await audit("users_list", true, s.admin.username, s.admin.id, req);
     return json({ users: usersWithPermissions, canManageUsers: isSuperAdmin(s.admin) });
   }
