@@ -673,29 +673,21 @@ export default function Home() {
             </header>
             <div className="resume-rule" />
             <div className="resume-columns">
-              <aside className="resume-sidebar">
-                <section className="resume-block">
-                  <h2>مهارت‌های تخصصی</h2>
-                  {skillGroups.map(([group, skills]) => (
-                    <div className="resume-skill-group" key={group}>
-                      <h3>{group}</h3>
-                      <p>{skills.join(" • ")}</p>
-                    </div>
-                  ))}
-                </section>
-                <section className="resume-block">
-                  <h2>دوره‌ها و آموزش‌ها</h2>
-                  <ul>{courses.map(([code, description]) => <li key={code}><b>{code}</b> — {description}</li>)}</ul>
-                </section>
-                <section className="resume-block">
-                  <h2>فعالیت‌های داوطلبانه</h2>
-                  <ul>{volunteerActivities.map((activity, index) => <li key={index}><b>{activity.title}</b><br />{activity.date}</li>)}</ul>
-                </section>
-              </aside>
               <main className="resume-main">
                 <section className="resume-block resume-summary">
                   <h2>درباره من</h2>
                   <p>متخصص فناوری اطلاعات با بیش از ۱۵ سال تجربه در حوزه‌های شبکه، زیرساخت، پشتیبانی، سخت‌افزار و سیستم‌های سازمانی. دارای تجربه عملی در مدیریت و پشتیبانی شبکه، سرورها، مجازی‌سازی، سیستم‌های سازمانی و زیرساخت‌های IT؛ همراه با تجربه طراحی و مدیریت وب‌سایت.</p>
+                </section>
+                <section className="resume-block">
+                  <h2>مهارت‌های تخصصی</h2>
+                  <div className="resume-skills-grid">
+                    {skillGroups.map(([group, skills]) => (
+                      <div className="resume-skill-group" key={group}>
+                        <h3>{group}</h3>
+                        <p>{skills.join(" • ")}</p>
+                      </div>
+                    ))}
+                  </div>
                 </section>
                 <section className="resume-block">
                   <h2>سوابق کاری</h2>
@@ -710,6 +702,14 @@ export default function Home() {
                       </article>
                     ))}
                   </div>
+                </section>
+                <section className="resume-block">
+                  <h2>دوره‌ها و آموزش‌ها</h2>
+                  <ul className="resume-list">{courses.map(([code, description]) => <li key={code}><b>{code}</b> — {description}</li>)}</ul>
+                </section>
+                <section className="resume-block">
+                  <h2>فعالیت‌های داوطلبانه</h2>
+                  <ul className="resume-list">{volunteerActivities.map((activity, index) => <li key={index}><b>{activity.title}</b> — {activity.date}</li>)}</ul>
                 </section>
               </main>
             </div>
