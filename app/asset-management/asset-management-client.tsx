@@ -91,10 +91,17 @@ function readRemoteTools(value: string): RemoteTools {
   if (value.startsWith("REMOTE:")) {
     try { return { ...empty, ...JSON.parse(value.slice(7)) }; } catch { return empty; }
   }
-  const normalized = value.toLowerCase();
+  const parts = value.split(/[،,;؛\\n]+/).map(part => part.trim()).filter(Boolean);
+  const findTool = (names: string[]) => {
+    const part = parts.find(entry => names.some(name => entry.toLowerCase().includes(name)));
+    return {
+      installed: Boolean(part),
+      code: part?.match(/[:：]\\s*(.+)$/)?.[1]?.trim() ?? "",
+    };
+  };
   return {
-    rustDesk: { installed: normalized.includes("rustdesk") || normalized.includes("درسان دسک"), code: "" },
-    anyDesk: { installed: normalized.includes("anydesk") || normalized.includes("انی دسک") || normalized.includes("انی‌دسک"), code: "" },
+    rustDesk: findTool(["rustdesk", "درسان دسک"]),
+    anyDesk: findTool(["anydesk", "انی دسک", "انی‌دسک"]),
   };
 }
 
@@ -314,7 +321,11 @@ async function readItamXlsx(file: File): Promise<{ assets: Asset[]; printers: Pr
     const item = newAsset();
     for (const [label, key] of Object.entries(systemKeys)) {
       const value = get(row, systemHeaders, label);
-      (item as any)[key] = key === "hasCriticalNotes" ? ["بله","true","1","yes"].includes(String(value).trim().toLowerCase()) : value;
+      (item as any)[key] = key === "hasCriticalNotes"
+        ? ["بله","true","1","yes"].includes(String(value).trim().toLowerCase())
+        : key === "peripherals"
+          ? writeRemoteTools(readRemoteTools(String(value ?? "")))
+          : value;
     }
     item.id = uid("asset");
     item.deviceType = (["PC","Laptop","All In One"].includes(item.deviceType) ? item.deviceType : "PC") as Asset["deviceType"];
