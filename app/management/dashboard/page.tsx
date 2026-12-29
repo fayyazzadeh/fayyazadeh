@@ -94,10 +94,10 @@ export default async function ManagementDashboardPage() {
         <section className={styles.panelSection} aria-labelledby="panels-title">
           <div className={styles.sectionHeading}>
             <div><span className={styles.sectionEyebrow}>MANAGEMENT MODULES</span><h2 id="panels-title">پنل‌های مدیریتی</h2></div>
-            <span className={styles.panelCount}>۰۸ پنل اصلی</span>
+            <span className={styles.panelCount}>{panels.filter(panel => admin.isSuperAdmin || admin.permissions.includes(({organizations:"organizations",users:"users",monitoring:"monitoring",portal:"portal",settings:"settings",excel:"excel",audit:"audit"} as Record<string,string>)[panel.href.split("/").pop() ?? ""])).length.toLocaleString("fa-IR")} پنل قابل دسترس</span>
           </div>
           <div className={styles.grid}>
-            {panels.map((panel) => (
+            {panels.filter(panel => admin.isSuperAdmin || admin.permissions.includes(panel.href.split("/").pop() === "organizations" ? "organizations" : panel.href.split("/").pop() === "users" ? "users" : panel.href.split("/").pop() === "monitoring" ? "monitoring" : panel.href.split("/").pop() === "portal" ? "portal" : panel.href.split("/").pop() === "settings" ? "settings" : panel.href.split("/").pop() === "excel" ? "excel" : "audit")).map((panel) => (
               <Link className={styles.panel} href={panel.href} key={panel.href}>
                 <div className={styles.panelTop}>
                   <span className={styles.panelIcon}>{panel.icon}</span>
