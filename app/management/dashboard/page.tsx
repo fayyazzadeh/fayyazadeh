@@ -104,20 +104,26 @@ export default async function ManagementDashboardPage() {
             <div><span className={styles.sectionEyebrow}>MANAGEMENT MODULES</span><h2 id="panels-title">پنل‌های مدیریتی</h2></div>
             <span className={styles.panelCount}>{visiblePanels.length.toLocaleString("fa-IR")} پنل قابل دسترس</span>
           </div>
-          <div className={styles.grid}>
-            {visiblePanels.map((panel) => (
-              <Link className={styles.panel} href={panel.href} key={panel.href}>
-                <div className={styles.panelTop}>
-                  <span className={styles.panelIcon}>{panel.icon}</span>
-                  <span className={styles.panelNumber}>{panel.number}</span>
-                </div>
-                <span className={styles.panelTag}>{panel.tag}</span>
-                <h3>{panel.title}</h3>
-                <p>{panel.description}</p>
-                <span className={styles.panelAction}>ورود به پنل <b>←</b></span>
-              </Link>
-            ))}
-          </div>
+          {visiblePanels.length === 0 ? (
+            <p style={{ padding: "20px 22px", border: "1px solid rgba(139,234,240,.14)", borderRadius: 12, color: "#9bb4b8", fontSize: ".82rem", lineHeight: 2 }}>
+              در حال حاضر هیچ بخشی برای این حساب فعال نشده است. برای دریافت دسترسی با مدیر سامانه تماس بگیرید.
+            </p>
+          ) : (
+            <div className={styles.grid}>
+              {visiblePanels.map((panel) => (
+                <Link className={styles.panel} href={panel.href} key={panel.href}>
+                  <div className={styles.panelTop}>
+                    <span className={styles.panelIcon}>{panel.icon}</span>
+                    <span className={styles.panelNumber}>{panel.number}</span>
+                  </div>
+                  <span className={styles.panelTag}>{panel.tag}</span>
+                  <h3>{panel.title}</h3>
+                  <p>{panel.description}</p>
+                  <span className={styles.panelAction}>ورود به پنل <b>←</b></span>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
 
         <footer className={styles.footer}>
