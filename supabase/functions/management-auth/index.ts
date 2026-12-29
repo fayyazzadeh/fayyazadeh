@@ -3,6 +3,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } }).schema("management_private");
 const encoder = new TextEncoder();
 const ITERATIONS = 310000;
+const MODULE_KEYS = ["organizations", "users", "monitoring", "portal", "settings", "excel", "audit"] as const;
+type ModuleKey = typeof MODULE_KEYS[number];
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -48,6 +50,12 @@ function isProtectedAccount(admin: any) {
 }
 function isSuperAdmin(admin: any) {
   return isProtectedAccount(admin);
+}
+async function getModulePermissions(admin: any): Promise<string[]> {
+  if (isSuperAdmin(admin)) return [...MODULE_KEYS];
+  const { data, error } = await db.from("admin_module_permissions").select("module_key").eq("admin_id", admin.id);
+  if (error) throw new Error("permissions_unavailable");
+  return (data ?? []).map((row: any) => row.module_key).filter((key: string) => (MODULE_KEYS as readonly string[]).includes(key));
 }
 
 function normalizeIp(value: string | null) {
@@ -107,7 +115,7 @@ Deno.serve(async req => {
   if (action === "session") {
     const s = await getSession(sessionToken);
     return s
-      ? json({ authenticated: true, username: s.admin.username, role: s.admin.role, mustChangePassword: s.admin.must_change_password })
+      ? json({ authenticated: true, username: s.admin.username, role: s.admin.role, mustChangePassword: s.admin.must_change_password, permissions: await getModulePermissions(s.admin) })
       : json({ authenticated: false });
   }
 
@@ -150,29 +158,59 @@ Deno.serve(async req => {
 
   if (action === "users-list") {
     if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
+    const permissions = await getModulePermissions(s.admin);
+    if (!isSuperAdmin(s.admin) && !permissions.includes("users")) return json({ error: "forbidden" }, 403);
     const { data: users, error } = await db.from("admins")
       .select("id,username,role,is_active,must_change_password,created_at")
       .order("created_at", { ascending: true });
     if (error) return json({ error: "service_unavailable" }, 503);
+    const ids = (users ?? []).map((user: any) => user.id);
+    const { data: grants, error: grantsError } = ids.length ? await db.from("admin_module_permissions").select("admin_id,module_key").in("admin_id", ids) : { data: [], error: null };
+    if (grantsError) return json({ error: "service_unavailable" }, 503);
+    const usersWithPermissions = (users ?? []).map((user: any) => ({ ...user, module_permissions: (grants ?? []).filter((grant: any) => grant.admin_id === user.id).map((grant: any) => grant.module_key) }));
     await audit("users_list", true, s.admin.username, s.admin.id, req);
-    return json({ users: users ?? [] });
+    return json({ users: usersWithPermissions, canManageUsers: isSuperAdmin(s.admin) });
   }
 
   if (action === "users-create") {
     if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
     const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
+    const requestedPermissions = Array.isArray(body.modulePermissions) ? body.modulePermissions : [];
+    if (requestedPermissions.some((key: unknown) => typeof key !== "string" || !(MODULE_KEYS as readonly string[]).includes(key))) return json({ error: "invalid_module_permission" }, 400);
+    const modulePermissions = [...new Set(requestedPermissions as string[])];
     if (!(username === "hd" || /^[a-z0-9._-]{3,32}$/.test(username)) || ["hd", "pwmgmt"].includes(username)) return json({ error: "username_invalid" }, 400);
     if (password.length < 12) return json({ error: "password_too_short" }, 400);
     const { data: existing } = await db.from("admins").select("id").ilike("username", username).maybeSingle();
     if (existing) return json({ error: "username_exists" }, 409);
-    const { error } = await db.from("admins").insert({
-      username, password_hash: await hashPassword(password), role: "member",
-      must_change_password: true, is_active: true, failed_attempts: 0,
+    const { data: createdId, error } = await db.rpc("create_member_with_permissions", {
+      p_username: username, p_password_hash: await hashPassword(password), p_module_keys: modulePermissions,
     });
     if (error) return json({ error: error.code === "23505" ? "username_exists" : "service_unavailable" }, error.code === "23505" ? 409 : 503);
-    await audit("user_created", true, username, s.admin.id, req);
+    await audit("user_created", true, username, s.admin.id, req, { target_user_id: createdId, module_permissions: modulePermissions });
     return json({ success: true });
+  }
+
+  if (action === "users-update-permissions") {
+    if (!isSuperAdmin(s.admin)) return json({ error: "forbidden" }, 403);
+    const userId = typeof body.userId === "string" ? body.userId : "";
+    const requested = Array.isArray(body.modulePermissions) ? body.modulePermissions : [];
+    if (!userId) return json({ error: "invalid_request" }, 400);
+    if (requested.some((key: unknown) => typeof key !== "string" || !(MODULE_KEYS as readonly string[]).includes(key))) return json({ error: "invalid_module_permission" }, 400);
+    const modulePermissions = [...new Set(requested as string[])];
+    const { data: target, error: targetError } = await db.from("admins").select("id,username,role").eq("id", userId).maybeSingle();
+    if (targetError) return json({ error: "service_unavailable" }, 503);
+    if (!target) return json({ error: "user_not_found" }, 404);
+    if (isProtectedAccount(target)) return json({ error: "reserved_account" }, 403);
+    const { data: previous, error: previousError } = await db.from("admin_module_permissions").select("module_key").eq("admin_id", userId);
+    if (previousError) return json({ error: "service_unavailable" }, 503);
+    const { data: updated, error } = await db.rpc("set_admin_module_permissions", { p_admin_id: userId, p_module_keys: modulePermissions });
+    if (error || updated !== true) return json({ error: error?.message?.includes("reserved_account") ? "reserved_account" : "service_unavailable" }, 503);
+    await audit("user_permissions_updated", true, s.admin.username, s.admin.id, req, {
+      target_user_id: userId, target_username: target.username,
+      previous_permissions: (previous ?? []).map((row: any) => row.module_key), new_permissions: modulePermissions,
+    });
+    return json({ success: true, modulePermissions });
   }
 
   if (action === "users-reset-password") {
