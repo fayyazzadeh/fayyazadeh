@@ -7,7 +7,7 @@ import styles from "../dashboard/dashboard.module.css";
 export const dynamic = "force-dynamic";
 
 export default async function OrganizationsPage() {
-  const admin = await requireManagementAdmin();
+  const admin = await requireManagementAdmin("organizations");
   return (
     <main className={styles.page} dir="rtl">
       <div className={styles.shell}>
