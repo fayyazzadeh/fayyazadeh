@@ -57,7 +57,7 @@ async function sessionFor(token: string) {
   if (!token) return null;
   const tokenHash = await sha256(token);
   const { data } = await db.from("sessions")
-    .select("id,admin_id,expires_at,revoked_at,admins!inner(id,username,must_change_password,is_active)")
+    .select("id,admin_id,expires_at,revoked_at,admins!inner(id,username,role,must_change_password,is_active)")
     .eq("token_hash", tokenHash).is("revoked_at", null).gt("expires_at", new Date().toISOString()).maybeSingle();
   if (!data || !data.admins || !(data.admins as any).is_active) return null;
   return { sessionId: data.id, admin: data.admins as any };
@@ -83,6 +83,7 @@ Deno.serve(async (req: Request) => {
     const [hdHash, pwHash] = await Promise.all([passwordHash(hdPassword), passwordHash(pwmgmtPassword)]);
     const { data, error } = await db.rpc("bootstrap_admins", { p_token_hash: tokenHash, p_hd_hash: hdHash, p_pwmgmt_hash: pwHash });
     if (error || data !== true) return json({ error: "setup_unavailable" }, 409);
+    await db.from("admins").update({ role: "super_admin" }).in("username", ["hd", "pwmgmt"]);
     await audit("bootstrap_completed", true, "hd", undefined, req);
     await audit("bootstrap_completed", true, "pwmgmt", undefined, req);
     return json({ success: true });
@@ -98,7 +99,7 @@ Deno.serve(async (req: Request) => {
   if (action === "login") {
     const username = typeof body.username === "string" ? body.username : "";
     const password = typeof body.password === "string" ? body.password : "";
-    if (!["hd", "pwmgmt"].includes(username) || !password) {
+    if (!username || !password) {
       await audit("login", false, username || undefined, undefined, req);
       return json({ error: "invalid_credentials" }, 401);
     }
@@ -119,11 +120,58 @@ Deno.serve(async (req: Request) => {
       ...requestMeta(req),
     });
     await audit("login", true, username, admin.id, req);
-    return json({ success: true, sessionToken, username, mustChangePassword: admin.must_change_password });
+    return json({ success: true, sessionToken, username, role: admin.role ?? (["hd", "pwmgmt"].includes(username) ? "super_admin" : "member"), mustChangePassword: admin.must_change_password });
   }
 
   const session = await sessionFor(token);
   if (!session) return json({ error: "unauthorized" }, 401);
+
+  const isSuperAdmin = session.admin.role === "super_admin" || ["hd", "pwmgmt"].includes(session.admin.username);
+
+  if (action === "users-list") {
+    if (!isSuperAdmin) return json({ error: "forbidden" }, 403);
+    const { data: users, error } = await db.from("admins")
+      .select("id,username,role,is_active,must_change_password,created_at")
+      .order("created_at", { ascending: true });
+    if (error) return json({ error: "service_unavailable" }, 503);
+    await audit("users_list", true, session.admin.username, session.admin.id, req);
+    return json({ users: users ?? [] });
+  }
+
+  if (action === "users-create") {
+    if (!isSuperAdmin) return json({ error: "forbidden" }, 403);
+    const username = typeof body.username === "string" ? body.username.trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    if (!/^[A-Za-z0-9._-]{3,32}$/.test(username) || ["hd", "pwmgmt"].includes(username.toLowerCase())) return json({ error: "username_invalid" }, 400);
+    if (password.length < 12) return json({ error: "password_too_short" }, 400);
+    const { data: existing } = await db.from("admins").select("id").ilike("username", username).maybeSingle();
+    if (existing) return json({ error: "username_exists" }, 409);
+    const { error } = await db.from("admins").insert({
+      username, password_hash: await passwordHash(password), role: "member",
+      must_change_password: true, is_active: true, failed_attempts: 0,
+    });
+    if (error) return json({ error: error.code === "23505" ? "username_exists" : "service_unavailable" }, error.code === "23505" ? 409 : 503);
+    await audit("user_created", true, username, session.admin.id, req);
+    return json({ success: true });
+  }
+
+  if (action === "users-reset-password") {
+    if (!isSuperAdmin) return json({ error: "forbidden" }, 403);
+    const userId = typeof body.userId === "string" ? body.userId : "";
+    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+    if (newPassword.length < 12) return json({ error: "password_too_short" }, 400);
+    const { data: target } = await db.from("admins").select("id,username,role").eq("id", userId).maybeSingle();
+    if (!target) return json({ error: "user_not_found" }, 404);
+    if (target.role === "super_admin" || ["hd", "pwmgmt"].includes(target.username)) return json({ error: "reserved_account" }, 403);
+    const { error } = await db.from("admins").update({
+      password_hash: await passwordHash(newPassword), must_change_password: true,
+      failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString(),
+    }).eq("id", userId);
+    if (error) return json({ error: "service_unavailable" }, 503);
+    await db.from("sessions").update({ revoked_at: new Date().toISOString() }).eq("admin_id", userId).is("revoked_at", null);
+    await audit("user_password_reset", true, target.username, session.admin.id, req);
+    return json({ success: true });
+  }
 
   if (action === "change-password") {
     const { currentPassword, newPassword } = body;
