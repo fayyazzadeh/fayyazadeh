@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireManagementAdmin } from "@/lib/management-session";
-import ManagementLogoutButton from "../logout-button";
+import ManagementLogoutButton from "../logout-button";\nimport ManagementAccountMenu from "../account-menu";
 import styles from "../dashboard/dashboard.module.css";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export default async function ManagementSectionPage({ params }: { params: Promis
               <span aria-hidden="true">→</span>
               بازگشت به صفحه اصلی پنل
             </Link>
-            <div className={styles.accountInfo}><span className={styles.onlineDot} /><span><b>{admin.username}</b><small>مدیر ارشد سامانه</small></span></div>
+            <ManagementAccountMenu username={admin.username} />
             <ManagementLogoutButton />
           </div>
         </header>
