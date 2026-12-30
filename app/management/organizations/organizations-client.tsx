@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport OrganizationFileManager from "./organization-file-manager";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import OrganizationFileManager from "./organization-file-manager";
 
 type Row = Record<string, unknown> & { id: string };
 type Field = { key: string; label: string; type?: "text" | "textarea" | "number" | "password" | "checkbox" };
@@ -293,7 +294,7 @@ export default function OrganizationsClient() {
               <RecordEditor title="سیستم‌ها و تجهیزات ITAM" entity="assets" organizationId={selected.id} rows={assets} fields={fieldSets.assets} labelField="hostname" onReload={reload} />
               <RecordEditor title="پرینترها و اسکنرها" entity="printers" organizationId={selected.id} rows={printers} fields={fieldSets.printers} labelField="name" onReload={reload} />
             </div>
-          ) : (
+          ) : tab === "access" ? (
             <div style={{ display: "grid", gap: 14 }}>
               <RecordEditor title="شیت‌های Service Access" entity="sheets" organizationId={selected.id} rows={sheets} fields={fieldSets.sheets} labelField="title" onReload={reload} />
               <section style={cardStyle}>
@@ -310,7 +311,7 @@ export default function OrganizationsClient() {
               {!selectedSheetId && <p style={{ color: "#8da7ab", fontSize: ".76rem" }}>برای افزودن سرویس، ابتدا یک شیت انتخاب کنید.</p>}
               {selectedSheetId && !selectedServiceId && <p style={{ color: "#8da7ab", fontSize: ".76rem" }}>برای مدیریت حساب‌ها، یک سرویس از فهرست بالا انتخاب کنید.</p>}
             </div>
-          )}
+          ) : <OrganizationFileManager organizationId={selected.id} disabled={busy} />}
         </section>
       )}
     </div>
