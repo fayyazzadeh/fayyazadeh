@@ -83,7 +83,9 @@ Deno.serve(async (req) => {
   try {
     const organizationId = typeof body.organizationId === "string" ? body.organizationId : null;
     if (action.startsWith("file-")) {
-      if (!organizationId) return json({ error: "organization_required" }, 400);
+      if (!organizationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(organizationId)) return json({ error: "organization_required" }, 400);
+      const { data: organization, error: organizationError } = await db.from("organizations").select("id").eq("id", organizationId).maybeSingle();
+      if (organizationError || !organization) return json({ error: "organization_not_found" }, 404);
       if (action === "file-list") {
         const { data, error } = await db.from("organization_files").select("id,organization_id,display_name,category,mime_type,size_bytes,created_by,created_at,updated_at").eq("organization_id", organizationId).order("created_at", { ascending: false });
         if (error) return json({ error: "file_list_failed" }, 503);
