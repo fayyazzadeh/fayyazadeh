@@ -268,9 +268,9 @@ export default function OrganizationsClient() {
         for (const row of backup.services) await requestData({ action: "save", entity: "services", organizationId: selected.id, payload: row });
         for (const row of backup.accounts) await requestData({ action: "save", entity: "accounts", organizationId: selected.id, payload: row });
       } else {
-        for (const entity of ["assets", "printers", "sheets"] as const) {
-          for (const row of backup[entity]) await requestData({ action: "save", entity, organizationId: selected.id, payload: row });
-        }
+        for (const row of backup.assets) await requestData({ action: "save", entity: "assets", organizationId: selected.id, payload: row });
+        for (const row of backup.printers) await requestData({ action: "save", entity: "printers", organizationId: selected.id, payload: row });
+        for (const row of backup.sheets) await requestData({ action: "save", entity: "sheets", organizationId: selected.id, payload: row });
         for (const row of backup.services) await requestData({ action: "save", entity: "services", organizationId: selected.id, payload: row });
         for (const row of backup.accounts) await requestData({ action: "save", entity: "accounts", organizationId: selected.id, payload: row });
       }
