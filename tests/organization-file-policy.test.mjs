@@ -24,3 +24,11 @@ test("rejects empty and oversized files", () => {
 test("sanitizes path characters without losing a useful Persian filename", () => {
   assert.equal(sanitizeOrganizationFileName("../گزارش شبکه ۱۴۰۵.xlsx"), "گزارش شبکه ۱۴۰۵.xlsx");
 });
+
+test("rejects a MIME type that does not match the filename extension", () => {
+  assert.equal(validateOrganizationFile({ name: "inventory.xlsx", type: "application/pdf", size: 1024 }).valid, false);
+});
+
+test("sanitizes Windows path separators before storing a filename", () => {
+  assert.equal(sanitizeOrganizationFileName("..\\\\private\\\\backup.json"), "backup.json");
+});
