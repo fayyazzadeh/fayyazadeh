@@ -155,7 +155,7 @@ export default function OrganizationsClient() {
   const restoreInputRef = useRef<HTMLInputElement>(null);
 
   const loadOrganizations = useCallback(async () => {
-    const result = await requestData({ action: "list", entity: "organizations" }); setOrganizations(result.data ?? []);
+    const result = await requestData({ action: "list", entity: "organizations" });\n    const sorted = (result.data ?? []).slice().sort((a: Organization, b: Organization) => Number(a.company_code || 0) - Number(b.company_code || 0));\n    setOrganizations(sorted);
   }, []);
   const loadCompanyData = useCallback(async (organizationId: string) => {
     const [a, p, s, v] = await Promise.all([
@@ -182,7 +182,7 @@ export default function OrganizationsClient() {
   async function createOrganization(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const result = await requestData({ action: "save", entity: "organizations", payload: { name: newName, company_code: newCode } });
+      const normalizedCode = newCode.trim().padStart(4, "0");\n      if (!/^[0-9]{4}$/.test(normalizedCode)) throw new Error("شناسه شرکت باید عددی و حداکثر ۴ رقم باشد.");\n      if (organizations.some((org) => org.company_code === normalizedCode)) throw new Error("این شناسه قبلاً برای شرکت دیگری ثبت شده است.");\n      const result = await requestData({ action: "save", entity: "organizations", payload: { name: newName, company_code: normalizedCode } });
       await loadOrganizations(); setSelected(result.data); setNewName(""); setNewCode("");
     } catch (e) { setError(e instanceof Error ? e.message : "ثبت شرکت انجام نشد"); }
     finally { setBusy(false); }
@@ -257,16 +257,16 @@ export default function OrganizationsClient() {
         <h2 style={{ margin: "0 0 12px", fontSize: "1.1rem" }}>تعریف شرکت / سازمان</h2>
         <form onSubmit={createOrganization} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 10 }}>
           <label style={{ display: "grid", gap: 6, color: "#9cb7bb", fontSize: ".73rem" }}>نام شرکت<input required style={inputStyle} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="مثلاً نوراتک" /></label>
-          <label style={{ display: "grid", gap: 6, color: "#9cb7bb", fontSize: ".73rem" }}>کد / شناسه شرکت<input style={inputStyle} value={newCode} onChange={(e) => setNewCode(e.target.value)} /></label>
+          <label style={{ display: "grid", gap: 6, color: "#9cb7bb", fontSize: ".73rem" }}>شناسه شرکت (۴ رقمی)<input required inputMode="numeric" maxLength={4} pattern="[0-9]{1,4}" style={inputStyle} value={newCode} onChange={(e) => setNewCode(e.target.value.replace(/\\D/g, "").slice(0, 4))} onBlur={() => { if (newCode) setNewCode(newCode.padStart(4, "0")); }} placeholder="مثلاً ۰۰۱۸" /></label>
           <div style={{ display: "flex", alignItems: "end" }}><button disabled={busy} type="submit" style={buttonStyle}>{busy ? "در حال ثبت..." : "افزودن شرکت"}</button></div>
         </form>
       </section>
       {error && <p role="alert" style={{ color: "#ff9f91", margin: 0, fontSize: ".78rem" }}>{error}</p>}
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 12 }}>
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 12 }}>
         {loading ? <p style={{ color: "#91a9ad" }}>در حال دریافت فهرست شرکت‌ها...</p> : organizations.map((org) => (
           <div key={org.id} style={{ ...cardStyle, borderColor: selected?.id === org.id ? "rgba(0,217,232,.55)" : "rgba(139,234,240,.14)" }}>
             <button type="button" onClick={() => { setSelected(org); setSelectedSheetId(""); setSelectedServiceId(""); setTab("itam"); }} style={{ display: "block", width: "100%", border: 0, background: "transparent", color: "#eafbfc", textAlign: "right", cursor: "pointer", font: "inherit" }}>
-              <b style={{ display: "block", fontSize: ".95rem" }}>{org.name}</b><small style={{ color: "#779398" }}>{String(org.company_code ?? "بدون کد")}</small>
+              <b style={{ display: "block", fontSize: ".95rem" }}>{org.name}</b><small style={{ color: "#779398", fontVariantNumeric: "tabular-nums" }}>{String(org.company_code ?? "بدون کد")}</small>
             </button>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
               <small style={{ color: "#729095" }}>{selected?.id === org.id ? "شرکت انتخاب‌شده" : "برای مدیریت انتخاب کنید"}</small>
