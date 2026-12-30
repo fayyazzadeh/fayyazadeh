@@ -25,7 +25,7 @@ type Asset = {
 };
 
 type AssetField = Exclude<keyof Asset, "id" | "hasCriticalNotes" | "criticalNotes">;
-type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notesEnabled:boolean; notes:string };
+type Printer = { id:string; updatedAt:string; registeredAt:string; name:string; model:string; cartridgeModel:string; deviceType:string; connection:string; networkAddress:string; hostComputer:string; sharing:string; printing:string; scanning:string; notesEnabled:boolean; notes:string };
 type PrinterField = Exclude<keyof Printer,"id"|"notesEnabled">;
 type PrintPage = { kind: "systems"; items: Asset[]; pageNumber: number } | { kind: "printers"; items: Printer[]; pageNumber: number };
 
@@ -57,6 +57,7 @@ const printerFields: {key:PrinterField;label:string;placeholder:string}[] = [
  {key:"registeredAt",label:"تاریخ ثبت یا بررسی",placeholder:"۱۴۰۵/۰۹/۱۵"},
  {key:"name",label:"نام دستگاه",placeholder:"مثلاً Printer-01"},
  {key:"model",label:"برند و مدل",placeholder:"HP LaserJet Pro MFP M225dn"},
+ {key:"cartridgeModel",label:"مدل کارتریج",placeholder:"مثلاً HP 85A / CE285A"},
  {key:"deviceType",label:"نوع دستگاه",placeholder:"پرینتر، اسکنر، چندکاره"},
  {key:"connection",label:"نوع اتصال",placeholder:"شبکه، Wi-Fi، USB"},
  {key:"networkAddress",label:"IP یا نام شبکه",placeholder:"برای دستگاه‌های شبکه‌ای"},
@@ -157,7 +158,7 @@ function newAsset(): Asset {
 }
 
 function newPrinter(): Printer {
- return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notesEnabled:false,notes:""};
+ return {id:typeof crypto!=="undefined"&&"randomUUID" in crypto?crypto.randomUUID():`printer-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,updatedAt:todayJalali(),registeredAt:todayJalali(),name:"",model:"",cartridgeModel:"",deviceType:"پرینتر",connection:"USB",networkAddress:"",hostComputer:"",sharing:"غیرفعال",printing:"فعال",scanning:"غیرفعال",notesEnabled:false,notes:""};
 }
 const backupEncoder = new TextEncoder();
 const backupDecoder = new TextDecoder();
@@ -311,7 +312,7 @@ async function readItamXlsx(file: File): Promise<{ assets: Asset[]; printers: Pr
     "دارای نکته حیاتی":"hasCriticalNotes","نکات حیاتی":"criticalNotes"
   };
   const printerKeys: Record<string, keyof Printer> = {
-    "تاریخ بروزرسانی":"updatedAt","تاریخ ثبت یا بررسی":"registeredAt","نام دستگاه":"name","برند و مدل":"model",
+    "تاریخ بروزرسانی":"updatedAt","تاریخ ثبت یا بررسی":"registeredAt","نام دستگاه":"name","برند و مدل":"model","مدل کارتریج":"cartridgeModel",
     "نوع دستگاه":"deviceType","نوع اتصال":"connection","IP یا نام شبکه":"networkAddress","سیستم میزبان":"hostComputer",
     "وضعیت اشتراک‌گذاری":"sharing","قابلیت چاپ":"printing","قابلیت اسکن":"scanning","دارای توضیحات":"notesEnabled","توضیحات":"notes"
   };
