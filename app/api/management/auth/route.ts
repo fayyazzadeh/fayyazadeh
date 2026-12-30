@@ -73,7 +73,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const ipSecret = process.env.MANAGEMENT_IP_SECURITY_SECRET;
-    if ((action === "login" || action === "security-blocks-list" || action === "security-block-unblock") && !ipSecret) return NextResponse.json({error:"security_service_unavailable"},{status:503});
+    const authFunctionName = process.env.MANAGEMENT_AUTH_FUNCTION || "management-auth";
+    // IP-security administration remains unavailable without its secret, and
+    // the Preview login path must always use the protected auth function.
+    if ((action === "security-blocks-list" || action === "security-block-unblock" ||
+         (action === "login" && authFunctionName === "management-auth-preview")) && !ipSecret) {
+      return NextResponse.json({error:"security_service_unavailable"},{status:503});
+    }
     const trustedIp = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ?? null;
     const { response, data } = await callAuth(payload, ipSecret ? { "x-management-ip-security-secret": ipSecret, ...(action === "login" && trustedIp ? {"x-management-client-ip":trustedIp} : {}) } : {});
     if (action === "login" && response.ok && typeof data.sessionToken === "string") {
