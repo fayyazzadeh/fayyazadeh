@@ -34,7 +34,10 @@ async function validateAdmin(sessionToken: string) {
   const response = await fetch(AUTH_FUNCTION_URL, { method: "POST", headers: { "content-type": "application/json", apikey: AUTH_PUBLISHABLE_KEY }, body: JSON.stringify({ action: "session", sessionToken }) });
   if (!response.ok) return null;
   const session = await response.json().catch(() => null);
-  if (!session?.authenticated || session.mustChangePassword || !["hd", "pwmgmt"].includes(session.username)) return null;
+  if (!session?.authenticated || session.mustChangePassword || typeof session.username !== "string") return null;
+  const isSuperAdmin = session.role === "super_admin" || ["hd", "pwmgmt"].includes(session.username.toLowerCase());
+  const canManageOrganizations = Array.isArray(session.permissions) && session.permissions.includes("organizations");
+  if (!isSuperAdmin && !canManageOrganizations) return null;
   return session.username as string;
 }
 async function writeAudit(actor: string, organizationId: string | null, eventType: string, entityType: string, entityId: string | null, changedFields: string[] = []) {
@@ -103,7 +106,8 @@ Deno.serve(async (req) => {
         const { data: objects, error: listError } = await db.storage.from(FILE_BUCKET).list(organizationId, { search: fileId + "-" });
         const stored = objects?.find((item: any) => item.name === fileId + "-" + name);
         const actualSize = Number(stored?.metadata?.size ?? 0);
-        if (listError || !stored || !Number.isFinite(actualSize) || actualSize <= 0 || actualSize > MAX_FILE_BYTES) return json({ error: "uploaded_file_not_found" }, 400);
+        const actualMime = String(stored?.metadata?.mimetype ?? "");
+        if (listError || !stored || !Number.isFinite(actualSize) || actualSize !== sizeBytes || actualSize <= 0 || actualSize > MAX_FILE_BYTES || (actualMime && actualMime !== mimeType)) return json({ error: "uploaded_file_not_found" }, 400);
         const { data, error } = await db.from("organization_files").insert({ id: fileId, organization_id: organizationId, object_path: objectPath, display_name: name, category, mime_type: mimeType, size_bytes: actualSize, created_by: actor }).select("id,organization_id,display_name,category,mime_type,size_bytes,created_by,created_at,updated_at").single();
         if (error || !data) return json({ error: "file_register_failed" }, 400);
         await writeAudit(actor, organizationId, "file_upload", "organization_files", fileId, ["display_name", "category", "mime_type", "size_bytes"]);
@@ -120,7 +124,9 @@ Deno.serve(async (req) => {
       }
       if (action === "file-rename") {
         const displayName = safeFileName(body.displayName);
-        if (!displayName || !displayName.includes(".")) return json({ error: "invalid_file_name" }, 400);
+        const oldExtension = fileRow.display_name.split(".").pop()?.toLowerCase();
+        const newExtension = displayName.split(".").pop()?.toLowerCase();
+        if (!displayName || !displayName.includes(".") || oldExtension !== newExtension) return json({ error: "invalid_file_name" }, 400);
         const { data, error } = await db.from("organization_files").update({ display_name: displayName, updated_at: new Date().toISOString() }).eq("id", fileId).eq("organization_id", organizationId).select("id,organization_id,display_name,category,mime_type,size_bytes,created_by,created_at,updated_at").single();
         if (error || !data) return json({ error: "file_rename_failed" }, 400);
         await writeAudit(actor, organizationId, "file_rename", "organization_files", fileId, ["display_name"]);
