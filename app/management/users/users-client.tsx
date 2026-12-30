@@ -171,7 +171,7 @@ export default function UsersClient() {
               <td><b>{user.username}</b></td>
               <td>{user.role === "super_admin" ? "مدیر کل" : "عضو"}</td>
               <td><span className={user.is_active ? styles.active : styles.inactive}>{user.is_active ? "فعال" : "غیرفعال"}</span>{user.must_change_password && <small className={styles.mustChange}>نیازمند تغییر رمز</small>}</td>
-              <td><div className={styles.permissionSummary}>{user.module_permissions?.length === MODULES.length ? "Full Unit" : user.module_permissions?.length ? user.module_permissions.map(key => MODULES.find(item => item[0] === key)?.[1]).filter(Boolean).join("، ") : "بدون دسترسی"}</div></td>
+              <td><div className={styles.permissionSummary}>{user.module_permissions?.length === MODULES.length ? "Full Unit" : `${user.module_permissions?.length ?? 0} بخش`}</div></td>
               <td><div className={styles.rowActions}>
                 {isProtectedAccount(user) ? <span className={styles.protected}>حساب محافظت‌شده</span> : canManageUsers ? <>
                   <button className={styles.secondary} type="button" onClick={() => { setEditTarget(user); setEditPermissions(user.module_permissions ?? []); setError(""); }}>ویرایش دسترسی</button>
