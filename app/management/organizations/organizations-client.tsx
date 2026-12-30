@@ -38,6 +38,7 @@ const fieldSets = {
 const inputStyle: React.CSSProperties = { width: "100%", minWidth: 0, padding: "10px 12px", borderRadius: 9, border: "1px solid rgba(139,234,240,.18)", background: "#09191e", color: "#eafbfc", font: "inherit", fontSize: ".8rem", outline: "none" };
 const buttonStyle: React.CSSProperties = { border: "1px solid rgba(0,217,232,.28)", borderRadius: 9, background: "rgba(0,217,232,.09)", color: "#a9f3f5", padding: "9px 13px", font: "inherit", fontSize: ".76rem", cursor: "pointer" };
 const cardStyle: React.CSSProperties = { border: "1px solid rgba(139,234,240,.14)", borderRadius: 13, background: "rgba(11,31,37,.88)", padding: 16 };
+const normalizeCompanyCode = (value: string) => value.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/\D/g, "").slice(0, 4);
 
 async function requestData(body: Record<string, unknown>) {
   const response = await fetch("/api/management/data", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
@@ -182,7 +183,7 @@ export default function OrganizationsClient() {
   async function createOrganization(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const normalizedCode = newCode.trim().padStart(4, "0");\n      if (!/^[0-9]{4}$/.test(normalizedCode)) throw new Error("شناسه شرکت باید عددی و حداکثر ۴ رقم باشد.");\n      if (organizations.some((org) => org.company_code === normalizedCode)) throw new Error("این شناسه قبلاً برای شرکت دیگری ثبت شده است.");\n      const result = await requestData({ action: "save", entity: "organizations", payload: { name: newName, company_code: normalizedCode } });
+      const normalizedCode = normalizeCompanyCode(newCode).padStart(4, "0");\n      if (!/^[0-9]{4}$/.test(normalizedCode)) throw new Error("شناسه شرکت باید عددی و حداکثر ۴ رقم باشد.");\n      if (organizations.some((org) => org.company_code === normalizedCode)) throw new Error("این شناسه قبلاً برای شرکت دیگری ثبت شده است.");\n      const result = await requestData({ action: "save", entity: "organizations", payload: { name: newName, company_code: normalizedCode } });
       await loadOrganizations(); setSelected(result.data); setNewName(""); setNewCode("");
     } catch (e) { setError(e instanceof Error ? e.message : "ثبت شرکت انجام نشد"); }
     finally { setBusy(false); }
@@ -257,7 +258,7 @@ export default function OrganizationsClient() {
         <h2 style={{ margin: "0 0 12px", fontSize: "1.1rem" }}>تعریف شرکت / سازمان</h2>
         <form onSubmit={createOrganization} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 10 }}>
           <label style={{ display: "grid", gap: 6, color: "#9cb7bb", fontSize: ".73rem" }}>نام شرکت<input required style={inputStyle} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="مثلاً نوراتک" /></label>
-          <label style={{ display: "grid", gap: 6, color: "#9cb7bb", fontSize: ".73rem" }}>شناسه شرکت (۴ رقمی)<input required inputMode="numeric" maxLength={4} pattern="[0-9]{1,4}" style={inputStyle} value={newCode} onChange={(e) => setNewCode(e.target.value.replace(/\\D/g, "").slice(0, 4))} onBlur={() => { if (newCode) setNewCode(newCode.padStart(4, "0")); }} placeholder="مثلاً ۰۰۱۸" /></label>
+          <label style={{ display: "grid", gap: 6, color: "#9cb7bb", fontSize: ".73rem" }}>شناسه شرکت (۴ رقمی)<input required inputMode="numeric" maxLength={4} pattern="[0-9]{1,4}" style={inputStyle} value={newCode} onChange={(e) => setNewCode(normalizeCompanyCode(e.target.value))} onBlur={() => { if (newCode) setNewCode(newCode.padStart(4, "0")); }} placeholder="مثلاً ۰۰۱۸" /></label>
           <div style={{ display: "flex", alignItems: "end" }}><button disabled={busy} type="submit" style={buttonStyle}>{busy ? "در حال ثبت..." : "افزودن شرکت"}</button></div>
         </form>
       </section>
