@@ -156,8 +156,9 @@ export default function OrganizationFileManager({ organizationId, disabled = fal
   const activeSheet = preview?.kind === "xlsx" ? preview.sheets[preview.active] : null;
   const filteredRows = useMemo(() => {
     if (!activeSheet) return [];
+    const dataRows = activeSheet.rows.slice(1);
     const query = previewSearch.trim().toLocaleLowerCase();
-    return query ? activeSheet.rows.filter((row) => row.some((value) => value.toLocaleLowerCase().includes(query))) : activeSheet.rows;
+    return query ? dataRows.filter((row) => row.some((value) => value.toLocaleLowerCase().includes(query))) : dataRows;
   }, [activeSheet, previewSearch]);
   const maxColumns = activeSheet ? Math.max(0, ...activeSheet.rows.map((row) => row.length - 1)) : 0;
 
@@ -183,7 +184,7 @@ export default function OrganizationFileManager({ organizationId, disabled = fal
   }
   async function downloadFile(file: CompanyFile) {
     setBusyFileId(file.id); setError("");
-    try { const url = await signedDownload(file); if (!url) throw new Error("لینک دانلود دریافت نشد."); window.open(url, "_blank", "noopener,noreferrer"); }
+    try { const url = await signedDownload(file); if (!url) throw new Error("لینک دانلود دریافت نشد."); const link = document.createElement("a"); link.href = url; link.download = file.display_name; link.rel = "noopener"; document.body.appendChild(link); link.click(); link.remove(); }
     catch (e) { setError(e instanceof Error ? e.message : "دانلود فایل انجام نشد."); }
     finally { setBusyFileId(null); }
   }
@@ -283,7 +284,7 @@ export default function OrganizationFileManager({ organizationId, disabled = fal
                 {activeSheet && <div style={{ overflow: "auto", maxHeight: "68vh", border: "1px solid rgba(139,234,240,.12)", borderRadius: 9 }}>
                   <table style={{ borderCollapse: "collapse", minWidth: Math.max(600, maxColumns * 150 + 55), width: "100%", fontSize: ".7rem" }}>
                     <thead><tr>{Array.from({ length: maxColumns + 1 }, (_, index) => <th key={index} style={{ position: "sticky", top: 0, background: "#10272d", color: "#b8d5d8", padding: 9, textAlign: "right" }}>{index === 0 ? "ردیف" : activeSheet.rows[0]?.[index] || "ستون " + index}</th>)}</tr></thead>
-                    <tbody>{filteredRows.slice(1).map((row, index) => <tr key={row[0] + "-" + index}>{Array.from({ length: maxColumns + 1 }, (_, col) => <td key={col} style={{ padding: 9, color: "#d8e8e9", borderTop: "1px solid rgba(139,234,240,.07)", maxWidth: 300, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{col === 0 ? row[0] : row[col] ?? ""}</td>)}</tr>)}</tbody>
+                    <tbody>{filteredRows.map((row, index) => <tr key={row[0] + "-" + index}>{Array.from({ length: maxColumns + 1 }, (_, col) => <td key={col} style={{ padding: 9, color: "#d8e8e9", borderTop: "1px solid rgba(139,234,240,.07)", maxWidth: 300, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{col === 0 ? row[0] : row[col] ?? ""}</td>)}</tr>)}</tbody>
                   </table>
                 </div>}
               </>
