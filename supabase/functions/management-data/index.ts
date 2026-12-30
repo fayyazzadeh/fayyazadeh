@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
       if (action === "file-list") {
         const { data, error } = await db.from("organization_files").select("id,organization_id,display_name,category,mime_type,size_bytes,created_by,created_at,updated_at").eq("organization_id", organizationId).order("created_at", { ascending: false });
         if (error) return json({ error: "file_list_failed" }, 503);
+        await writeAudit(actor, organizationId, "file_list", "organization_files", null, []);
         return json({ data: data ?? [] });
       }
       if (action === "file-create-upload") {
@@ -122,6 +123,7 @@ Deno.serve(async (req) => {
       if (action === "file-download") {
         const { data, error } = await db.storage.from(FILE_BUCKET).createSignedUrl(fileRow.object_path, 60, { download: fileRow.display_name });
         if (error || !data?.signedUrl) return json({ error: "file_download_failed" }, 503);
+        await writeAudit(actor, organizationId, "file_download", "organization_files", fileId, []);
         return json({ data: { signedUrl: data.signedUrl } });
       }
       if (action === "file-rename") {
