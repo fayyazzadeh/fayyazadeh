@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import OrganizationFileManager from "./organization-file-manager";
+import { decodeOrganizationBackup } from "@/lib/organization-backup.mjs";
 
 type Row = Record<string, unknown> & { id: string };
 type Field = { key: string; label: string; type?: "text" | "textarea" | "number" | "password" | "checkbox" };
@@ -65,6 +66,7 @@ function RecordEditor({ title, entity, organizationId, rows, fields, labelField,
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => { setValues({}); setEditingId(null); }, [entity, organizationId, extra?.service_id, extra?.sheet_id]);
   const setField = (key: string, value: unknown) => setValues((current) => ({ ...current, [key]: value }));
@@ -233,25 +235,54 @@ export default function OrganizationsClient() {
 
   async function restoreEncryptedBackup(file: File) {
     if (!selected) return;
-    const passphrase = window.prompt("رمز فایل پشتیبان را وارد کنید:");
-    if (!passphrase) return;
-    setBusy(true); setError("");
+    setError(""); setNotice("");
+    let raw: any;
+    try { raw = JSON.parse(await file.text()); }
+    catch { setError("فایل JSON قابل‌خواندن نیست."); if (restoreInputRef.current) restoreInputRef.current.value = ""; return; }
+    const encrypted = raw?.format === "SECURE-ARCHIVE-V1" || raw?.format === "fayyazadeh-encrypted-backup";
+    let passphrase = "";
+    if (encrypted) {
+      const entered = window.prompt("رمز فایل پشتیبان را وارد کنید:");
+      if (entered === null || !entered) { if (restoreInputRef.current) restoreInputRef.current.value = ""; return; }
+      passphrase = entered;
+    } else if (!window.confirm("این فایل بدون رمزگذاری است و ممکن است شامل نام‌های کاربری و رمزهای عبور خوانا باشد. فقط در صورت اعتماد به فایل ادامه دهید. بازیابی شود؟")) {
+      if (restoreInputRef.current) restoreInputRef.current.value = "";
+      return;
+    }
+    if (!window.confirm("اطلاعات فایل به پروفایل «" + selected.name + "» وارد می‌شود. رکوردهای دارای شناسه یکسان به‌روزرسانی می‌شوند؛ رکوردهای فعلی که در فایل نیستند حذف نخواهند شد. ادامه می‌دهید؟")) {
+      if (restoreInputRef.current) restoreInputRef.current.value = "";
+      return;
+    }
+    setBusy(true);
     try {
-      const envelope = JSON.parse(await file.text());
-      if (envelope.format !== "fayyazadeh-encrypted-backup" || envelope.version !== 1) throw new Error("ساختار فایل پشتیبان معتبر نیست.");
-      const key = await deriveBackupKey(passphrase, decodeBase64(envelope.salt));
-      const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: toArrayBuffer(decodeBase64(envelope.iv)) }, key, toArrayBuffer(decodeBase64(envelope.ciphertext)));
-      const backup = JSON.parse(new TextDecoder().decode(clear));
-      if (backup.format !== "fayyazadeh-management-backup" || backup.organization?.id !== selected.id) throw new Error("این فایل متعلق به شرکت انتخاب‌شده نیست.");
-      for (const entity of ["assets", "printers", "sheets"] as const) {
-        for (const row of backup[entity] ?? []) await requestData({ action: "save", entity, organizationId: selected.id, payload: row });
+      const backup = await decodeOrganizationBackup(raw, passphrase);
+      if (backup.kind === "management" && backup.organization?.id !== selected.id) throw new Error("این فایل پشتیبان متعلق به شرکت انتخاب‌شده نیست.");
+      if (backup.companyName && backup.companyName.trim() !== selected.name.trim()) {
+        if (!window.confirm("نام شرکت داخل فایل («" + backup.companyName + "») با شرکت انتخاب‌شده («" + selected.name + "») یکسان نیست. با وجود این اختلاف، اطلاعات وارد شود؟")) return;
       }
-      for (const row of backup.services ?? []) await requestData({ action: "save", entity: "services", organizationId: selected.id, payload: row });
-      for (const row of backup.accounts ?? []) await requestData({ action: "save", entity: "accounts", organizationId: selected.id, payload: row });
+      if (backup.kind === "itam") {
+        for (const row of backup.assets) await requestData({ action: "save", entity: "assets", organizationId: selected.id, payload: row });
+        for (const row of backup.printers) await requestData({ action: "save", entity: "printers", organizationId: selected.id, payload: row });
+      } else if (backup.kind === "service-access") {
+        for (const row of backup.sheets) await requestData({ action: "save", entity: "sheets", organizationId: selected.id, payload: row });
+        for (const row of backup.services) await requestData({ action: "save", entity: "services", organizationId: selected.id, payload: row });
+        for (const row of backup.accounts) await requestData({ action: "save", entity: "accounts", organizationId: selected.id, payload: row });
+      } else {
+        for (const entity of ["assets", "printers", "sheets"] as const) {
+          for (const row of backup[entity]) await requestData({ action: "save", entity, organizationId: selected.id, payload: row });
+        }
+        for (const row of backup.services) await requestData({ action: "save", entity: "services", organizationId: selected.id, payload: row });
+        for (const row of backup.accounts) await requestData({ action: "save", entity: "accounts", organizationId: selected.id, payload: row });
+      }
       await loadCompanyData(selected.id);
-      if (selectedServiceId) await loadAccounts(selected.id, selectedServiceId);
-    } catch (e) { setError(e instanceof Error ? e.message : "بازیابی فایل انجام نشد؛ رمز یا محتوای فایل را بررسی کنید."); }
-    finally { setBusy(false); if (restoreInputRef.current) restoreInputRef.current.value = ""; }
+      setSelectedSheetId(""); setSelectedServiceId(""); setAccounts([]);
+      setNotice("فایل پشتیبان با موفقیت در پروفایل شرکت بازیابی شد.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "بازیابی فایل انجام نشد؛ رمز یا محتوای فایل را بررسی کنید.");
+    } finally {
+      setBusy(false);
+      if (restoreInputRef.current) restoreInputRef.current.value = "";
+    }
   }
 
   const tabButton = (value: "itam" | "access" | "files", label: string) => (
@@ -269,6 +300,7 @@ export default function OrganizationsClient() {
         </form>
       </section>
       {error && <p role="alert" style={{ color: "#ff9f91", margin: 0, fontSize: ".78rem" }}>{error}</p>}
+      {notice && <p role="status" style={{ color: "#a9d8c5", margin: 0, fontSize: ".78rem" }}>{notice}</p>}
       <section style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 12 }}>
         {loading ? <p style={{ color: "#91a9ad" }}>در حال دریافت فهرست شرکت‌ها...</p> : organizations.map((org) => (
           <div key={org.id} style={{ ...cardStyle, borderColor: selected?.id === org.id ? "rgba(0,217,232,.55)" : "rgba(139,234,240,.14)" }}>
