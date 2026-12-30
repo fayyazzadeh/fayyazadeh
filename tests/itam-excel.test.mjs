@@ -10,7 +10,7 @@ test("creates an XLSX workbook with three sheets, filterable tables, and row num
       { owner: "واحد اداری", hostname: "OFFICE-02" },
     ],
     printers: [
-      { name: "Printer-01", model: "HP", notesEnabled: true, notes: "طبقه اول" },
+      { name: "Printer-01", model: "HP", cartridgeModel: "HP 85A", notesEnabled: true, notes: "طبقه اول" },
       { name: "Printer-02", model: "Canon" },
     ],
     generatedAt: new Date("2026-12-11T10:00:00.000Z"),
@@ -21,7 +21,7 @@ test("creates an XLSX workbook with three sheets, filterable tables, and row num
   const archiveText = new TextDecoder().decode(bytes);
   for (const expected of [
     "سیستم‌ها", "پرینترها", "گزارش کلی", "SystemsTable", "PrintersTable",
-    "autoFilter", "OFFICE-01", "OFFICE-02", "Printer-01", "Printer-02",
+    "autoFilter", "OFFICE-01", "OFFICE-02", "Printer-01", "Printer-02", "مدل کارتریج", "HP 85A",
     "شرکت نمونه", "state=\"frozen\"", "ردیف", "r=\"A2\"", "r=\"A3\"",
   ]) {
     assert.ok(archiveText.includes(expected), "Expected workbook content: " + expected);
