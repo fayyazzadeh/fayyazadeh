@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport OrganizationFileManager from "./organization-file-manager";
 
 type Row = Record<string, unknown> & { id: string };
 type Field = { key: string; label: string; type?: "text" | "textarea" | "number" | "password" | "checkbox" };
@@ -16,7 +16,7 @@ const fieldSets = {
     { key: "has_critical_notes", label: "دارای نکته مهم", type: "checkbox" }, { key: "notes", label: "توضیحات", type: "textarea" },
   ] satisfies Field[],
   printers: [
-    { key: "name", label: "نام پرینتر" }, { key: "model", label: "مدل" }, { key: "device_type", label: "نوع دستگاه" },
+    { key: "name", label: "نام پرینتر" }, { key: "model", label: "مدل" }, { key: "cartridge_model", label: "مدل کارتریج" }, { key: "device_type", label: "نوع دستگاه" },
     { key: "connection", label: "نوع اتصال" }, { key: "network_address", label: "IP / آدرس شبکه" },
     { key: "host_computer", label: "سیستم میزبان" }, { key: "sharing", label: "اشتراک‌گذاری" },
     { key: "printing", label: "وضعیت چاپ" }, { key: "scanning", label: "وضعیت اسکن" },
@@ -140,7 +140,7 @@ function RecordEditor({ title, entity, organizationId, rows, fields, labelField,
 export default function OrganizationsClient() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [selected, setSelected] = useState<Organization | null>(null);
-  const [tab, setTab] = useState<"itam" | "access">("itam");
+  const [tab, setTab] = useState<"itam" | "access" | "files">("itam");
   const [assets, setAssets] = useState<Row[]>([]);
   const [printers, setPrinters] = useState<Row[]>([]);
   const [sheets, setSheets] = useState<Row[]>([]);
@@ -253,7 +253,7 @@ export default function OrganizationsClient() {
     finally { setBusy(false); if (restoreInputRef.current) restoreInputRef.current.value = ""; }
   }
 
-  const tabButton = (value: "itam" | "access", label: string) => (
+  const tabButton = (value: "itam" | "access" | "files", label: string) => (
     <button type="button" onClick={() => setTab(value)} style={{ ...buttonStyle, background: tab === value ? "rgba(0,217,232,.17)" : "rgba(255,255,255,.025)", borderColor: tab === value ? "rgba(0,217,232,.5)" : "rgba(139,234,240,.14)" }}>{label}</button>
   );
 
@@ -286,7 +286,7 @@ export default function OrganizationsClient() {
         <section style={{ display: "grid", gap: 14 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <div><small style={{ color: "#00cbd8" }}>ORGANIZATION WORKSPACE</small><h2 style={{ margin: "4px 0", fontSize: "1.25rem" }}>{selected.name}</h2></div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button type="button" disabled={busy} onClick={exportEncryptedBackup} style={buttonStyle}>خروجی پشتیبان رمزنگاری‌شده</button><button type="button" disabled={busy} onClick={() => restoreInputRef.current?.click()} style={buttonStyle}>بازیابی JSON</button>{tabButton("itam", "ITAM و تجهیزات")}{tabButton("access", "Service Access")}<input ref={restoreInputRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void restoreEncryptedBackup(file); }} /></div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button type="button" disabled={busy} onClick={exportEncryptedBackup} style={buttonStyle}>خروجی پشتیبان رمزنگاری‌شده</button><button type="button" disabled={busy} onClick={() => restoreInputRef.current?.click()} style={buttonStyle}>بازیابی JSON</button>{tabButton("itam", "ITAM و تجهیزات")}{tabButton("access", "Service Access")}{tabButton("files", "مدیریت فایل‌ها")}<input ref={restoreInputRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void restoreEncryptedBackup(file); }} /></div>
           </div>
           {tab === "itam" ? (
             <div style={{ display: "grid", gap: 14 }}>
