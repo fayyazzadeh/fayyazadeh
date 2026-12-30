@@ -52,7 +52,7 @@ const FILE_TYPES: Record<string, string[]> = {
 };
 function safeFileName(value: unknown) {
   const name = String(value ?? "").split(/[\\/]/).pop() ?? "";
-  return name.replace(/[\\u0000-\\u001f\\u007f]/g, "").replace(/[<>:"|?*]/g, "_").trim().slice(0, 160);
+  return name.replace(/[\u0000-\u001f\u007f]/g, "").replace(/[<>:"|?*]/g, "_").trim().slice(0, 160);
 }
 function validFileMeta(name: unknown, mime: unknown, size: unknown, category: unknown) {
   const displayName = safeFileName(name), extension = displayName.split(".").pop()?.toLowerCase() ?? "";
