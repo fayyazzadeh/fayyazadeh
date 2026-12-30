@@ -12,12 +12,12 @@ const migration = readFileSync("supabase/migrations/20261230020000_management_mo
 test("module permissions: schema uses a private table, allowlisted keys and deny-by-default storage", () => {
   assert.match(migration, /admin_module_permissions/);
   assert.match(migration, /organizations.*users.*monitoring.*portal.*settings.*excel.*audit/s);
-  assert.match(migration, /REVOKE ALL ON TABLE management_private\.admin_module_permissions FROM PUBLIC,anon,authenticated/);
+  assert.match(migration, /REVOKE ALL ON TABLE management_private\\.admin_module_permissions FROM PUBLIC,anon,authenticated/);
 });
 
 test("module permissions: super admins receive implicit all-access while members load explicit grants", () => {
   assert.match(edge, /function getModulePermissions/);
-  assert.match(edge, /isSuperAdmin\(admin\)/);
+  assert.match(edge, /isSuperAdmin\\(admin\\)/);
   assert.match(edge, /admin_module_permissions/);
   assert.match(edge, /permissions/);
 });
@@ -31,14 +31,14 @@ test("module permissions: create and update permissions are validated and audite
 });
 
 test("module permissions: server page guard rejects missing module grants", () => {
-  assert.match(session, /requireManagementAdmin\(moduleKey/);
-  assert.match(session, /permissions\.includes\(moduleKey\)/);
+  assert.match(session, /requireManagementAdmin\\(moduleKey/);
+  assert.match(session, /permissions\\.includes\\(moduleKey\\)/);
   assert.match(session, /MANAGEMENT_AUTH_FUNCTION/);
 });
 
 test("module permissions: dashboard only renders modules granted to the signed-in member", () => {
-  assert.match(dashboard, /admin\.permissions/);
-  assert.match(dashboard, /filter\(/);
+  assert.match(dashboard, /admin\\.permissions/);
+  assert.match(dashboard, /filter\\(/);
 });
 
 test("module permissions: member create/edit UI sends selected module grants", () => {
@@ -49,6 +49,12 @@ test("module permissions: member create/edit UI sends selected module grants", (
 });
 
 test("module permissions: data API enforces the organizations grant before forwarding", () => {
-  assert.match(route, /requireManagementAdmin\("organizations"\)/);
+  assert.match(route, /requireManagementAdmin\\("organizations"\\)/);
   assert.match(route, /MANAGEMENT_DATA_FUNCTION/);
+});
+
+test("management data API uses the dedicated data project while auth stays separate", () => {
+  assert.match(route, /process\\.env\\.MANAGEMENT_DATA_SUPABASE_URL/);
+  assert.match(route, /process\\.env\\.MANAGEMENT_DATA_SUPABASE_PUBLISHABLE_KEY/);
+  assert.doesNotMatch(route, /const baseUrl = process\\.env\\.SUPABASE_URL/);
 });
