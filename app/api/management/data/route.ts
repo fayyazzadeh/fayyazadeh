@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
   if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ error: "origin_not_allowed" }, { status: 403 });
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "invalid_request" }, { status: 400 }); }
-  if (!["list", "save", "delete"].includes(String(body.action)) ||
-      !["organizations", "assets", "printers", "sheets", "services", "accounts"].includes(String(body.entity))) {
+  if (!["list", "save", "delete", "file-list", "file-create-upload", "file-finalize-upload", "file-download", "file-rename", "file-delete"].includes(String(body.action)) ||
+      !["organizations", "assets", "printers", "sheets", "services", "accounts", "organization_files"].includes(String(body.entity))) {
     return NextResponse.json({ error: "invalid_action" }, { status: 400 });
   }
   try { return await callData(request, body); }
