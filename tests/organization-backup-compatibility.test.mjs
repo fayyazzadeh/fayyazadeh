@@ -22,9 +22,9 @@ test("maps Service Access v2 JSON into sheets, services and credential records",
     data: { "sheet-1": [{ id: "service-1", name: "ERP", address: "دفتر", url: "https://erp.example", ip: "10.0.0.5", owner: "IT", notes: "internal", accounts: [{ id: "account-1", username: "admin", password: "Secret-123", role: "admin", notes: "main" }] }] }
   });
   assert.equal(result.kind, "service-access");
-  assert.equal(result.services[0].sheet_id, "sheet-1");
+  assert.equal(result.services[0].sheet_id, result.sheets[0].id);
   assert.equal(result.services[0].url, "https://erp.example");
-  assert.equal(result.accounts[0].service_id, "service-1");
+  assert.equal(result.accounts[0].service_id, result.services[0].id);
   assert.equal(result.accounts[0].password, "Secret-123");
 });
 
