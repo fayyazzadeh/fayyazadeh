@@ -18,7 +18,8 @@ CREATE INDEX IF NOT EXISTS organization_files_org_created_idx
   ON management_data.organization_files (organization_id, created_at DESC);
 
 ALTER TABLE management_data.organization_files ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE management_data.organization_files FROM PUBLIC, anon, authenticated;\nGRANT ALL ON TABLE management_data.organization_files TO service_role;
+REVOKE ALL ON TABLE management_data.organization_files FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE management_data.organization_files TO service_role;
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
