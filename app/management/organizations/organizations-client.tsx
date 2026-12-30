@@ -156,7 +156,9 @@ export default function OrganizationsClient() {
   const restoreInputRef = useRef<HTMLInputElement>(null);
 
   const loadOrganizations = useCallback(async () => {
-    const result = await requestData({ action: "list", entity: "organizations" });\n    const sorted = (result.data ?? []).slice().sort((a: Organization, b: Organization) => Number(a.company_code || 0) - Number(b.company_code || 0));\n    setOrganizations(sorted);
+    const result = await requestData({ action: "list", entity: "organizations" });
+    const sorted = (result.data ?? []).slice().sort((a: Organization, b: Organization) => Number(a.company_code || 0) - Number(b.company_code || 0));
+    setOrganizations(sorted);
   }, []);
   const loadCompanyData = useCallback(async (organizationId: string) => {
     const [a, p, s, v] = await Promise.all([
@@ -183,7 +185,10 @@ export default function OrganizationsClient() {
   async function createOrganization(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const normalizedCode = normalizeCompanyCode(newCode).padStart(4, "0");\n      if (!/^[0-9]{4}$/.test(normalizedCode)) throw new Error("شناسه شرکت باید عددی و حداکثر ۴ رقم باشد.");\n      if (organizations.some((org) => org.company_code === normalizedCode)) throw new Error("این شناسه قبلاً برای شرکت دیگری ثبت شده است.");\n      const result = await requestData({ action: "save", entity: "organizations", payload: { name: newName, company_code: normalizedCode } });
+      const normalizedCode = normalizeCompanyCode(newCode).padStart(4, "0");
+      if (!/^[0-9]{4}$/.test(normalizedCode)) throw new Error("شناسه شرکت باید عددی و حداکثر ۴ رقم باشد.");
+      if (organizations.some((org) => org.company_code === normalizedCode)) throw new Error("این شناسه قبلاً برای شرکت دیگری ثبت شده است.");
+      const result = await requestData({ action: "save", entity: "organizations", payload: { name: newName, company_code: normalizedCode } });
       await loadOrganizations(); setSelected(result.data); setNewName(""); setNewCode("");
     } catch (e) { setError(e instanceof Error ? e.message : "ثبت شرکت انجام نشد"); }
     finally { setBusy(false); }
