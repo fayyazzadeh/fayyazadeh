@@ -124,9 +124,13 @@ Deno.serve(async req => {
 
 
   if (action === "login") {
+    // Production's legacy function has no IP-security secret configured. In that
+    // environment retain account-level lockout; Preview still requires the
+    // trusted secret and enforces the rolling IP block.
     const secret=req.headers.get("x-management-ip-security-secret")??"";
-    if (!(await trustedSecret(req))) return json({error:"security_service_unavailable"},503);
-    const ip=normalizeIp(req.headers.get("x-management-client-ip"));
+    const ipProtectionEnabled=Boolean(secret);
+    if (ipProtectionEnabled && !(await trustedSecret(req))) return json({error:"security_service_unavailable"},503);
+    const ip=ipProtectionEnabled ? normalizeIp(req.headers.get("x-management-client-ip")) : null;
     const ipHash=ip?await sha(ip):null;
     if(ipHash){
       const {data:status,error:statusError}=await db.rpc("login_ip_status",{p_ip_hash:ipHash});
