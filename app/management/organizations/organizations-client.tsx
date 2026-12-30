@@ -66,7 +66,6 @@ function RecordEditor({ title, entity, organizationId, rows, fields, labelField,
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   useEffect(() => { setValues({}); setEditingId(null); }, [entity, organizationId, extra?.service_id, extra?.sheet_id]);
   const setField = (key: string, value: unknown) => setValues((current) => ({ ...current, [key]: value }));
@@ -156,6 +155,7 @@ export default function OrganizationsClient() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const restoreInputRef = useRef<HTMLInputElement>(null);
 
   const loadOrganizations = useCallback(async () => {
