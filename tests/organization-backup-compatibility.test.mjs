@@ -53,3 +53,11 @@ test("rejects an encrypted backup opened with the wrong password", async () => {
   const envelope = { format: "SECURE-ARCHIVE-V1", version: 1, algorithm: "AES-256-GCM", kdf: "PBKDF2-SHA256", iterations: 310000, salt: "AAAAAAAAAAAAAAAAAAAAAA==", iv: "AAAAAAAAAAAAAAAA", ciphertext: "AAAAAAAAAAAAAAAAAAAAAA==" };
   await assert.rejects(() => decodeOrganizationBackup(envelope, "wrong-password"));
 });
+
+test("supports the legacy root-array ITAM backup format", () => {
+  const result = normalizeOrganizationBackup([{ hostname: "OLD-PC", owner: "IT", deviceType: "PC" }]);
+  assert.equal(result.kind, "itam");
+  assert.equal(result.assets.length, 1);
+  assert.equal(result.assets[0].hostname, "OLD-PC");
+  assert.deepEqual(result.printers, []);
+});
