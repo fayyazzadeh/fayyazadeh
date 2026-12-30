@@ -77,6 +77,62 @@ Deno.serve(async (req) => {
   if (!table || !["list", "save", "delete", "file-list", "file-create-upload", "file-finalize-upload", "file-download", "file-rename", "file-delete"].includes(action)) return json({ error: "invalid_action" }, 400);
   try {
     const organizationId = typeof body.organizationId === "string" ? body.organizationId : null;
+    if (action.startsWith("file-")) {
+      if (!organizationId) return json({ error: "organization_required" }, 400);
+      if (action === "file-list") {
+        const { data, error } = await db.from("organization_files").select("id,organization_id,display_name,category,mime_type,size_bytes,created_by,created_at,updated_at").eq("organization_id", organizationId).order("created_at", { ascending: false });
+        if (error) return json({ error: "file_list_failed" }, 503);
+        return json({ data: data ?? [] });
+      }
+      if (action === "file-create-upload") {
+        const name = safeFileName(body.fileName), mimeType = String(body.mimeType ?? "application/octet-stream"), sizeBytes = Number(body.sizeBytes), category = String(body.category ?? "other");
+        if (!validFileMeta(name, mimeType, sizeBytes, category)) return json({ error: "invalid_file" }, 400);
+        const fileId = crypto.randomUUID(), objectPath = organizationId + "/" + fileId + "-" + name;
+        const { data, error } = await db.storage.from(FILE_BUCKET).createSignedUploadUrl(objectPath);
+        if (error || !data?.token) return json({ error: "upload_url_failed" }, 503);
+        const baseUrl = Deno.env.get("SUPABASE_URL")!;
+        const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+        return json({ data: { fileId, objectPath, token: data.token, uploadUrl: baseUrl + "/storage/v1/object/upload/sign/" + FILE_BUCKET + "/" + encodedPath + "?token=" + encodeURIComponent(data.token) } });
+      }
+      if (action === "file-finalize-upload") {
+        const fileId = String(body.fileId ?? ""), objectPath = String(body.objectPath ?? ""), name = safeFileName(body.fileName);
+        const mimeType = String(body.mimeType ?? "application/octet-stream"), sizeBytes = Number(body.sizeBytes), category = String(body.category ?? "other");
+        if (!/^[0-9a-f-]{36}$/i.test(fileId) || objectPath !== organizationId + "/" + fileId + "-" + name || !validFileMeta(name, mimeType, sizeBytes, category)) return json({ error: "invalid_file" }, 400);
+        const { data: objects, error: listError } = await db.storage.from(FILE_BUCKET).list(organizationId, { search: fileId + "-" });
+        const stored = objects?.find((item: any) => item.name === fileId + "-" + name);
+        const actualSize = Number(stored?.metadata?.size ?? 0);
+        if (listError || !stored || !Number.isFinite(actualSize) || actualSize <= 0 || actualSize > MAX_FILE_BYTES) return json({ error: "uploaded_file_not_found" }, 400);
+        const { data, error } = await db.from("organization_files").insert({ id: fileId, organization_id: organizationId, object_path: objectPath, display_name: name, category, mime_type: mimeType, size_bytes: actualSize, created_by: actor }).select("id,organization_id,display_name,category,mime_type,size_bytes,created_by,created_at,updated_at").single();
+        if (error || !data) return json({ error: "file_register_failed" }, 400);
+        await writeAudit(actor, organizationId, "file_upload", "organization_files", fileId, ["display_name", "category", "mime_type", "size_bytes"]);
+        return json({ data });
+      }
+      const fileId = String(body.id ?? "");
+      if (!fileId) return json({ error: "file_id_required" }, 400);
+      const { data: fileRow, error: fileError } = await db.from("organization_files").select("*").eq("id", fileId).eq("organization_id", organizationId).maybeSingle();
+      if (fileError || !fileRow) return json({ error: "not_found" }, 404);
+      if (action === "file-download") {
+        const { data, error } = await db.storage.from(FILE_BUCKET).createSignedUrl(fileRow.object_path, 60, { download: fileRow.display_name });
+        if (error || !data?.signedUrl) return json({ error: "file_download_failed" }, 503);
+        return json({ data: { signedUrl: data.signedUrl } });
+      }
+      if (action === "file-rename") {
+        const displayName = safeFileName(body.displayName);
+        if (!displayName || !displayName.includes(".")) return json({ error: "invalid_file_name" }, 400);
+        const { data, error } = await db.from("organization_files").update({ display_name: displayName, updated_at: new Date().toISOString() }).eq("id", fileId).eq("organization_id", organizationId).select("id,organization_id,display_name,category,mime_type,size_bytes,created_by,created_at,updated_at").single();
+        if (error || !data) return json({ error: "file_rename_failed" }, 400);
+        await writeAudit(actor, organizationId, "file_rename", "organization_files", fileId, ["display_name"]);
+        return json({ data });
+      }
+      if (action === "file-delete") {
+        const { error: storageError } = await db.storage.from(FILE_BUCKET).remove([fileRow.object_path]);
+        if (storageError) return json({ error: "file_storage_delete_failed" }, 503);
+        const { error } = await db.from("organization_files").delete().eq("id", fileId).eq("organization_id", organizationId);
+        if (error) return json({ error: "file_delete_failed" }, 503);
+        await writeAudit(actor, organizationId, "file_delete", "organization_files", fileId);
+        return json({ success: true });
+      }
+    }
     if (action === "list") {
       let query: any = db.from(table).select("*");
       if (entity === "organizations") query = query.order("name", { ascending: true });
