@@ -18,6 +18,8 @@
 @media(max-width:850px){.workspace{grid-template-columns:1fr}.sidebar{order:2}.editor{order:1}.assetRow{max-width:none}}
 @media(max-width:600px){.app{padding:22px 13px 36px}.formGrid{grid-template-columns:1fr}.full{grid-column:auto}.counter{width:100%;margin:4px 0 0}.footer{gap:8px;flex-direction:column}}
 @media print{
+ /* Override the global resume-print visibility reset for ITAM only. */
+ .app,.app *{visibility:visible!important}
  @page{size:A4 landscape;margin:8mm}
  html,body{width:100%;height:auto;background:#fff!important}
  body{print-color-adjust:exact;-webkit-print-color-adjust:exact}
