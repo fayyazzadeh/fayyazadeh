@@ -51,7 +51,7 @@ const FILE_TYPES: Record<string, string[]> = {
   ppt: ["application/vnd.ms-powerpoint", "application/octet-stream"], txt: ["text/plain"], png: ["image/png"], jpg: ["image/jpeg"], jpeg: ["image/jpeg"],
 };
 function safeFileName(value: unknown) {
-  const name = String(value ?? "").replace(/\\\\/g, "/").split("/").pop() ?? "";
+  const name = String(value ?? "").split(/[\\/]/).pop() ?? "";
   return name.replace(/[\\u0000-\\u001f\\u007f]/g, "").replace(/[<>:"|?*]/g, "_").trim().slice(0, 160);
 }
 function validFileMeta(name: unknown, mime: unknown, size: unknown, category: unknown) {
@@ -74,7 +74,9 @@ Deno.serve(async (req) => {
   const actor = await validateAdmin(typeof body.sessionToken === "string" ? body.sessionToken : "");
   if (!actor) return json({ error: "unauthorized" }, 401);
   const entity = String(body.entity ?? ""), action = String(body.action ?? ""), table = tableMap[entity];
-  if (!table || !["list", "save", "delete", "file-list", "file-create-upload", "file-finalize-upload", "file-download", "file-rename", "file-delete"].includes(action)) return json({ error: "invalid_action" }, 400);
+  const fileActions = ["file-list", "file-create-upload", "file-finalize-upload", "file-download", "file-rename", "file-delete"];
+  const validAction = fileActions.includes(action) ? entity === "organization_files" : ["list", "save", "delete"].includes(action) && Boolean(table) && entity !== "organization_files";
+  if (!validAction) return json({ error: "invalid_action" }, 400);
   try {
     const organizationId = typeof body.organizationId === "string" ? body.organizationId : null;
     if (action.startsWith("file-")) {
