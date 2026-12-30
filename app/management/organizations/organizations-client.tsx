@@ -186,7 +186,7 @@ export default function OrganizationsClient() {
     event.preventDefault(); setBusy(true); setError("");
     try {
       const normalizedCode = normalizeCompanyCode(newCode).padStart(4, "0");
-      if (!/^[0-9]{4}$/.test(normalizedCode)) throw new Error("شناسه شرکت باید عددی و حداکثر ۴ رقم باشد.");
+      if (!/^[0-9]{4}$/.test(normalizedCode) || normalizedCode === "0000") throw new Error("شناسه شرکت باید عددی بین ۰۰۰۱ تا ۹۹۹۹ باشد.");
       if (organizations.some((org) => org.company_code === normalizedCode)) throw new Error("این شناسه قبلاً برای شرکت دیگری ثبت شده است.");
       const result = await requestData({ action: "save", entity: "organizations", payload: { name: newName, company_code: normalizedCode } });
       await loadOrganizations(); setSelected(result.data); setNewName(""); setNewCode("");
