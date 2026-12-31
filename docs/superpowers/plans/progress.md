@@ -1,0 +1,6 @@
+Plan: `docs/superpowers/plans/2026-12-30-organization-file-manager.md`
+
+Task 1: complete. The private company file bucket, metadata table, server-side file operations, company ownership checks, permission checks, and audit events are implemented. The migration was applied to data project `ztytinfdedywddsdbyit` and verified: table exists, RLS enabled, bucket exists and is private, and only postgres/service_role have table grants.
+Task 2: complete in the feature branch. Organization profile file manager supports upload, download, preview, rename, delete, and category filtering. Preview masks password-like fields.
+Task 3: complete. Supports encrypted management backups, encrypted SECURE-ARCHIVE-V1, plain ITAM v3 / Service Access v2, and legacy ITAM root-array backups. Import is a non-destructive upsert/merge.
+Task 4: app typecheck/build previously passed in GitHub Actions; focused tests 12/12 passed; full suite 59/62 with three unrelated legacy failures. Edge Function `management-data` deployed successfully to the data project as version 6 with `verify_jwt=false` (it validates the management session itself). Preview deployment is blocked by Vercel's daily API deployment quota (HTTP 402; retry in 24 hours). No frontend Production deployment or merge has been performed.
