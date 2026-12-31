@@ -139,6 +139,18 @@
 .hostComputerOptions>button span{color:#91a9ad;font-size:.74rem}
 .hostComputerEmpty{margin:0;padding:12px 9px;color:#91a9ad;font-size:.78rem;line-height:1.8}
 
+/* Embedded ITAM uses its host panel width instead of viewport-based page gutters. */
+.appEmbedded{box-sizing:border-box;width:100%;max-width:none;min-width:0;min-height:0;padding:0;background:transparent}
+.appEmbedded .toolbar,.appEmbedded .workspace,.appEmbedded .security,.appEmbedded .backupPreview{width:100%;max-width:none;box-sizing:border-box;margin-left:0;margin-right:0}
+.appEmbedded .toolbar{justify-content:flex-start;align-items:center;margin-top:0;margin-bottom:16px}
+.appEmbedded .workspace{grid-template-columns:minmax(260px, min(32%, 360px)) minmax(0,1fr);gap:16px;align-items:start}
+.appEmbedded .sidebar,.appEmbedded .editor{min-width:0;box-sizing:border-box}
+.appEmbedded .editor{width:100%}
+.embeddedEditorActions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.embeddedEditorActions button{white-space:nowrap}
+@media(max-width:850px){.appEmbedded .workspace{grid-template-columns:minmax(0,1fr)}.appEmbedded .sidebar{position:static;max-height:340px;order:1}.appEmbedded .editor{order:2}}
+@media(max-width:600px){.appEmbedded .toolbar{align-items:stretch}.appEmbedded .toolbar button{flex:1 1 auto}.embeddedEditorActions{justify-content:flex-start}}
+
 .backupPreview{max-width:1240px;margin:0 auto 15px;padding:18px 20px;border:1px solid rgba(0,217,232,.35);border-radius:14px;background:rgba(0,217,232,.07);color:#eafbfc}
 .backupPreview h2{margin:5px 0;font-size:1.05rem}
 .backupPreview p{margin:8px 0;color:#b9ced0;font-size:.84rem;line-height:1.8}
