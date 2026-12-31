@@ -598,8 +598,7 @@ export default function AssetManagementClient({ embedded = false, initialData, o
         <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#92400e", marginBottom: "6px" }}>⚠️ نکته مهم درباره امنیت و نگهداری اطلاعات</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>اطلاعات فرم فقط تا زمان باز بودن این صفحه در حافظه موقت نگهداری می‌شود و در حافظه دائمی مرورگر ذخیره یا به سرور ارسال نمی‌شود.</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>با خروج از صفحه یا یک ساعت عدم فعالیت، اطلاعات فرم پاک می‌شود.</div>
-        <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، خروجی پشتیبان JSON یا Excel بگیرید. هنگام تهیه فایل JSON می‌توانید بین نسخه رمزگذاری‌شده و بدون رمزگذاری انتخاب کنید.</div>
-        <div style={{ marginTop: "8px", fontWeight: 700, color: "#92400e" }}>هشدار امنیتی: فایل JSON بدون رمزگذاری برای هر کسی که به فایل دسترسی داشته باشد قابل خواندن است؛ بنابراین نام‌های کاربری و رمزهای عبور داخل آن محافظت نمی‌شوند. اگر اطلاعات حساس دارید، نسخه رمزگذاری‌شده را انتخاب کنید و رمز اصلی را جدا از فایل نگهداری کنید. فایل Excel نیز شامل اطلاعات به‌صورت خوانا خواهد بود.</div>
+        <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، خروجی Excel بگیرید. فایل Excel شامل اطلاعات به‌صورت خوانا خواهد بود؛ آن را فقط در محل امن ذخیره و منتقل کنید.</div>
       </div>}
 
       {!embedded && <section className={styles.companyPanel} aria-label="مشخصات شرکت">
@@ -839,22 +838,6 @@ export default function AssetManagementClient({ embedded = false, initialData, o
           )}
         </section>
       </div>
-
-      <section className={styles.security} aria-label="خروجی و پشتیبان‌گیری">
-        <h2>پشتیبان‌گیری و بازیابی JSON</h2>
-        <p>{embedded ? "فایل JSON را می‌توانی مستقیماً در همین فرم بازیابی کنی. تغییرات بازیابی‌شده ابتدا در فرم اعمال می‌شوند؛ برای ثبت دائمی آن‌ها در پروفایل شرکت، دکمه ذخیره تغییرات بالای فرم را بزن." : "در زمان خروجی می‌توانی فایل رمزگذاری‌شده یا بدون رمزگذاری بسازی. نسخه رمزگذاری‌شده با AES-256-GCM محافظت می‌شود. بازیابی فایل‌های رمزگذاری‌شده و بدون رمزگذاری پشتیبانی می‌شود."}</p>
-        <div className={styles.fields}>
-          <label><span>رمز اصلی فایل (برای خروجی رمزگذاری‌شده، حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={backupPassword} onChange={event => setBackupPassword(event.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد" /></label>
-          <label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={backupPasswordConfirm} onChange={event => setBackupPasswordConfirm(event.target.value)} placeholder="تکرار رمز" /></label>
-        </div>
-        <button type="button" disabled={!assets.length && !printers.length} onClick={() => downloadJson(assets, printers, companyName, backupPassword, backupPasswordConfirm)}>ساخت پشتیبان JSON</button>
-        <div className={styles.import}>
-          <label><span>رمز اصلی (فقط برای فایل رمزگذاری‌شده)</span><input type="password" autoComplete="current-password" value={importPassword} onChange={event => setImportPassword(event.target.value)} placeholder="رمز فایل پشتیبان" /></label>
-          <label className={styles.file}>انتخاب فایل پشتیبان JSON<input type="file" id="itam-backup-file" accept=".json,application/json" onChange={event => setImportFile(event.target.files?.[0] || null)} /></label>
-          <span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span>
-          <button type="button" disabled={!importFile} onClick={() => { const input = document.getElementById("itam-backup-file") as HTMLInputElement | null; if (!input) return; importBackup({ target: input } as unknown as ChangeEvent<HTMLInputElement>, importPassword); }}>بازیابی اطلاعات از فایل</button>
-        </div>
-      </section>
 
       <footer className={styles.footer}>
         <span>Asset Management · fayyazzadeh.ir</span>
