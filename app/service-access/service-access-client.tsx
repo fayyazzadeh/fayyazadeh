@@ -189,11 +189,14 @@ async function decryptBackup(file: File, password: string): Promise<{ sheets: Sh
   }
   throw new Error("نسخه ساختار پشتیبان پشتیبانی نمی‌شود.");
 }
-export default function ServiceAccessClient() {
-  const [sheets, setSheets] = useState<Sheet[]>(() => [initialSheet()]);
-  const [activeSheetId, setActiveSheetId] = useState(() => sheets[0]?.id ?? "");
-  const [records, setRecords] = useState<Record<string, RecordItem[]>>({});
-  const [companyName, setCompanyName] = useState("");
+export type ServiceAccessInitialData = { sheets: Sheet[]; data: Record<string, RecordItem[]>; companyName?: string };
+type ServiceAccessClientProps = { embedded?: boolean; initialData?: ServiceAccessInitialData; onDataChange?: (data: ServiceAccessInitialData) => void };
+
+export default function ServiceAccessClient({ embedded = false, initialData, onDataChange }: ServiceAccessClientProps = {}) {
+  const [sheets, setSheets] = useState<Sheet[]>(() => initialData?.sheets?.length ? initialData.sheets : [initialSheet()]);
+  const [activeSheetId, setActiveSheetId] = useState(() => initialData?.sheets?.[0]?.id ?? "");
+  const [records, setRecords] = useState<Record<string, RecordItem[]>>(() => initialData?.data ?? {});
+  const [companyName, setCompanyName] = useState(() => initialData?.companyName ?? "");
   const [activeId, setActiveId] = useState("");
   const [draggedServiceId, setDraggedServiceId] = useState<string | null>(null);
   const [serviceSearch, setServiceSearch] = useState("");
@@ -206,6 +209,21 @@ export default function ServiceAccessClient() {
   const [busy, setBusy] = useState(false);
   const [printScope, setPrintScope] = useState<"current" | "all" | null>(null);
   useEffect(() => {
+    if (initialData) {
+      setSheets(initialData.sheets?.length ? initialData.sheets : [initialSheet()]);
+      setRecords(initialData.data ?? {});
+      setCompanyName(initialData.companyName ?? "");
+      setActiveSheetId(initialData.sheets?.[0]?.id ?? "");
+      setActiveId("");
+    }
+  }, [initialData]);
+
+  useEffect(() => {
+    onDataChange?.({ sheets, data: records, companyName });
+  }, [sheets, records, companyName, onDataChange]);
+
+  useEffect(() => {
+    if (embedded) return;
     const confirmExit = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", confirmExit);
     let idleTimer: number;
@@ -338,17 +356,19 @@ export default function ServiceAccessClient() {
   const totalPrintPages = detailPrintPages;
   return <main className={styles.page} dir="rtl">
     <div className={styles.shell}>
-      <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از مدیریت سرویس‌ها، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیر. خارج می‌شوی؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
-      <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>شیت‌های دلخواه بساز، نام‌گذاری کن و برای هر سرویس چند حساب کاربری مستقل ثبت کن.</p></header>
-      <div className={styles.notice} style={{ textAlign: "center", padding: "16px 20px", border: "2px solid #d97706", borderRadius: "12px", background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)", boxShadow: "0 4px 14px rgba(180, 83, 9, 0.10)", lineHeight: 1.9 }}>
+      {!embedded && <>
+        <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از مدیریت سرویس‌ها، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیر. خارج می‌شوی؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
+        <header className={styles.header}><span className={styles.eyebrow}>ITAM / SERVICE & ACCESS REGISTER</span><h1>مدیریت سرویس‌ها و دسترسی‌ها</h1><p>شیت‌های دلخواه بساز، نام‌گذاری کن و برای هر سرویس چند حساب کاربری مستقل ثبت کن.</p></header>
+      </>}
+      {!embedded && <div className={styles.notice} style={{ textAlign: "center", padding: "16px 20px", border: "2px solid #d97706", borderRadius: "12px", background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)", boxShadow: "0 4px 14px rgba(180, 83, 9, 0.10)", lineHeight: 1.9 }}>
         <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#92400e", marginBottom: "6px" }}>⚠️ نکته مهم درباره امنیت و نگهداری اطلاعات</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>اطلاعات فرم فقط تا زمان باز بودن این صفحه در حافظه موقت نگهداری می‌شود و در حافظه دائمی مرورگر ذخیره یا به سرور ارسال نمی‌شود.</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>با خروج از صفحه یا یک ساعت عدم فعالیت، اطلاعات فرم پاک می‌شود.</div>
         <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، خروجی پشتیبان JSON یا Excel بگیرید. هنگام تهیه فایل JSON می‌توانید بین نسخه رمزگذاری‌شده و بدون رمزگذاری انتخاب کنید.</div>
         <div style={{ marginTop: "8px", fontWeight: 700, color: "#92400e" }}>هشدار امنیتی: فایل JSON بدون رمزگذاری برای هر کسی که به فایل دسترسی داشته باشد قابل خواندن است؛ بنابراین نام‌های کاربری و رمزهای عبور داخل آن محافظت نمی‌شوند. اگر اطلاعات حساس دارید، نسخه رمزگذاری‌شده را انتخاب کنید و رمز اصلی را جدا از فایل نگهداری کنید. فایل Excel نیز شامل اطلاعات به‌صورت خوانا خواهد بود.</div>
-      </div>
+      </div>}
 
-      <section className={styles.companyPanel} aria-label="مشخصات شرکت">
+      {!embedded && <section className={styles.companyPanel} aria-label="مشخصات شرکت">
         <div>
           <span className={styles.eyebrow}>COMPANY / ORGANIZATION</span>
           <h2>ابتدا نام شرکت را مشخص کن</h2>
@@ -358,7 +378,7 @@ export default function ServiceAccessClient() {
           <span>نام شرکت / سازمان</span>
           <input value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="مثلاً شرکت X یا شرکت Y" maxLength={100}/>
         </label>
-      </section>
+      </section>}
 
       <section className={styles.toolbar} aria-label="عملیات"><button type="button" onClick={addSheet}>＋ ساخت شیت جدید</button><button type="button" className={styles.primary} onClick={addRecord}>＋ افزودن سرویس</button><button type="button" onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) { const stamp = new Date().toLocaleString("sv-SE").replace(" ", "_").replace(/:/g, "-"); const safeCompany = (companyName.trim() || "Company").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_"); download(makeXlsx(sheets, records), safeCompany + "-Service-Access-" + stamp + ".xlsx"); } }}>خروجی Excel با شیت‌ها</button><button type="button" onClick={() => setPrintScope("current")} disabled={!current.length}>چاپ شیت انتخاب‌شده</button><button type="button" onClick={() => setPrintScope("all")} disabled={!total}>چاپ تجمیعی تمام شیت‌ها</button><button type="button" onClick={() => document.getElementById("service-access-excel-import")?.click()} disabled={excelImporting}>{excelImporting ? "در حال خواندن Excel..." : "بازیابی Excel"}</button><input id="service-access-excel-import" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={event => importExcelFile(event.target.files?.[0])} /><button type="button" onClick={resetAll}>بازنشانی</button><span className={styles.counter}>{total.toLocaleString("fa-IR")} سرویس ثبت‌شده</span></section>
       <div className={styles.sheetTools}><label>نام شیت انتخاب‌شده<input value={activeSheet?.name || ""} onChange={e => renameSheet(e.target.value)} maxLength={31} /></label><button className={styles.danger} disabled={sheets.length === 1} onClick={removeSheet}>حذف شیت انتخاب‌شده</button></div>
@@ -386,7 +406,7 @@ export default function ServiceAccessClient() {
       </div>
       <section className={styles.security}>
         <h2>پشتیبان‌گیری و بازیابی JSON</h2>
-        <p>در زمان خروجی می‌توانی فایل رمزگذاری‌شده یا بدون رمزگذاری بسازی. نسخه رمزگذاری‌شده با AES-256-GCM محافظت می‌شود. بازیابی هر دو نوع فایل پشتیبانی می‌شود.</p>
+        <p>{embedded ? "فایل JSON را می‌توانی مستقیماً در همین فرم بازیابی کنی. تغییرات بازیابی‌شده ابتدا در فرم اعمال می‌شوند؛ برای ثبت دائمی آن‌ها در پروفایل شرکت، دکمه ذخیره تغییرات بالای فرم را بزن." : "در زمان خروجی می‌توانی فایل رمزگذاری‌شده یا بدون رمزگذاری بسازی. نسخه رمزگذاری‌شده با AES-256-GCM محافظت می‌شود. بازیابی هر دو نوع فایل پشتیبانی می‌شود."}</p>
         <div className={styles.fields}><label><span>رمز اصلی فایل (برای خروجی رمزگذاری‌شده، حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد"/></label><label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="تکرار رمز"/></label></div>
         <button disabled={busy} onClick={exportJson}>ساخت پشتیبان JSON</button>
         <div className={styles.import}><label><span>رمز اصلی (فقط برای فایل رمزگذاری‌شده)</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل پشتیبان JSON<input type="file" accept=".json,application/json" onChange={e => setImportFile(e.target.files?.[0] || null)}/></label><span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span><button type="button" disabled={busy || !importFile} onClick={importJson}>بازیابی اطلاعات از فایل</button></div>{message && <p className={styles.message} role="status">{message}</p>}
@@ -436,7 +456,7 @@ export default function ServiceAccessClient() {
           </section>;
         })}
       </section>
-      <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>
+      {!embedded && <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>}
     </div>
   </main>;
 }

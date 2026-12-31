@@ -1,40 +1,65 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AssetManagementClient, { type AssetManagementInitialData } from "@/app/asset-management/asset-management-client";
+import ServiceAccessClient, { type ServiceAccessInitialData } from "@/app/service-access/service-access-client";
 
 type Row = Record<string, unknown> & { id: string };
-type Field = { key: string; label: string; type?: "text" | "textarea" | "number" | "password" | "checkbox" };
+type Field = { key: string; label: string; type?: "text" | "textarea" | "number" | "password" | "checkbox"; readOnly?: boolean };
 type Organization = Row & { name: string; slug: string };
 
 const fieldSets = {
   assets: [
-    { key: "hostname", label: "نام کامپیوتر" }, { key: "owner", label: "مسئول سیستم" },
-    { key: "internal_user_id", label: "شناسه کاربر داخلی" }, { key: "device_type", label: "نوع دستگاه (PC / Laptop / All In One)" },
-    { key: "motherboard", label: "مادربرد" }, { key: "cpu", label: "پردازنده" }, { key: "ram", label: "RAM" },
-    { key: "storage", label: "حافظه ذخیره‌سازی" }, { key: "gpu", label: "گرافیک" }, { key: "peripherals", label: "تجهیزات جانبی" },
-    { key: "monitor", label: "مانیتور" }, { key: "critical_notes", label: "توجه کارشناس", type: "textarea" },
-    { key: "has_critical_notes", label: "دارای نکته مهم", type: "checkbox" }, { key: "notes", label: "توضیحات", type: "textarea" },
+    { key: "updatedAt", label: "آخرین به‌روزرسانی", readOnly: true },
+    { key: "owner", label: "مسئول سیستم" },
+    { key: "internalUserId", label: "شناسه کاربر داخلی" },
+    { key: "deviceType", label: "نوع دستگاه" },
+    { key: "hostname", label: "نام کامپیوتر" },
+    { key: "motherboard", label: "مادربرد" },
+    { key: "cpu", label: "پردازنده" },
+    { key: "ram", label: "RAM" },
+    { key: "storage", label: "حافظه ذخیره‌سازی" },
+    { key: "gpu", label: "گرافیک" },
+    { key: "peripherals", label: "تجهیزات جانبی" },
+    { key: "monitor", label: "مانیتور" },
+    { key: "notes", label: "IP / توضیحات", type: "textarea" },
+    { key: "hasCriticalNotes", label: "دارای نکته مهم", type: "checkbox" },
+    { key: "criticalNotes", label: "توجه کارشناس", type: "textarea" },
   ] satisfies Field[],
   printers: [
-    { key: "name", label: "نام پرینتر" }, { key: "model", label: "مدل" }, { key: "device_type", label: "نوع دستگاه" },
-    { key: "connection", label: "نوع اتصال" }, { key: "network_address", label: "IP / آدرس شبکه" },
-    { key: "host_computer", label: "سیستم میزبان" }, { key: "sharing", label: "اشتراک‌گذاری" },
-    { key: "printing", label: "وضعیت چاپ" }, { key: "scanning", label: "وضعیت اسکن" },
-    { key: "notes_enabled", label: "دارای توضیحات", type: "checkbox" }, { key: "notes", label: "توضیحات", type: "textarea" },
+    { key: "updatedAt", label: "آخرین به‌روزرسانی", readOnly: true },
+    { key: "registeredAt", label: "تاریخ ثبت", readOnly: true },
+    { key: "name", label: "نام پرینتر" },
+    { key: "model", label: "مدل" },
+    { key: "cartridgeModel", label: "مدل کارتریج" },
+    { key: "deviceType", label: "نوع دستگاه" },
+    { key: "connection", label: "نوع اتصال" },
+    { key: "networkAddress", label: "IP / آدرس شبکه" },
+    { key: "hostComputer", label: "سیستم میزبان" },
+    { key: "sharing", label: "اشتراک‌گذاری" },
+    { key: "printing", label: "وضعیت چاپ" },
+    { key: "scanning", label: "وضعیت اسکن" },
+    { key: "notesEnabled", label: "دارای توضیحات", type: "checkbox" },
+    { key: "notes", label: "توضیحات", type: "textarea" },
   ] satisfies Field[],
-  sheets: [{ key: "title", label: "عنوان شیت" }, { key: "sort_order", label: "ترتیب", type: "number" }] satisfies Field[],
+  sheets: [
+    { key: "name", label: "نام شیت" },
+  ] satisfies Field[],
   services: [
-    { key: "name", label: "نام سرویس" }, { key: "address", label: "نشانی / مسیر" }, { key: "url", label: "URL" },
-    { key: "ip", label: "IP" }, { key: "owner", label: "مسئول سرویس" }, { key: "notes", label: "توضیحات", type: "textarea" },
-    { key: "sort_order", label: "ترتیب", type: "number" },
+    { key: "name", label: "نام سرویس" },
+    { key: "address", label: "نشانی / مسیر" },
+    { key: "url", label: "URL" },
+    { key: "ip", label: "IP" },
+    { key: "owner", label: "مسئول سرویس" },
+    { key: "notes", label: "توضیحات", type: "textarea" },
   ] satisfies Field[],
   accounts: [
-    { key: "username", label: "نام کاربری" }, { key: "password", label: "رمز عبور", type: "password" },
-    { key: "role", label: "سطح دسترسی / نقش" }, { key: "notes", label: "توضیحات", type: "textarea" },
-    { key: "sort_order", label: "ترتیب", type: "number" },
+    { key: "username", label: "نام کاربری" },
+    { key: "password", label: "رمز عبور", type: "password" },
+    { key: "role", label: "سطح دسترسی / نقش" },
+    { key: "notes", label: "توضیحات", type: "textarea" },
   ] satisfies Field[],
 };
-
 const inputStyle: React.CSSProperties = { width: "100%", minWidth: 0, padding: "10px 12px", borderRadius: 9, border: "1px solid rgba(139,234,240,.18)", background: "#09191e", color: "#eafbfc", font: "inherit", fontSize: ".8rem", outline: "none" };
 const buttonStyle: React.CSSProperties = { border: "1px solid rgba(0,217,232,.28)", borderRadius: 9, background: "rgba(0,217,232,.09)", color: "#a9f3f5", padding: "9px 13px", font: "inherit", fontSize: ".76rem", cursor: "pointer" };
 const cardStyle: React.CSSProperties = { border: "1px solid rgba(139,234,240,.14)", borderRadius: 13, background: "rgba(11,31,37,.88)", padding: 16 };
@@ -56,6 +81,31 @@ async function deriveBackupKey(passphrase: string, salt: Uint8Array) {
   return crypto.subtle.deriveKey({ name: "PBKDF2", salt: toArrayBuffer(salt), iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 
+const dbFieldNames: Record<string, Record<string, string>> = {
+  assets: { internalUserId: "internal_user_id", deviceType: "device_type", hasCriticalNotes: "has_critical_notes", criticalNotes: "critical_notes", updatedAt: "updated_at" },
+  printers: { cartridgeModel: "cartridge_model", deviceType: "device_type", networkAddress: "network_address", hostComputer: "host_computer", notesEnabled: "notes_enabled", updatedAt: "updated_at", registeredAt: "created_at" },
+  sheets: { name: "title", sortOrder: "sort_order" },
+  services: { sortOrder: "sort_order" },
+  accounts: { sortOrder: "sort_order" },
+};
+function fromDatabase(entity: string, row: Row): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...row };
+  for (const [clientKey, dbKey] of Object.entries(dbFieldNames[entity] ?? {})) {
+    if (Object.prototype.hasOwnProperty.call(row, dbKey)) result[clientKey] = row[dbKey];
+  }
+  return result;
+}
+function toDatabase(entity: string, row: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...row };
+  for (const [clientKey, dbKey] of Object.entries(dbFieldNames[entity] ?? {})) {
+    if (Object.prototype.hasOwnProperty.call(result, clientKey)) {
+      result[dbKey] = result[clientKey];
+      delete result[clientKey];
+    }
+  }
+  for (const field of ["updatedAt", "registeredAt"]) delete result[field];
+  return result;
+}
 function RecordEditor({ title, entity, organizationId, rows, fields, labelField, extra, onReload }: {
   title: string; entity: string; organizationId: string; rows: Row[]; fields: Field[]; labelField: string;
   extra?: Record<string, unknown>; onReload: () => Promise<void>;
@@ -64,75 +114,94 @@ function RecordEditor({ title, entity, organizationId, rows, fields, labelField,
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
-  useEffect(() => { setValues({}); setEditingId(null); }, [entity, organizationId, extra?.service_id, extra?.sheet_id]);
-  const setField = (key: string, value: unknown) => setValues((current) => ({ ...current, [key]: value }));
+  useEffect(() => { setValues({}); setEditingId(null); setSearch(""); }, [entity, organizationId, extra?.service_id, extra?.sheet_id]);
+  const emptyValues = () => Object.fromEntries(fields.filter((field) => !field.readOnly).map((field) => [field.key, field.type === "checkbox" ? false : field.type === "number" ? 0 : ""]));
+  const visibleRows = rows.filter((row) => !search.trim() || fields.some((field) => String(fromDatabase(entity, row)[field.key] ?? "").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError("");
+  function edit(row: Row) { setValues(fromDatabase(entity, row)); setEditingId(row.id); setError(""); }
+  function addRow() { const initial = emptyValues(); if (["sheets", "services", "accounts"].includes(entity)) initial.sortOrder = rows.length; setValues(initial); setEditingId("__new__"); setError(""); }
+  function cancelEdit() { setValues({}); setEditingId(null); setError(""); }
+
+  async function saveRow(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingId) return;
+    setBusy(true); setError("");
     try {
-      await requestData({ action: "save", entity, organizationId, payload: { ...values, ...(editingId ? { id: editingId } : {}), ...(extra ?? {}) } });
-      setValues({}); setEditingId(null); await onReload();
+      const payload = { ...toDatabase(entity, values), ...(editingId !== "__new__" ? { id: editingId } : {}), ...(extra ?? {}) };
+      await requestData({ action: "save", entity, organizationId, payload });
+      cancelEdit();
+      await onReload();
     } catch (e) { setError(e instanceof Error ? e.message : "ذخیره اطلاعات انجام نشد"); }
     finally { setBusy(false); }
   }
 
-  function edit(row: Row) {
-    const next: Record<string, unknown> = {};
-    for (const field of fields) next[field.key] = row[field.key] ?? (field.type === "checkbox" ? false : "");
-    setValues(next); setEditingId(row.id);
-  }
-
   async function remove(row: Row) {
-    if (!window.confirm("این رکورد حذف شود؟")) return;
+    if (!window.confirm("این ردیف حذف شود؟")) return;
     setBusy(true); setError("");
     try {
       await requestData({ action: "delete", entity, organizationId, id: row.id, ...(extra ?? {}) });
-      if (editingId === row.id) { setValues({}); setEditingId(null); }
+      if (editingId === row.id) cancelEdit();
       await onReload();
     } catch (e) { setError(e instanceof Error ? e.message : "حذف اطلاعات انجام نشد"); }
     finally { setBusy(false); }
   }
 
+  function renderCell(field: Field, row: Row, isEditing: boolean) {
+    const mappedRow = fromDatabase(entity, row);
+    const value = isEditing ? values[field.key] : mappedRow[field.key];
+    const cellInput: React.CSSProperties = { ...inputStyle, minWidth: field.type === "textarea" ? 190 : 135, padding: "7px 9px", fontSize: ".73rem", background: isEditing ? "#071419" : "transparent", borderColor: isEditing ? "rgba(0,217,232,.38)" : "transparent" };
+    if (isEditing && !field.readOnly && field.type === "checkbox") return <input aria-label={field.label} type="checkbox" checked={Boolean(value)} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.checked }))} />;
+    if (isEditing && !field.readOnly && field.type === "textarea") return <textarea aria-label={field.label} rows={2} style={cellInput} value={String(value ?? "")} onChange={(event) => setValues((current) => ({ ...current, [field.key]: event.target.value }))} />;
+    if (isEditing && !field.readOnly) return <input aria-label={field.label} type={field.type === "password" ? "text" : field.type === "number" ? "number" : "text"} style={cellInput} value={String(value ?? "")} required={["name", "title"].includes(field.key) || (entity === "assets" && ["hostname", "deviceType"].includes(field.key))} onChange={(event) => setValues((current) => ({ ...current, [field.key]: field.type === "number" ? Number(event.target.value) : event.target.value }))} />;
+    if (field.type === "checkbox") return <span>{value ? "✓" : "—"}</span>;
+    if (field.type === "password") return <span dir="ltr" style={{ letterSpacing: ".12em" }}>{value ? "••••••••" : "—"}</span>;
+    return <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{String(value ?? "") || "—"}</span>;
+  }
+
   return (
-    <section style={{ ...cardStyle, display: "grid", gap: 14 }}>
+    <section style={{ ...cardStyle, display: "grid", gap: 13 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0, fontSize: "1rem" }}>{title}</h3><span style={{ color: "#729095", fontSize: ".72rem" }}>{rows.length} رکورد</span>
+        <h3 style={{ margin: 0, fontSize: "1rem" }}>{title}</h3><span style={{ color: "#729095", fontSize: ".72rem" }}>{rows.length.toLocaleString("fa-IR")} ردیف</span>
       </div>
-      <form onSubmit={submit} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 10 }}>
-        {fields.map((field) => (
-          <label key={field.key} style={{ display: "grid", gap: 6, color: "#9cb7bb", fontSize: ".73rem" }}>
-            {field.type === "checkbox" ? (
-              <span style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 40 }}><input type="checkbox" checked={Boolean(values[field.key])} onChange={(e) => setField(field.key, e.target.checked)} />{field.label}</span>
-            ) : field.type === "textarea" ? (
-              <>{field.label}<textarea rows={2} style={inputStyle} value={String(values[field.key] ?? "")} onChange={(e) => setField(field.key, e.target.value)} /></>
-            ) : (
-              <>{field.label}<input required={["name", "title"].includes(field.key) || (entity === "assets" && ["hostname", "device_type"].includes(field.key))} type={field.type === "number" ? "number" : field.type === "password" ? "password" : "text"} style={inputStyle} value={String(values[field.key] ?? "")} onChange={(e) => setField(field.key, field.type === "number" ? Number(e.target.value) : e.target.value)} /></>
-            )}
-          </label>
-        ))}
-        <div style={{ display: "flex", alignItems: "end", gap: 8 }}>
-          <button type="submit" disabled={busy} style={buttonStyle}>{busy ? "در حال ذخیره..." : editingId ? "ذخیره تغییرات" : "ثبت اطلاعات"}</button>
-          {editingId && <button type="button" onClick={() => { setEditingId(null); setValues({}); }} style={{ ...buttonStyle, borderColor: "rgba(255,255,255,.15)", color: "#a8bdc0" }}>لغو ویرایش</button>}
+      <div style={{ display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
+        <input aria-label="جست‌وجو در جدول" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="جست‌وجو در ستون‌های این شیت..." style={{ ...inputStyle, flex: "1 1 240px", maxWidth: 420 }} />
+        <button type="button" disabled={busy || Boolean(editingId)} onClick={addRow} style={buttonStyle}>＋ افزودن ردیف</button>
+      </div>
+      {entity === "accounts" && <p style={{ margin: 0, color: "#e6c58d", fontSize: ".72rem", lineHeight: 1.9 }}>رمزها در حالت مشاهده پوشیده هستند؛ هنگام ویرایش در همان سلول قابل مشاهده و اصلاح‌اند.</p>}
+      {error && <p role="alert" style={{ color: "#ff9f91", margin: 0, fontSize: ".75rem" }}>{error}</p>}
+      <form onSubmit={saveRow}>
+        <div style={{ overflow: "auto", maxHeight: "65vh", border: "1px solid rgba(139,234,240,.13)", borderRadius: 10 }}>
+          <table style={{ width: "100%", minWidth: Math.max(760, fields.length * 155 + 110), borderCollapse: "separate", borderSpacing: 0, fontSize: ".72rem" }}>
+            <thead style={{ position: "sticky", top: 0, zIndex: 1 }}>
+              <tr>
+                <th style={{ background: "#10272d", color: "#779398", padding: "11px 10px", borderBottom: "1px solid rgba(139,234,240,.16)", textAlign: "center", whiteSpace: "nowrap" }}>ردیف</th>
+                {fields.map((field) => <th key={field.key} style={{ background: "#10272d", color: "#b8d5d8", padding: "11px 10px", borderBottom: "1px solid rgba(139,234,240,.16)", textAlign: "right", whiteSpace: "nowrap" }}>{field.label}</th>)}
+                <th style={{ background: "#10272d", color: "#b8d5d8", padding: "11px 10px", borderBottom: "1px solid rgba(139,234,240,.16)", whiteSpace: "nowrap" }}>عملیات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {editingId === "__new__" && <tr>
+                <td style={{ padding: 9, color: "#729095", textAlign: "center", borderBottom: "1px solid rgba(139,234,240,.07)" }}>＋</td>
+                {fields.map((field) => <td key={field.key} style={{ padding: 7, borderBottom: "1px solid rgba(139,234,240,.07)" }}>{renderCell(field, {} as Row, true)}</td>)}
+                <td style={{ padding: 8, whiteSpace: "nowrap", borderBottom: "1px solid rgba(139,234,240,.07)" }}><button type="submit" disabled={busy} style={buttonStyle}>{busy ? "ذخیره..." : "ذخیره"}</button><button type="button" disabled={busy} onClick={cancelEdit} style={{ ...buttonStyle, marginInlineStart: 6 }}>لغو</button></td>
+              </tr>}
+              {visibleRows.map((row, index) => {
+                const isEditing = editingId === row.id;
+                return <tr key={row.id}>
+                  <td style={{ padding: "9px 10px", color: "#729095", borderBottom: "1px solid rgba(139,234,240,.07)", textAlign: "center" }}>{(index + 1).toLocaleString("fa-IR")}</td>
+                  {fields.map((field) => <td key={field.key} style={{ padding: isEditing ? 7 : "9px 10px", color: "#d8e8e9", borderBottom: "1px solid rgba(139,234,240,.07)", verticalAlign: "middle", maxWidth: 330 }}>{renderCell(field, row, isEditing)}</td>)}
+                  <td style={{ padding: 8, whiteSpace: "nowrap", borderBottom: "1px solid rgba(139,234,240,.07)" }}>
+                    {isEditing ? <><button type="submit" disabled={busy} style={buttonStyle}>{busy ? "ذخیره..." : "ذخیره"}</button><button type="button" disabled={busy} onClick={cancelEdit} style={{ ...buttonStyle, marginInlineStart: 6 }}>لغو</button></> : <><button type="button" disabled={busy || Boolean(editingId)} onClick={() => edit(row)} style={buttonStyle}>ویرایش</button><button type="button" disabled={busy || Boolean(editingId)} onClick={() => remove(row)} style={{ ...buttonStyle, marginInlineStart: 6, borderColor: "rgba(255,130,113,.25)", color: "#ffb5a8" }}>حذف</button></>}
+                  </td>
+                </tr>;
+              })}
+              {visibleRows.length === 0 && editingId !== "__new__" && <tr><td colSpan={fields.length + 2} style={{ padding: 20, textAlign: "center", color: "#91a9ad" }}>{search ? "موردی مطابق جست‌وجو پیدا نشد." : "هنوز ردیفی ثبت نشده است."}</td></tr>}
+            </tbody>
+          </table>
         </div>
       </form>
-      {entity === "accounts" && <p style={{ margin: 0, color: "#e6c58d", fontSize: ".72rem", lineHeight: 1.9 }}>رمز عبور در پایگاه داده به‌صورت رمزنگاری‌شده نگهداری می‌شود. در فهرست فقط مدیر احراز هویت‌شده امکان مشاهده آن را دارد.</p>}
-      {error && <p role="alert" style={{ color: "#ff9f91", margin: 0, fontSize: ".75rem" }}>{error}</p>}
-      <div style={{ display: "grid", gap: 8 }}>
-        {rows.map((row) => (
-          <div key={row.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", padding: "10px 12px", borderRadius: 9, background: "rgba(255,255,255,.025)", border: "1px solid rgba(139,234,240,.08)" }}>
-            <div style={{ minWidth: 0 }}>
-              <b style={{ display: "block", color: "#e3f6f7", fontSize: ".8rem", overflowWrap: "anywhere" }}>{String(row[labelField] ?? "بدون عنوان")}</b>
-              <small style={{ color: "#779398", fontSize: ".68rem" }}>{fields.filter((f) => f.key !== labelField && row[f.key] && f.type !== "password").slice(0, 3).map((f) => f.label + ": " + String(row[f.key])).join(" · ")}</small>
-            </div>
-            <div style={{ display: "flex", gap: 7 }}>
-              <button type="button" style={buttonStyle} onClick={() => edit(row)}>ویرایش</button>
-              <button type="button" style={{ ...buttonStyle, borderColor: "rgba(255,130,113,.25)", color: "#ffb5a8" }} disabled={busy} onClick={() => remove(row)}>حذف</button>
-            </div>
-          </div>
-        ))}
-        {rows.length === 0 && <p style={{ color: "#779398", fontSize: ".76rem", margin: 0 }}>هنوز رکوردی ثبت نشده است.</p>}
-      </div>
     </section>
   );
 }
@@ -146,6 +215,12 @@ export default function OrganizationsClient() {
   const [sheets, setSheets] = useState<Row[]>([]);
   const [services, setServices] = useState<Row[]>([]);
   const [accounts, setAccounts] = useState<Row[]>([]);
+  const [itamInitial, setItamInitial] = useState<AssetManagementInitialData | null>(null);
+  const [accessInitial, setAccessInitial] = useState<ServiceAccessInitialData | null>(null);
+  const [itamDraft, setItamDraft] = useState<AssetManagementInitialData | null>(null);
+  const [accessDraft, setAccessDraft] = useState<ServiceAccessInitialData | null>(null);
+  const [savingWorkspace, setSavingWorkspace] = useState(false);
+  const [workspaceOrganizationId, setWorkspaceOrganizationId] = useState("");
   const [selectedSheetId, setSelectedSheetId] = useState("");
   const [selectedServiceId, setSelectedServiceId] = useState("");
   const [newName, setNewName] = useState("");
@@ -167,14 +242,59 @@ export default function OrganizationsClient() {
       requestData({ action: "list", entity: "sheets", organizationId }),
       requestData({ action: "list", entity: "services", organizationId }),
     ]);
-    setAssets(a.data ?? []); setPrinters(p.data ?? []); setSheets(s.data ?? []); setServices(v.data ?? []);
-  }, []);
+    const assetRows = (a.data ?? []) as Row[];
+    const printerRows = (p.data ?? []) as Row[];
+    const sheetRows = (s.data ?? []) as Row[];
+    const serviceRows = (v.data ?? []) as Row[];
+    const accountGroups: { serviceId: string; rows: Row[] }[] = [];
+    for (let index = 0; index < serviceRows.length; index += 8) {
+      const batch = await Promise.all(serviceRows.slice(index, index + 8).map(async (service) => {
+        const result = await requestData({ action: "list", entity: "accounts", organizationId, serviceId: service.id });
+        return { serviceId: service.id, rows: (result.data ?? []) as Row[] };
+      }));
+      accountGroups.push(...batch);
+    }
+    const accountsByService = new Map(accountGroups.map((group) => [group.serviceId, group.rows]));
+    const mappedSheets = sheetRows.map((row) => ({ id: row.id, name: String(fromDatabase("sheets", row).name ?? ""), hint: "" }));
+    const mappedServices = serviceRows.map((row) => fromDatabase("services", row));
+    const mappedAccessData = Object.fromEntries(mappedSheets.map((sheet) => [sheet.id, serviceRows
+      .filter((service) => service.sheet_id === sheet.id)
+      .map((service) => {
+        const mapped = fromDatabase("services", service);
+        return {
+          id: service.id,
+          name: String(mapped.name ?? ""),
+          address: String(mapped.address ?? ""),
+          url: String(mapped.url ?? ""),
+          ip: String(mapped.ip ?? ""),
+          owner: String(mapped.owner ?? ""),
+          notes: String(mapped.notes ?? ""),
+          accounts: (accountsByService.get(service.id) ?? []).map((account) => {
+            const item = fromDatabase("accounts", account);
+            return { id: account.id, username: String(item.username ?? ""), password: String(item.password ?? ""), role: String(item.role ?? ""), notes: String(item.notes ?? "") };
+          }),
+        };
+      })]));
+    const nextItam: AssetManagementInitialData = {
+      assets: assetRows.map((row) => fromDatabase("assets", row) as AssetManagementInitialData["assets"][number]),
+      printers: printerRows.map((row) => fromDatabase("printers", row) as AssetManagementInitialData["printers"][number]),
+      companyName: organizations.find((org) => org.id === organizationId)?.name ?? selected?.name ?? "",
+    };
+    const nextAccess: ServiceAccessInitialData = { sheets: mappedSheets, data: mappedAccessData, companyName: nextItam.companyName };
+    setAssets(assetRows); setPrinters(printerRows); setSheets(sheetRows); setServices(mappedServices as Row[]);
+    setItamInitial(nextItam); setItamDraft(nextItam);
+    setAccessInitial(nextAccess); setAccessDraft(nextAccess);
+    setWorkspaceOrganizationId(organizationId);
+  }, [organizations, selected?.name]);
   const loadAccounts = useCallback(async (organizationId: string, serviceId: string) => {
     const result = await requestData({ action: "list", entity: "accounts", organizationId, serviceId }); setAccounts(result.data ?? []);
   }, []);
 
   useEffect(() => { loadOrganizations().catch((e) => setError(e instanceof Error ? e.message : "خطا در دریافت شرکت‌ها")).finally(() => setLoading(false)); }, [loadOrganizations]);
-  useEffect(() => { if (selected) loadCompanyData(selected.id).catch((e) => setError(e instanceof Error ? e.message : "خطا در دریافت اطلاعات شرکت")); }, [selected?.id, loadCompanyData]);
+  useEffect(() => {
+    setItamInitial(null); setItamDraft(null); setAccessInitial(null); setAccessDraft(null); setWorkspaceOrganizationId("");
+    if (selected) loadCompanyData(selected.id).catch((e) => setError(e instanceof Error ? e.message : "خطا در دریافت اطلاعات شرکت"));
+  }, [selected?.id, loadCompanyData]);
   useEffect(() => {
     if (!selected || !selectedServiceId) { setAccounts([]); return; }
     loadAccounts(selected.id, selectedServiceId).catch((e) => setError(e instanceof Error ? e.message : "خطا در دریافت حساب‌ها"));
@@ -206,6 +326,87 @@ export default function OrganizationsClient() {
     if (selected) await loadCompanyData(selected.id);
     if (selected && selectedServiceId) await loadAccounts(selected.id, selectedServiceId);
   }
+
+  async function syncCollection(entity: string, before: Row[], after: Row[], extraFor?: (row: Row) => Record<string, unknown>) {
+    const nextIds = new Set(after.map((row) => row.id));
+    const removed = before.filter((row) => !nextIds.has(row.id));
+    for (let index = 0; index < removed.length; index += 8) {
+      await Promise.all(removed.slice(index, index + 8).map((row) => requestData({
+        action: "delete", entity, organizationId: selected?.id, id: row.id, ...(extraFor?.(row) ?? {}),
+      })));
+    }
+    for (let index = 0; index < after.length; index += 8) {
+      await Promise.all(after.slice(index, index + 8).map((row) => requestData({
+        action: "save", entity, organizationId: selected?.id,
+        payload: { ...toDatabase(entity, row), ...(extraFor?.(row) ?? {}) },
+      })));
+    }
+  }
+
+  async function saveItamWorkspace() {
+    if (!selected || !itamDraft || !itamInitial) return;
+    setSavingWorkspace(true); setError("");
+    try {
+      await syncCollection("assets", itamInitial.assets as Row[], itamDraft.assets as Row[]);
+      await syncCollection("printers", itamInitial.printers as Row[], itamDraft.printers as Row[]);
+      await loadCompanyData(selected.id);
+      setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "ذخیره اطلاعات ITAM انجام نشد."); }
+    finally { setSavingWorkspace(false); }
+  }
+
+  async function saveRows(entity: string, rows: Row[], extraFor?: (row: Row) => Record<string, unknown>) {
+    for (let index = 0; index < rows.length; index += 8) {
+      await Promise.all(rows.slice(index, index + 8).map((row) => requestData({
+        action: "save", entity, organizationId: selected?.id,
+        payload: { ...toDatabase(entity, row), ...(extraFor?.(row) ?? {}) },
+      })));
+    }
+  }
+
+  async function deleteMissingRows(entity: string, before: Row[], after: Row[], extraFor?: (row: Row) => Record<string, unknown>) {
+    const nextIds = new Set(after.map((row) => row.id));
+    const removed = before.filter((row) => !nextIds.has(row.id));
+    for (let index = 0; index < removed.length; index += 8) {
+      await Promise.all(removed.slice(index, index + 8).map((row) => requestData({
+        action: "delete", entity, organizationId: selected?.id, id: row.id, ...(extraFor?.(row) ?? {}),
+      })));
+    }
+  }
+
+  async function saveAccessWorkspace() {
+    if (!selected || !accessDraft || !accessInitial) return;
+    setSavingWorkspace(true); setError("");
+    try {
+      const oldSheets = accessInitial.sheets.map((sheet, index) => ({ id: sheet.id, title: sheet.name, sortOrder: index }));
+      const newSheets = accessDraft.sheets.map((sheet, index) => ({ id: sheet.id, title: sheet.name, sortOrder: index }));
+      const flatten = (data: ServiceAccessInitialData) => data.sheets.flatMap((sheet) =>
+        (data.data[sheet.id] ?? []).flatMap((service, serviceIndex) => [
+          { id: service.id, sheet_id: sheet.id, name: service.name, address: service.address, url: service.url, ip: service.ip, owner: service.owner, notes: service.notes, sortOrder: serviceIndex },
+          ...service.accounts.map((account, accountIndex) => ({
+            id: account.id, service_id: service.id, username: account.username, password: account.password,
+            role: account.role, notes: account.notes, sortOrder: accountIndex,
+          })),
+        ]));
+      const oldRows = flatten(accessInitial);
+      const newRows = flatten(accessDraft);
+      const oldServices = oldRows.filter((row) => "sheet_id" in row) as Row[];
+      const newServices = newRows.filter((row) => "sheet_id" in row) as Row[];
+      const oldAccounts = oldRows.filter((row) => "service_id" in row) as Row[];
+      const newAccounts = newRows.filter((row) => "service_id" in row) as Row[];
+
+      await saveRows("sheets", newSheets as Row[]);
+      await saveRows("services", newServices, (row) => ({ sheet_id: row.sheet_id }));
+      await deleteMissingRows("accounts", oldAccounts, newAccounts, (row) => ({ service_id: row.service_id }));
+      await saveRows("accounts", newAccounts, (row) => ({ service_id: row.service_id }));
+      await deleteMissingRows("services", oldServices, newServices, (row) => ({ sheet_id: row.sheet_id }));
+      await deleteMissingRows("sheets", oldSheets as Row[], newSheets as Row[]);
+      await loadCompanyData(selected.id);
+      setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "ذخیره اطلاعات Service Access انجام نشد."); }
+    finally { setSavingWorkspace(false); }
+  }
+
   async function exportEncryptedBackup() {
     if (!selected) return;
     if (!window.confirm("این فایل شامل اطلاعات ITAM و رمزهای Service Access شرکت است و فقط با رمز پشتیبان قابل بازگشایی خواهد بود. ادامه می‌دهید؟")) return;
@@ -213,10 +414,14 @@ export default function OrganizationsClient() {
     if (!passphrase || passphrase.length < 12) { setError("رمز پشتیبان باید حداقل ۱۲ کاراکتر باشد."); return; }
     setError("");
     try {
-      const accountGroups = await Promise.all(services.map(async (service) => {
-        const result = await requestData({ action: "list", entity: "accounts", organizationId: selected.id, serviceId: service.id });
-        return result.data ?? [];
-      }));
+      const accountGroups: Row[][] = [];
+      for (let index = 0; index < services.length; index += 8) {
+        const batch = await Promise.all(services.slice(index, index + 8).map(async (service) => {
+          const result = await requestData({ action: "list", entity: "accounts", organizationId: selected.id, serviceId: service.id });
+          return (result.data ?? []) as Row[];
+        }));
+        accountGroups.push(...batch);
+      }
       const backup = { format: "fayyazadeh-management-backup", version: 1, exportedAt: new Date().toISOString(), organization: selected, assets, printers, sheets, services, accounts: accountGroups.flat() };
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -289,27 +494,15 @@ export default function OrganizationsClient() {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button type="button" disabled={busy} onClick={exportEncryptedBackup} style={buttonStyle}>خروجی پشتیبان رمزنگاری‌شده</button><button type="button" disabled={busy} onClick={() => restoreInputRef.current?.click()} style={buttonStyle}>بازیابی JSON</button>{tabButton("itam", "ITAM و تجهیزات")}{tabButton("access", "Service Access")}<input ref={restoreInputRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void restoreEncryptedBackup(file); }} /></div>
           </div>
           {tab === "itam" ? (
-            <div style={{ display: "grid", gap: 14 }}>
-              <RecordEditor title="سیستم‌ها و تجهیزات ITAM" entity="assets" organizationId={selected.id} rows={assets} fields={fieldSets.assets} labelField="hostname" onReload={reload} />
-              <RecordEditor title="پرینترها و اسکنرها" entity="printers" organizationId={selected.id} rows={printers} fields={fieldSets.printers} labelField="name" onReload={reload} />
-            </div>
+            itamInitial && workspaceOrganizationId === selected.id ? <div style={{ display: "grid", gap: 12 }}>
+              <button type="button" disabled={savingWorkspace || !itamDraft} onClick={saveItamWorkspace} style={buttonStyle}>{savingWorkspace ? "در حال ذخیره..." : "ذخیره تغییرات ITAM در پروفایل شرکت"}</button>
+              <AssetManagementClient key={selected.id} embedded initialData={itamInitial} onDataChange={setItamDraft} />
+            </div> : <p style={{ color: "#91a9ad" }}>در حال دریافت اطلاعات ITAM شرکت...</p>
           ) : (
-            <div style={{ display: "grid", gap: 14 }}>
-              <RecordEditor title="شیت‌های Service Access" entity="sheets" organizationId={selected.id} rows={sheets} fields={fieldSets.sheets} labelField="title" onReload={reload} />
-              <section style={cardStyle}>
-                <h3 style={{ margin: "0 0 10px", fontSize: ".95rem" }}>انتخاب شیت و سرویس</h3>
-                <select style={inputStyle} value={selectedSheetId} onChange={(e) => { setSelectedSheetId(e.target.value); setSelectedServiceId(""); }}>
-                  <option value="">همه شیت‌ها</option>{sheets.map((sheet) => <option key={sheet.id} value={sheet.id}>{String(sheet.title)}</option>)}
-                </select>
-                <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
-                  {visibleServices.map((service) => <button key={service.id} type="button" onClick={() => setSelectedServiceId(service.id)} style={{ ...buttonStyle, textAlign: "right", background: selectedServiceId === service.id ? "rgba(0,217,232,.17)" : "rgba(255,255,255,.025)" }}>{String(service.name)} <small style={{ color: "#779398" }}>{String(service.url ?? service.ip ?? "")}</small></button>)}
-                </div>
-              </section>
-              {selectedSheetId && <RecordEditor title="سرویس‌های شیت انتخاب‌شده" entity="services" organizationId={selected.id} rows={services.filter((service) => service.sheet_id === selectedSheetId)} fields={fieldSets.services} labelField="name" extra={{ sheet_id: selectedSheetId }} onReload={reload} />}
-              {selectedServiceId && <RecordEditor title="حساب‌های کاربری سرویس انتخاب‌شده" entity="accounts" organizationId={selected.id} rows={accounts} fields={fieldSets.accounts} labelField="username" extra={{ service_id: selectedServiceId }} onReload={reload} />}
-              {!selectedSheetId && <p style={{ color: "#8da7ab", fontSize: ".76rem" }}>برای افزودن سرویس، ابتدا یک شیت انتخاب کنید.</p>}
-              {selectedSheetId && !selectedServiceId && <p style={{ color: "#8da7ab", fontSize: ".76rem" }}>برای مدیریت حساب‌ها، یک سرویس از فهرست بالا انتخاب کنید.</p>}
-            </div>
+            accessInitial && workspaceOrganizationId === selected.id ? <div style={{ display: "grid", gap: 12 }}>
+              <button type="button" disabled={savingWorkspace || !accessDraft} onClick={saveAccessWorkspace} style={buttonStyle}>{savingWorkspace ? "در حال ذخیره..." : "ذخیره تغییرات Service Access در پروفایل شرکت"}</button>
+              <ServiceAccessClient key={selected.id} embedded initialData={accessInitial} onDataChange={setAccessDraft} />
+            </div> : <p style={{ color: "#91a9ad" }}>در حال دریافت اطلاعات Service Access شرکت...</p>
           )}
         </section>
       )}

@@ -351,10 +351,13 @@ async function readItamXlsx(file: File): Promise<{ assets: Asset[]; printers: Pr
   return { assets, printers, companyName };
 }
 
-export default function AssetManagementClient() {
-  const [assets, setAssets] = useState<Asset[]>([]);
-  const [companyName, setCompanyName] = useState("");
-  const [printers,setPrinters]=useState<Printer[]>([]);
+export type AssetManagementInitialData = { assets: Asset[]; printers: Printer[]; companyName?: string };
+type AssetManagementClientProps = { embedded?: boolean; initialData?: AssetManagementInitialData; onDataChange?: (data: AssetManagementInitialData) => void };
+
+export default function AssetManagementClient({ embedded = false, initialData, onDataChange }: AssetManagementClientProps = {}) {
+  const [assets, setAssets] = useState<Asset[]>(() => initialData?.assets ?? []);
+  const [companyName, setCompanyName] = useState(initialData?.companyName ?? "");
+  const [printers,setPrinters]=useState<Printer[]>(initialData?.printers ?? []);
   const [activePrinterId,setActivePrinterId]=useState("");
   const [activeTab,setActiveTab]=useState<"systems"|"printers">("systems");
   const [systemSearch, setSystemSearch] = useState("");
@@ -372,6 +375,22 @@ export default function AssetManagementClient() {
 
 
   useEffect(() => {
+    if (initialData) {
+      setAssets(initialData.assets ?? []);
+      setPrinters(initialData.printers ?? []);
+      setCompanyName(initialData.companyName ?? "");
+      setActiveId(initialData.assets?.[0]?.id ?? "");
+      setActivePrinterId(initialData.printers?.[0]?.id ?? "");
+      setActiveTab("systems");
+    }
+  }, [initialData]);
+
+  useEffect(() => {
+    onDataChange?.({ assets, printers, companyName });
+  }, [assets, printers, companyName, onDataChange]);
+
+  useEffect(() => {
+    if (embedded) return;
     // Remove data left by older versions that persisted inventories in localStorage.
     for (const key of LEGACY_STORAGE_KEYS) {
       try { window.localStorage.removeItem(key); } catch { /* Storage may be unavailable. */ }
@@ -568,22 +587,22 @@ export default function AssetManagementClient() {
 
   return (
     <main className={styles.app}>
-      <div className={styles.top}>
+      {!embedded && <div className={styles.top}>
         <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از ITAM، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیرید. خارج می‌شوید؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
         <span className={styles.eyebrow}>IT OPERATIONS / INVENTORY</span>
         <h1>مدیریت دارایی‌های IT</h1>
         <p>ثبت مشخصات سخت‌افزاری سیستم‌ها و تهیه برگه شناسنامه فنی قابل چاپ</p>
-      </div>
+      </div>}
 
-      <div className={styles.privacy} style={{ textAlign: "center", padding: "16px 20px", border: "2px solid #d97706", borderRadius: "12px", background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)", boxShadow: "0 4px 14px rgba(180, 83, 9, 0.10)", lineHeight: 1.9 }}>
+      {!embedded && <div className={styles.privacy} style={{ textAlign: "center", padding: "16px 20px", border: "2px solid #d97706", borderRadius: "12px", background: "linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%)", boxShadow: "0 4px 14px rgba(180, 83, 9, 0.10)", lineHeight: 1.9 }}>
         <div style={{ fontWeight: 800, fontSize: "1.05rem", color: "#92400e", marginBottom: "6px" }}>⚠️ نکته مهم درباره امنیت و نگهداری اطلاعات</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>اطلاعات فرم فقط تا زمان باز بودن این صفحه در حافظه موقت نگهداری می‌شود و در حافظه دائمی مرورگر ذخیره یا به سرور ارسال نمی‌شود.</div>
         <div style={{ fontWeight: 600, color: "#78350f" }}>با خروج از صفحه یا یک ساعت عدم فعالیت، اطلاعات فرم پاک می‌شود.</div>
         <div style={{ marginTop: "5px", fontWeight: 800, color: "#92400e" }}>برای نگهداری مستندات، خروجی پشتیبان JSON یا Excel بگیرید. هنگام تهیه فایل JSON می‌توانید بین نسخه رمزگذاری‌شده و بدون رمزگذاری انتخاب کنید.</div>
         <div style={{ marginTop: "8px", fontWeight: 700, color: "#92400e" }}>هشدار امنیتی: فایل JSON بدون رمزگذاری برای هر کسی که به فایل دسترسی داشته باشد قابل خواندن است؛ بنابراین نام‌های کاربری و رمزهای عبور داخل آن محافظت نمی‌شوند. اگر اطلاعات حساس دارید، نسخه رمزگذاری‌شده را انتخاب کنید و رمز اصلی را جدا از فایل نگهداری کنید. فایل Excel نیز شامل اطلاعات به‌صورت خوانا خواهد بود.</div>
-      </div>
+      </div>}
 
-      <section className={styles.companyPanel} aria-label="مشخصات شرکت">
+      {!embedded && <section className={styles.companyPanel} aria-label="مشخصات شرکت">
         <div>
           <span className={styles.eyebrow}>COMPANY / ORGANIZATION</span>
           <h2>ابتدا نام شرکت را مشخص کن</h2>
@@ -598,7 +617,7 @@ export default function AssetManagementClient() {
             maxLength={100}
           />
         </label>
-      </section>
+      </section>}
 
       <section className={styles.toolbar} aria-label="عملیات">
         <button type="button" className={styles.primary} onClick={addAsset} disabled={!companyName.trim()}>＋ افزودن سیستم</button>
@@ -812,7 +831,7 @@ export default function AssetManagementClient() {
 
       <section className={styles.security} aria-label="خروجی و پشتیبان‌گیری">
         <h2>پشتیبان‌گیری و بازیابی JSON</h2>
-        <p>در زمان خروجی می‌توانی فایل رمزگذاری‌شده یا بدون رمزگذاری بسازی. نسخه رمزگذاری‌شده با AES-256-GCM محافظت می‌شود. بازیابی فایل‌های رمزگذاری‌شده و بدون رمزگذاری پشتیبانی می‌شود.</p>
+        <p>{embedded ? "فایل JSON را می‌توانی مستقیماً در همین فرم بازیابی کنی. تغییرات بازیابی‌شده ابتدا در فرم اعمال می‌شوند؛ برای ثبت دائمی آن‌ها در پروفایل شرکت، دکمه ذخیره تغییرات بالای فرم را بزن." : "در زمان خروجی می‌توانی فایل رمزگذاری‌شده یا بدون رمزگذاری بسازی. نسخه رمزگذاری‌شده با AES-256-GCM محافظت می‌شود. بازیابی فایل‌های رمزگذاری‌شده و بدون رمزگذاری پشتیبانی می‌شود."}</p>
         <div className={styles.fields}>
           <label><span>رمز اصلی فایل (برای خروجی رمزگذاری‌شده، حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={backupPassword} onChange={event => setBackupPassword(event.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد" /></label>
           <label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={backupPasswordConfirm} onChange={event => setBackupPasswordConfirm(event.target.value)} placeholder="تکرار رمز" /></label>
