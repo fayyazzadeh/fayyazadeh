@@ -625,7 +625,7 @@ export default function AssetManagementClient({ embedded = false, initialData, o
           <button type="button" className={styles.primary} onClick={addPrinter} disabled={!companyName.trim()}>＋ افزودن چاپگر</button>
         </>}
         <button type="button" onClick={() => document.getElementById("critical-notes-editor")?.scrollIntoView({ behavior: "smooth", block: "center" })} disabled={!active || activeTab !== "systems"}>ثبت نکات حیاتی سیستم انتخاب‌شده</button>
-        <button type="button" onClick={() => window.print()} disabled={!assets.length&&!printers.length}>چاپ همه دارایی‌ها (سیستم‌ها و چاپگرها)</button>
+
         <button type="button" onClick={() => downloadExcel(assets, printers, companyName)} disabled={!assets.length&&!printers.length}>خروجی Excel</button>
         <button type="button" onClick={() => document.getElementById("itam-excel-import")?.click()} disabled={excelImporting}>{excelImporting ? "در حال خواندن Excel..." : "بازیابی Excel"}</button>
         <input id="itam-excel-import" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={event => importExcelFile(event.target.files?.[0])} />
@@ -854,109 +854,7 @@ export default function AssetManagementClient({ embedded = false, initialData, o
           <span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span>
           <button type="button" disabled={!importFile} onClick={() => { const input = document.getElementById("itam-backup-file") as HTMLInputElement | null; if (!input) return; importBackup({ target: input } as unknown as ChangeEvent<HTMLInputElement>, importPassword); }}>بازیابی اطلاعات از فایل</button>
         </div>
-        
       </section>
-
-      <div className={styles.printRoot}>
-        {printPages.map((page, pageIndex) => (
-          <section className={`${styles.printPage} ${page.kind === "systems" && criticalAssets.length > 0 ? styles.printPageWithAttention : ""}`} key={page.kind + "-" + pageIndex}>
-            <header className={styles.printHeader}>
-              <strong>
-                {companyInventoryTitle(companyName)} · {page.kind === "systems" ? "بخش اول: سیستم‌های کامپیوتری" : "بخش دوم: پرینتر و اسکنر"}
-                {page.kind === "systems" && pageIndex === systemPageCount - 1 ? " · پایان بخش سیستم‌ها" : ""}
-              </strong>
-              <span>{page.kind === "systems" ? "Computer Systems" : "Printers & Scanners"}</span>
-              <span>صفحه {pageIndex + 1} از {totalPrintPages}</span>
-            </header>
-            {page.kind === "systems" && criticalAssets.length > 0 && (
-              <div className={styles.printTechnicianAttentionBar}>
-                <b>⚠ توجه کارشناسان:</b>
-                <span>{criticalAssets.length.toLocaleString("fa-IR")} سیستم دارای توضیحات تکمیلی است؛ پیش از حذف اطلاعات، نصب مجدد ویندوز یا تغییر قطعات، حتماً بخش توضیحات را مطالعه کنید.</span>
-              </div>
-            )}
-            <div className={page.kind === "systems" ? styles.printSystemGrid : styles.printGrid}>
-              {page.kind === "systems" ? page.items.map((asset, index) => (
-                <article className={styles.printCard} key={asset.id}>
-                  <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
-                  <div className={styles.cardHead}>
-                    <strong>سیستم {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}{asset.hasCriticalNotes && Boolean(asset.criticalNotes?.trim()) && <span className={styles.printNotesBadge}>⚠ توضیحات</span>}</strong>
-                    <span>{asset.updatedAt || "—"}</span>
-                  </div>
-                  <div className={styles.printSpecs}>
-                    {fields.filter((field) => field.key !== "updatedAt").map((field) => (
-                      <div className={styles.printSpecItem} key={field.key}>
-                        <div className={styles.printField}>
-                          <b>{field.label}:</b>
-                          <span>{field.key === "peripherals" ? (remoteToolsLabel(asset.peripherals) || "—") : field.key === "gpu" ? (graphicsPrintValue(asset.gpu) || "—") : (asset[field.key] || "—")}</span>
-                        </div>
-
-                      </div>
-                    ))}
-                  </div>
-                  <div className={styles.handwrittenLine} aria-label="فضای خالی برای یادداشت دستی" />
-                </article>
-              )) : page.items.map((printer, index) => (
-                <article className={styles.printCard} key={printer.id}>
-                  <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
-                  <div className={styles.cardHead}>
-                    <strong>چاپگر {String((page.pageNumber - 1) * 8 + index + 1).padStart(2, "0")}</strong>
-                    <span>{printer.updatedAt || "—"}</span>
-                  </div>
-                  <div className={styles.printField}><b>تاریخ ثبت یا بررسی:</b><span>{printer.registeredAt || "—"}</span></div>
-                  {printerFields.filter((field) => field.key !== "updatedAt" && field.key !== "registeredAt").map((field) => (
-                    <div className={styles.printField} key={field.key}>
-                      <b>{field.label}:</b>
-                      <span>{printer[field.key] || "—"}</span>
-                    </div>
-                  ))}
-                  {printer.notesEnabled && printer.notes.trim() && <div className={styles.printerFootnote}><b>توضیحات:</b> {printer.notes}</div>}
-                </article>
-              ))}
-            </div>
-            <div className={styles.printApproval}>
-              <span>تأیید اطلاعات این صفحه: هرگونه اصلاح یا الحاق پس از امضا نیازمند تأیید مجدد است.</span>
-              <span>امضای مسئول: ______________　 تاریخ: __________</span>
-            </div>
-            <div className={styles.printSummary}>
-              <strong>جمع کل دارایی‌ها</strong>
-              <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
-              <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
-              <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
-            </div>
-          </section>
-        ))}
-        {criticalPages.map((page, pageIndex) => (
-          <section className={styles.printPage} key={"critical-" + pageIndex}>
-            <header className={styles.printHeader}>
-              <strong>{companyInventoryTitle(companyName)} · بخش سوم: نکات حیاتی سیستم‌ها</strong>
-              <span>Critical System Notes</span>
-              <span>صفحه {printPages.length + pageIndex + 1} از {totalPrintPages}</span>
-            </header>
-            <div className={styles.printGrid}>
-              {page.map((asset) => (
-                <article className={styles.printCard} key={"critical-" + asset.id}>
-                  <div className={styles.companyWatermark} aria-hidden="true">{companyName.trim()}</div>
-                  <div className={styles.cardHead}>
-                    <strong>سیستم {String(assets.findIndex((item) => item.id === asset.id) + 1).padStart(2, "0")} · {asset.owner || asset.hostname || "بدون نام"}</strong>
-                    <span>نکات حیاتی</span>
-                  </div>
-                  <div className={styles.criticalPrintText}>{asset.criticalNotes || "—"}</div>
-                </article>
-              ))}
-            </div>
-            <div className={styles.printApproval}>
-              <span>تأیید اطلاعات این صفحه: هرگونه اصلاح یا الحاق پس از امضا نیازمند تأیید مجدد است.</span>
-              <span>امضای مسئول: ______________　 تاریخ: __________</span>
-            </div>
-            <div className={styles.printSummary}>
-              <strong>جمع کل دارایی‌ها</strong>
-              <span>سیستم‌های کامپیوتری: {assets.length.toLocaleString("fa-IR")}</span>
-              <span>پرینتر و اسکنر: {printers.length.toLocaleString("fa-IR")}</span>
-              <b>مجموع: {(assets.length + printers.length).toLocaleString("fa-IR")} دستگاه</b>
-            </div>
-          </section>
-        ))}
-      </div>
 
       <footer className={styles.footer}>
         <span>Asset Management · fayyazzadeh.ir</span>

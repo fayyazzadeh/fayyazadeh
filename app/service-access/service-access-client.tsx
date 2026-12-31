@@ -354,7 +354,7 @@ export default function ServiceAccessClient({ embedded = false, initialData, onD
   const printSheets = printScope === "all" ? sheets : sheets.filter(sheet => sheet.id === activeSheetId);
   const detailPrintPages = printSheets.reduce((total, sheet) => total + Math.max(1, Math.ceil((records[sheet.id] || []).length / 6)), 0);
   const totalPrintPages = detailPrintPages;
-  return <main className={styles.page} dir="rtl">
+  return <main className={`${styles.page} ${embedded ? styles.appEmbedded : ""}`} dir="rtl">
     <div className={styles.shell}>
       {!embedded && <>
         <a className={styles.back} href="/asset-management" onClick={(event) => { if (!window.confirm("با خروج از مدیریت سرویس‌ها، اطلاعات واردشده از حافظه موقت این صفحه پاک می‌شود. قبل از خروج، در صورت نیاز خروجی پشتیبان JSON یا Excel بگیر. خارج می‌شوی؟")) event.preventDefault(); }}>← بازگشت به مرکز مدیریت IT</a>
@@ -380,7 +380,7 @@ export default function ServiceAccessClient({ embedded = false, initialData, onD
         </label>
       </section>}
 
-      <section className={styles.toolbar} aria-label="عملیات"><button type="button" onClick={addSheet}>＋ ساخت شیت جدید</button><button type="button" className={styles.primary} onClick={addRecord}>＋ افزودن سرویس</button><button type="button" onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) { const stamp = new Date().toLocaleString("sv-SE").replace(" ", "_").replace(/:/g, "-"); const safeCompany = (companyName.trim() || "Company").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_"); download(makeXlsx(sheets, records), safeCompany + "-Service-Access-" + stamp + ".xlsx"); } }}>خروجی Excel با شیت‌ها</button><button type="button" onClick={() => setPrintScope("current")} disabled={!current.length}>چاپ شیت انتخاب‌شده</button><button type="button" onClick={() => setPrintScope("all")} disabled={!total}>چاپ تجمیعی تمام شیت‌ها</button><button type="button" onClick={() => document.getElementById("service-access-excel-import")?.click()} disabled={excelImporting}>{excelImporting ? "در حال خواندن Excel..." : "بازیابی Excel"}</button><input id="service-access-excel-import" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={event => importExcelFile(event.target.files?.[0])} /><button type="button" onClick={resetAll}>بازنشانی</button><span className={styles.counter}>{total.toLocaleString("fa-IR")} سرویس ثبت‌شده</span></section>
+      <section className={styles.toolbar} aria-label="عملیات"><button type="button" onClick={() => { if (window.confirm("فایل Excel شامل نام‌های کاربری و رمزهای عبور به‌صورت خوانا خواهد بود. فقط در محل امن ذخیره و منتقل کن. ادامه می‌دهی؟")) { const stamp = new Date().toLocaleString("sv-SE").replace(" ", "_").replace(/:/g, "-"); const safeCompany = (companyName.trim() || "Company").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_"); download(makeXlsx(sheets, records), safeCompany + "-Service-Access-" + stamp + ".xlsx"); } }}>خروجی Excel با شیت‌ها</button><button type="button" onClick={() => document.getElementById("service-access-excel-import")?.click()} disabled={excelImporting}>{excelImporting ? "در حال خواندن Excel..." : "بازیابی Excel"}</button><input id="service-access-excel-import" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={event => importExcelFile(event.target.files?.[0])} /><button type="button" onClick={resetAll}>بازنشانی</button><span className={styles.counter}>{total.toLocaleString("fa-IR")} سرویس ثبت‌شده</span></section>
       <div className={styles.sheetTools}><label>نام شیت انتخاب‌شده<input value={activeSheet?.name || ""} onChange={e => renameSheet(e.target.value)} maxLength={31} /></label><button className={styles.danger} disabled={sheets.length === 1} onClick={removeSheet}>حذف شیت انتخاب‌شده</button></div>
       <nav className={styles.tabs}>{sheets.map((sheet, i) => <button key={sheet.id} className={activeSheetId === sheet.id ? styles.selectedTab : ""} onClick={() => { setActiveSheetId(sheet.id); setActiveId(""); }}><span>{String(i + 1).padStart(2, "0")} · </span>{sheet.name || "بدون نام"}</button>)}</nav>
       <div className={styles.workspace} dir="rtl">
@@ -410,51 +410,6 @@ export default function ServiceAccessClient({ embedded = false, initialData, onD
         <div className={styles.fields}><label><span>رمز اصلی فایل (برای خروجی رمزگذاری‌شده، حداقل ۱۴ کاراکتر)</span><input type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="یک عبارت طولانی و منحصربه‌فرد"/></label><label><span>تکرار رمز اصلی</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="تکرار رمز"/></label></div>
         <button disabled={busy} onClick={exportJson}>ساخت پشتیبان JSON</button>
         <div className={styles.import}><label><span>رمز اصلی (فقط برای فایل رمزگذاری‌شده)</span><input type="password" autoComplete="current-password" value={importPassword} onChange={e => setImportPassword(e.target.value)} placeholder="رمز فایل پشتیبان"/></label><label className={styles.file}>انتخاب فایل پشتیبان JSON<input type="file" accept=".json,application/json" onChange={e => setImportFile(e.target.files?.[0] || null)}/></label><span className={styles.fileName}>{importFile ? importFile.name : "هنوز فایلی انتخاب نشده است"}</span><button type="button" disabled={busy || !importFile} onClick={importJson}>بازیابی اطلاعات از فایل</button></div>{message && <p className={styles.message} role="status">{message}</p>}
-      </section>
-      <section className={`${styles.printRoot} ${printScope === "current" ? styles.printCurrent : ""}`} aria-hidden="true">
-        {printSheets.map((sheet, sheetIndex) => {
-          const sheetRecords = records[sheet.id] || [];
-          const pageCount = Math.max(1, Math.ceil(sheetRecords.length / 6));
-          const pageOffset = printSheets.slice(0, sheetIndex).reduce((total, prior) => total + Math.max(1, Math.ceil((records[prior.id] || []).length / 6)), 0);
-          return <section className={styles.printSheet} key={sheet.id}>
-            {Array.from({ length: pageCount }, (_, pageIndex) => {
-              const globalPage = pageOffset + pageIndex + 1;
-              const pageRecords = sheetRecords.slice(pageIndex * 6, pageIndex * 6 + 6);
-              return <div className={globalPage === detailPrintPages ? styles.printGridPageLast : styles.printGridPage} key={pageIndex}>
-                <header className={styles.printHeader}>
-                  <div className={styles.printHeaderTop}>
-                    <h1>گزارش اطلاعات سرویس‌ها و دسترسی‌ها</h1>
-                    <strong>محرمانه ـ ویژه استفاده سازمانی</strong>
-                    <span className={styles.printPageNumber}>صفحه {globalPage} از {totalPrintPages}</span>
-                  </div>
-                  <div className={styles.printMeta}>
-                    <span>شرکت / سازمان: <b>{companyName || "—"}</b></span>
-                    <span>نوع گزارش: <b>{printScope === "all" ? "تجمیعی تمام شیت‌ها" : "شیت انتخاب‌شده"}</b></span>
-                    <span className={styles.printDate}>تاریخ و ساعت چاپ: <b>{new Date().toLocaleString("fa-IR")}</b></span>
-                  </div>
-                  <div className={styles.printSheetName}><span>شیت: <b>{sheet.name || "بدون نام"}</b></span><span className={styles.printSheetCounts}>تعداد سرویس‌ها: <b>{sheetRecords.length.toLocaleString("fa-IR")}</b> <span>تعداد حساب‌های کاربری: <b>{sheetRecords.reduce((sum, record) => sum + (record.accounts || []).filter(account => account.username?.trim() && account.password?.trim()).length, 0).toLocaleString("fa-IR")}</b></span></span></div>
-                </header>
-                {pageRecords.length === 0 ? <p className={styles.printEmpty}>در این شیت سرویسی ثبت نشده است.</p> : pageRecords.map((record, recordOffset) => {
-                  const recordIndex = pageIndex * 6 + recordOffset;
-                  return <article className={styles.printService} key={record.id}>
-                    <h3><span>{String(recordIndex + 1).padStart(2, "0")}</span>{record.name || "سرویس بدون نام"}</h3>
-                    <div className={styles.printDetails}>
-                      <div><b>محل استقرار / شرکت</b><span>{record.address || "—"}</span></div>
-                      <div><b>آدرس لینک</b><span dir="ltr">{record.url || "—"}</span></div>
-                      <div><b>IP</b><span dir="ltr">{record.ip || "—"}</span></div>
-                      <div><b>مسئول / مالک سرویس</b><span>{record.owner || "—"}</span></div>
-                      <div className={styles.printWide}><b>توضیحات سرویس</b><span>{record.notes || "—"}</span></div>
-                    </div>
-                    <div className={styles.printAccountsTitle}>حساب‌های کاربری ({record.accounts.length})</div>
-                    {record.accounts.length ? <table><thead><tr><th>نام کاربری</th><th>رمز عبور</th><th>سطح دسترسی</th><th>توضیحات حساب</th></tr></thead><tbody>
-                      {record.accounts.map(account => <tr key={account.id}><td dir="ltr">{account.username || "—"}</td><td dir="ltr">{account.password || "—"}</td><td>{account.role || "—"}</td><td>{account.notes || "—"}</td></tr>)}
-                    </tbody></table> : <p className={styles.printEmpty}>حساب کاربری ثبت نشده است.</p>}
-                  </article>;
-                })}
-              </div>;
-            })}
-          </section>;
-        })}
       </section>
       {!embedded && <footer>ITAM · Service & Access Register · اطلاعات نشست در حافظه موقت</footer>}
     </div>
