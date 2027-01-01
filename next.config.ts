@@ -6,17 +6,26 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: "/management/:path*",
-        destination: "/mgmt/:path*",
-        permanent: true,
+        source: "/management",
+        destination: "/mgmt",
+        statusCode: 301,
+      },
+      {
+        source: "/management/:path+",
+        destination: "/mgmt/:path+",
+        statusCode: 301,
       },
     ];
   },
   async rewrites() {
     return [
       {
-        source: "/mgmt/:path*",
-        destination: "/management/:path*",
+        source: "/mgmt",
+        destination: "/management",
+      },
+      {
+        source: "/mgmt/:path+",
+        destination: "/management/:path+",
       },
     ];
   },
