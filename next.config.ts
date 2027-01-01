@@ -3,6 +3,23 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        source: "/management/:path*",
+        destination: "/mgmt/:path*",
+        permanent: true,
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/mgmt/:path*",
+        destination: "/management/:path*",
+      },
+    ];
+  },
   async headers() {
     return [
       {
