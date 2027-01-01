@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import OfficeComputerChecklist from "./office-computer-checklist";
+import OfficeComputerChecklist from "../../../it-checklists/office-computer-checklist";
 import "../../wiki.css";
 
 export const metadata: Metadata = {
   title: "چک‌لیست نصب و آماده‌سازی کامپیوتر اداری | دانش‌نامه فنی",
-  description: "چک‌لیست عمومی و قابل ذخیره برای نصب ویندوز، درایورها، نرم‌افزارهای اداری، شبکه، امنیت و تحویل کامپیوتر.",
-  alternates: { canonical: "/wiki/checklists/office-computer-setup" },
+  description: "این صفحه همان فرم اصلی چک‌لیست IT است و محتوای خود را از مسیر اصلی /it-checklists دریافت می‌کند.",
+  alternates: { canonical: "/it-checklists" },
   openGraph: {
     type: "article",
-    url: "https://fayyazzadeh.ir/wiki/checklists/office-computer-setup",
+    url: "https://fayyazzadeh.ir/it-checklists",
     title: "چک‌لیست نصب و آماده‌سازی کامپیوتر اداری",
-    description: "راهنمای مرحله‌به‌مرحله آماده‌سازی و تحویل سیستم‌های اداری.",
+    description: "فرم اصلی و قابل ذخیره آماده‌سازی و تحویل سیستم‌های اداری.",
     locale: "fa_IR",
   },
 };

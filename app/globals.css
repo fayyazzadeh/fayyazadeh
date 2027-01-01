@@ -124,3 +124,44 @@ footer { padding: 30px 0 45px; border-top: 1px solid var(--line); color: var(--m
 .volunteer-content h3 { margin: 0; font-size: .92rem; line-height: 1.8; color: var(--text); }
 .volunteer-content p { margin: 6px 0 0; color: var(--muted); font-size: .78rem; }
 @media (max-width: 700px) { .volunteer-list { grid-template-columns: 1fr; } .volunteer-card { padding: 16px; } }
+
+
+/* Dedicated, framed A4 resume print layout */
+.resume-print { display: none; }
+@media print {
+  @page { size: A4; margin: 10mm; }
+  html, body { background: #fff !important; color: #17252a !important; }
+  body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body * { visibility: hidden !important; }
+  #resume-print, #resume-print * { visibility: visible !important; }
+  #resume-print { display: block !important; position: static !important; inset: auto !important; width: 100%; padding: 0; margin: 0; background: #fff !important; color: #17252a !important; }
+  .resume-paper { width: 100%; border: 1.4px solid #1c5961; padding: 6mm; background: #fff; color: #17252a; font-family: "Vazirmatn", "Sahel", Tahoma, sans-serif; font-size: 8.2pt; line-height: 1.4; }
+  .resume-header { display: flex; justify-content: space-between; align-items: center; gap: 12mm; border: 1px solid #c5d6d8; border-right: 4px solid #167783; padding: 3mm; }
+  .resume-eyebrow { color: #167783; font-size: 7pt; font-weight: 800; letter-spacing: 2px; direction: ltr; text-align: right; }
+  .resume-header h1 { margin: 1mm 0; font-size: 23pt; color: #12363d; line-height: 1.35; }
+  .resume-header p { margin: 0; color: #45646a; font-size: 10pt; font-weight: 600; }
+  .resume-contact { display: grid; gap: 1mm; direction: ltr; text-align: left; font-size: 7.5pt; color: #34545a; }
+  .resume-rule { height: 2px; margin: 1.5mm 0; background: #167783; }
+  .resume-columns { display: block; width: 100%; direction: rtl; }
+  .resume-main { display: block; width: 100%; min-width: 0; margin: 0; }
+  .resume-skills-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1mm 3mm; }
+  .resume-list { margin: 0; padding: 0 5mm 0 0; columns: 2; column-gap: 8mm; font-size: 8pt; }
+  .resume-list li { margin: 0 0 1.2mm; break-inside: avoid; line-height: 1.4; }
+  .resume-print .resume-block { padding: 0; margin: 0 0 10mm; break-inside: auto; page-break-inside: auto; }
+  .resume-block h2 { margin: 0 0 .5mm; padding: .5mm 2mm; border-right: 3px solid #167783; background: #edf4f4; color: #164b53; font-size: 11pt; }
+  .resume-summary p, .resume-skill-group p { margin: 0; line-height: 1.4; }
+  .resume-skill-group { margin: 0 0 .6mm; }
+  .resume-skill-group h3 { margin: 0; font-size: 8pt; color: #167783; }
+  .resume-skill-group p { font-size: 7.4pt; color: #334e53; }
+  .resume-sidebar ul { margin: 0; padding: 0 4mm 0 0; font-size: 7.2pt; }
+  .resume-sidebar li { margin-bottom: 1.5mm; }
+  .resume-job { padding: .6mm 0; border-bottom: 1px solid #dce5e6; break-inside: avoid; }
+  .resume-job:last-child { border-bottom: 0; }
+  .resume-job-heading { display: flex; justify-content: space-between; gap: 3mm; align-items: baseline; }
+  .resume-job h3 { display: inline; margin: 0; color: #164b53; font-size: 9pt; }
+  .resume-job-heading span { margin-right: 2mm; color: #526b70; font-size: 7.5pt; }
+  .resume-job time { flex: 0 0 auto; color: #167783; font-size: 7.3pt; font-weight: 700; direction: rtl; }
+  .resume-job p { margin: .6mm 0 0; color: #344b50; font-size: 7.4pt; line-height: 1.4; }
+  .resume-footer { display: flex; clear: both; justify-content: space-between; border-top: 1px solid #c5d6d8; margin-top: 1mm; padding-top: .5mm; color: #597176; font-size: 7pt; }
+  .topbar, .hero, #about, #skills, #experience, #volunteer, #courses, #contact, .page-shell > footer { display: none !important; }
+}
